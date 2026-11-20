@@ -127,7 +127,7 @@ const NAV: NavDefinition[] = [
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, school, store] = await Promise.all([
-    requireStaffPage({ allowPasswordChange: true }),
+    requireStaffPage({ allowPasswordChange: true, allowMfaSetup: true }),
     getSchoolProfile(),
     cookies(),
   ]);

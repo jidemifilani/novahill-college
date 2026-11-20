@@ -53,11 +53,12 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
       const body = isStaff
         ? { email: values.email, password: values.password, next }
         : { admissionNumber: values.admissionNumber, password: values.password, next };
-      const result = await api.post<{ redirectTo: string }>(
+      const result = await api.post<{ redirectTo: string; mfaRequired?: boolean }>(
         isStaff ? '/api/auth/staff/login' : '/api/auth/student/login',
         body,
       );
-      toast.success('Signed in');
+      // With two-factor sign-in the password is only the first step.
+      if (!result.mfaRequired) toast.success('Signed in');
       router.replace(result.redirectTo);
       router.refresh();
     } catch (error) {

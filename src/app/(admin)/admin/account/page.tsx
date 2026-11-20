@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ShieldCheck } from 'lucide-react';
 
 import { AdminPageHeader } from '@/components/admin/page-header';
 import { ChangePasswordForm } from '@/components/forms/password-forms';
@@ -41,6 +43,23 @@ export default async function AccountPage() {
               <dt className="text-subtle">Permissions</dt>
               <dd className="text-fg font-medium tabular-nums">
                 {user.isSuperAdmin ? 'All' : user.permissions.size}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-subtle">Two-factor sign-in</dt>
+              <dd className="mt-1 flex flex-wrap items-center gap-2">
+                <Badge
+                  tone={user.mfaEnabled ? 'success' : user.mfaRequired ? 'warning' : 'neutral'}
+                >
+                  {user.mfaEnabled ? 'On' : 'Off'}
+                </Badge>
+                <Link
+                  href="/admin/account/two-factor"
+                  className="text-accent-text inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-2 hover:underline"
+                >
+                  <ShieldCheck aria-hidden size={16} strokeWidth={1.75} />
+                  {user.mfaEnabled ? 'Manage' : 'Set up'}
+                </Link>
               </dd>
             </div>
           </dl>

@@ -19,7 +19,7 @@ import { enforceRateLimit } from '../rate-limit';
 import { getClientInfo, readJsonBody, type ClientInfo } from '../request';
 import type { ServiceActor } from '@/server/types';
 
-import { isAppError, mapPrismaError } from './errors';
+import { ForbiddenError, isAppError, mapPrismaError } from './errors';
 import { jsonError } from './responses';
 import { parseWith } from './validate';
 
@@ -88,12 +88,19 @@ export const withStaffApi = <TParams = Record<string, never>>(
   handler: (
     context: ApiContext<TParams> & { user: CurrentUser; actor: ServiceActor },
   ) => Promise<Response>,
+  options: { allowWithoutMfa?: boolean } = {},
 ) =>
   withApi<TParams>(async (context) => {
     const user =
       permissions === 'authenticated'
         ? await requireUser()
         : await requirePermission(...permissions);
+    // Staff whose role requires two-factor sign-in can do nothing else until it is set up.
+    if (user.mfaRequired && !user.mfaEnabled && !options.allowWithoutMfa) {
+      throw new ForbiddenError(
+        'Set up two-factor sign-in from My account before using the staff area.',
+      );
+    }
     if (!isSafeMethod(context.request.method)) await enforceRateLimit('staff-write', user.id);
     return handler({ ...context, user, actor: actorFrom(user, context.client) });
   });

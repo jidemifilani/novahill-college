@@ -20,10 +20,15 @@ import {
 
 export const requireStaffPage = async (options?: {
   allowPasswordChange?: boolean;
+  /** The two-factor set-up page itself, reachable before set-up is done. */
+  allowMfaSetup?: boolean;
 }): Promise<CurrentUser> => {
   const user = await getCurrentUser();
   if (!user) redirect('/staff/login');
   if (user.mustChangePassword && !options?.allowPasswordChange) redirect('/staff/change-password');
+  if (user.mfaRequired && !user.mfaEnabled && !options?.allowMfaSetup) {
+    redirect('/admin/account/two-factor?required=1');
+  }
   return user;
 };
 

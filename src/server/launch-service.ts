@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { db } from '@/lib/db';
-import { isProduction, serverEnv } from '@/lib/env';
+import { isProduction, mfaEnforced, serverEnv } from '@/lib/env';
 import { assertCan } from '@/lib/rbac/guard';
 
 import { DEFAULT_OPERATIONS, getOperations } from './operations-service';
@@ -142,6 +142,30 @@ const checks: CheckFn[] = [
         : 'Invoices and offer letters cannot show transfer details yet.',
       fix: 'Add the bank, account name and NUBAN under Operations in School settings.',
       href: '/admin/settings',
+    };
+  },
+  async () => {
+    const without = await db.user.count({
+      where: {
+        deletedAt: null,
+        status: 'ACTIVE',
+        mfaEnabledAt: null,
+        roles: {
+          some: { role: { deletedAt: null, level: { lte: serverEnv.MFA_REQUIRED_LEVEL } } },
+        },
+      },
+    });
+    return {
+      id: 'mfa',
+      title: 'Senior staff use two-factor sign-in',
+      status: without === 0 && mfaEnforced ? 'ok' : mfaEnforced ? 'warn' : gap(),
+      detail: !mfaEnforced
+        ? 'MFA_ENFORCEMENT is "optional", so senior staff can sign in with a password alone.'
+        : without === 0
+          ? 'Every senior account has an authenticator app.'
+          : `${without} senior account(s) will be asked to set it up at their next sign-in.`,
+      fix: 'Leave MFA_ENFORCEMENT unset or "required" in production. Each person sets it up under My account.',
+      href: '/admin/staff',
     };
   },
 ];

@@ -9,6 +9,7 @@ import { db } from '../db';
 import { assertCan, isSuperAdmin } from '../rbac/guard';
 import { isPermissionKey, type PermissionKey } from '../rbac/permissions';
 
+import { isMfaRequired } from './mfa-policy';
 import { readSessionToken, validateSessionToken } from './session';
 
 /**
@@ -34,6 +35,9 @@ export type CurrentUser = {
   /** Lowest role level held; 1000 when the user holds no role. */
   level: number;
   isSuperAdmin: boolean;
+  mfaEnabled: boolean;
+  /** Their role requires two-factor sign-in (see MFA_ENFORCEMENT). */
+  mfaRequired: boolean;
 };
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -52,6 +56,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       lastName: true,
       jobTitle: true,
       mustChangePassword: true,
+      mfaEnabledAt: true,
       roles: {
         select: {
           role: {
@@ -97,6 +102,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     permissions,
     level,
     isSuperAdmin: isSuperAdmin({ permissions, roleKeys, level }),
+    mfaEnabled: user.mfaEnabledAt !== null,
+    mfaRequired: isMfaRequired(level),
   };
 });
 

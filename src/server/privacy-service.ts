@@ -143,6 +143,7 @@ export const runRetention = async (
       where: { createdAt: { lt: loginCutoff } },
     });
     const counters = await tx.rateLimitCounter.deleteMany({ where: { expiresAt: { lt: now } } });
+    await tx.mfaChallenge.deleteMany({ where: { expiresAt: { lt: now } } });
 
     const result: RetentionResult = {
       applicationsAnonymised: stale.length,

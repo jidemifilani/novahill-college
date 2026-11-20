@@ -145,10 +145,20 @@ model User {
   lastLoginIp        String?    @db.VarChar(64)
   failedLoginCount   Int        @default(0)
   lockedUntil        DateTime?
+  /// Authenticator seed, sealed with AES-256-GCM (src/lib/auth/secret-box.ts).
+  mfaSecret          String?    @db.VarChar(255)
+  /// Seed shown during set-up, promoted to mfaSecret once a code proves it works.
+  mfaPendingSecret   String?    @db.VarChar(255)
+  mfaEnabledAt       DateTime?
+  /// Last accepted 30-second step, so one code can never be used twice.
+  mfaLastUsedStep    Int?
+  /// Keyed hashes of unused recovery codes.
+  mfaRecoveryCodes   String[]   @default([])
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
   deletedAt          DateTime?
 
+  mfaChallenges       MfaChallenge[]
   roles               UserRole[]           @relation("UserRoleUser")
   assignedRoles       UserRole[]           @relation("UserRoleAssignedBy")
   sessions            Session[]
@@ -278,6 +288,27 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+/// The step between a correct password (or single sign-on) and a session for
+/// staff with two-factor sign-in. Short-lived, single-use, attempt-limited.
+model MfaChallenge {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash String   @unique @db.VarChar(64)
+  userId    String   @db.Uuid
+  /// password, google or microsoft: how the first factor was proven.
+  method    String   @db.VarChar(16)
+  nextPath  String?  @db.VarChar(500)
+  attempts  Int      @default(0)
+  ipAddress String?  @db.VarChar(64)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("mfa_challenges")
 }
 
 /// Every sign-in attempt, successful or not, for both staff and students.

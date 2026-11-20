@@ -53,25 +53,46 @@ export default async function StaffMemberPage({ params }: { params: Promise<{ id
               <Badge tone="success">Active</Badge>
             )}
             {person.locked ? <Badge tone="warning">Locked out</Badge> : null}
+            {person.mfaEnabledAt ? (
+              <Badge tone="success">Two-factor on</Badge>
+            ) : (
+              <Badge tone="neutral">Two-factor off</Badge>
+            )}
           </span>
         }
         actions={
-          can(user, 'user.delete') && manage && !isSelf ? (
-            <ApiAction
-              endpoint={`/api/admin/users/${person.id}`}
-              method="DELETE"
-              success="Account archived"
-              redirectTo="/admin/staff"
-              confirm={{
-                title: 'Archive this account?',
-                description:
-                  'They can no longer sign in and their teaching assignments are removed. The audit trail keeps their history.',
-                confirmLabel: 'Archive account',
-              }}
-            >
-              Archive
-            </ApiAction>
-          ) : null
+          <>
+            {can(user, 'user.reset_mfa') && manage && !isSelf && person.mfaEnabledAt ? (
+              <ApiAction
+                endpoint={`/api/admin/users/${person.id}/reset-mfa`}
+                success="Two-factor sign-in cleared"
+                confirm={{
+                  title: 'Clear their two-factor sign-in?',
+                  description:
+                    'Use this when they have lost their phone and their recovery codes. They will set it up again at their next sign-in. Super Admins are emailed about this.',
+                  confirmLabel: 'Clear two-factor',
+                }}
+              >
+                Reset two-factor
+              </ApiAction>
+            ) : null}
+            {can(user, 'user.delete') && manage && !isSelf ? (
+              <ApiAction
+                endpoint={`/api/admin/users/${person.id}`}
+                method="DELETE"
+                success="Account archived"
+                redirectTo="/admin/staff"
+                confirm={{
+                  title: 'Archive this account?',
+                  description:
+                    'They can no longer sign in and their teaching assignments are removed. The audit trail keeps their history.',
+                  confirmLabel: 'Archive account',
+                }}
+              >
+                Archive
+              </ApiAction>
+            ) : null}
+          </>
         }
       />
       {!manage ? (

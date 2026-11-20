@@ -118,6 +118,10 @@ export const PERMISSIONS = {
     description: 'Sign a staff member out of every device',
   },
   'user.unlock': { group: 'Staff access', description: 'Clear a sign-in lockout early' },
+  'user.reset_mfa': {
+    group: 'Staff access',
+    description: "Clear a staff member's two-factor sign-in after a lost phone",
+  },
   'role.read': { group: 'Staff access', description: 'View roles and their permissions' },
   'role.create': { group: 'Staff access', description: 'Create roles' },
   'role.update': { group: 'Staff access', description: "Change a role's permissions" },

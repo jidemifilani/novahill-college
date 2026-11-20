@@ -61,7 +61,14 @@ export const getUser = async (actor: ServiceActor, id: string) => {
   const sessions = await db.session.count({
     where: { userId: id, revokedAt: null, expiresAt: { gt: new Date() } },
   });
-  const { passwordHash: _hidden, ...safe } = user;
+  // Secrets never leave this function, even towards a server component.
+  const {
+    passwordHash: _hidden,
+    mfaSecret: _seed,
+    mfaPendingSecret: _pending,
+    mfaRecoveryCodes: _codes,
+    ...safe
+  } = user;
   return {
     ...safe,
     level: levelOf(user.roles),

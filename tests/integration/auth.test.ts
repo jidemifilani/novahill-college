@@ -39,6 +39,7 @@ describe('staff sign-in and lockout', () => {
       context(),
     );
     expect(result.userId).toBe(user.id);
+    if (result.kind !== 'session') throw new Error('expected a session');
     expect(result.session.token.length).toBeGreaterThan(30);
     const stored = await db.session.findFirstOrThrow({ where: { userId: user.id } });
     expect(stored.tokenHash).not.toContain(result.session.token);

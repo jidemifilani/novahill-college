@@ -58,6 +58,24 @@ const serverEnvSchema = z
     /** Bearer secret Vercel Cron sends to /api/cron/*. Without it the jobs refuse to run. */
     CRON_SECRET: optionalString.pipe(z.string().min(24).optional()),
 
+    // Two-factor sign-in. "required" makes staff whose role level is at or
+    // above MFA_REQUIRED_LEVEL in authority (a lower number) set it up.
+    // Unset: required in production, optional elsewhere.
+    MFA_ENFORCEMENT: z.enum(['required', 'optional']).optional(),
+    MFA_REQUIRED_LEVEL: intFromString(30),
+
+    // Single sign-on for staff (optional, feature-flagged). Accounts are never
+    // created by SSO: the verified email must match an existing staff account.
+    AUTH_ENTRA_ENABLED: booleanish.default(false),
+    ENTRA_TENANT_ID: optionalString,
+    ENTRA_CLIENT_ID: optionalString,
+    ENTRA_CLIENT_SECRET: optionalString,
+    AUTH_GOOGLE_ENABLED: booleanish.default(false),
+    GOOGLE_CLIENT_ID: optionalString,
+    GOOGLE_CLIENT_SECRET: optionalString,
+    /** Comma-separated email domains SSO may sign in, e.g. novahill.edu.ng. Empty: any. */
+    SSO_ALLOWED_DOMAINS: optionalString,
+
     // Search engines.
     GOOGLE_SITE_VERIFICATION: optionalString,
     BING_SITE_VERIFICATION: optionalString,
@@ -76,6 +94,20 @@ const serverEnvSchema = z
         code: 'custom',
         path: ['RESET_TOKEN_TTL_MINUTES'],
         message: 'RESET_TOKEN_TTL_MINUTES must be between 5 and 30',
+      });
+    }
+    if (env.AUTH_ENTRA_ENABLED && (!env.ENTRA_CLIENT_ID || !env.ENTRA_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ENTRA_CLIENT_ID'],
+        message: 'AUTH_ENTRA_ENABLED needs ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET',
+      });
+    }
+    if (env.AUTH_GOOGLE_ENABLED && (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_CLIENT_ID'],
+        message: 'AUTH_GOOGLE_ENABLED needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET',
       });
     }
     if (env.LOGIN_MAX_ATTEMPTS < 1 || env.LOGIN_MAX_ATTEMPTS > 10) {

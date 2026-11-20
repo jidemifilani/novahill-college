@@ -17,3 +17,7 @@ export const serverEnv: ServerEnv = parseServerEnv();
 
 export const isProduction = serverEnv.NODE_ENV === 'production';
 export const isTest = serverEnv.NODE_ENV === 'test';
+
+/** Whether senior staff must use two-factor sign-in (see MFA_ENFORCEMENT). */
+export const mfaEnforced =
+  serverEnv.MFA_ENFORCEMENT !== undefined ? serverEnv.MFA_ENFORCEMENT === 'required' : isProduction;

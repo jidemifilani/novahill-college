@@ -15,6 +15,9 @@ import {
   verifyPassword,
 } from '@/lib/auth/password';
 import { issueResetToken, verifyResetToken } from '@/lib/auth/reset-token';
+import { keyedHash, normaliseRecoveryCode, openSecret } from '@/lib/auth/secret-box';
+import { generateToken, hashToken } from '@/lib/auth/tokens';
+import { verifyTotp } from '@/lib/auth/totp';
 import {
   createSession,
   revokeAllSessions,
@@ -35,6 +38,7 @@ import {
 import { normalizeEmail } from '@/lib/utils';
 import { SessionScope, StudentStatus, UserStatus } from '@/generated/prisma/enums';
 
+import { MFA_RECOVERY, MFA_SEED } from './mfa-constants';
 import { getSchoolProfile } from './settings-service';
 
 /**
@@ -71,6 +75,10 @@ const registerFailure = async (scope: SessionScope, identifier: string): Promise
   const result = await consumeRateLimit('login-fail', lockoutId(scope, identifier));
   return result.count >= result.limit ? result.retryAfter || serverEnv.LOGIN_LOCKOUT_SECONDS : null;
 };
+
+/** For single sign-on: the same lockout as the password form. */
+export const assertStaffNotLockedOut = (email: string) =>
+  assertNotLockedOut(SessionScope.STAFF, email);
 
 export const clearLockout = async (scope: SessionScope, identifier: string): Promise<void> => {
   await resetRateLimit('login-fail', lockoutId(scope, identifier));
@@ -111,14 +119,96 @@ const recordAttempt = async (
 
 // ── Staff ───────────────────────────────────────────────────────────────────
 
-export type StaffLoginResult = {
+export type StaffSessionResult = {
+  kind: 'session';
   userId: string;
   mustChangePassword: boolean;
   session: CreatedSession;
+  nextPath?: string | null;
+};
+
+export type StaffMfaResult = {
+  kind: 'mfa';
+  userId: string;
+  challenge: { token: string; expiresAt: Date };
+};
+
+export type StaffLoginResult = StaffSessionResult | StaffMfaResult;
+
+export type StaffSignInMethod = 'password' | 'google' | 'microsoft';
+
+/**
+ * The last step of every staff sign-in: password, two-factor or single
+ * sign-on. Creates the session, clears failure counters and writes the trail.
+ */
+export const finishStaffSignIn = async (
+  user: { id: string; email: string; status: UserStatus; mustChangePassword: boolean },
+  context: RequestContext,
+  method: StaffSignInMethod,
+  extra: { mfa?: 'totp' | 'recovery'; nextPath?: string | null } = {},
+): Promise<StaffSessionResult> => {
+  const scope = SessionScope.STAFF;
+  const session = await createSession({ scope: 'STAFF', userId: user.id }, context);
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      failedLoginCount: 0,
+      lockedUntil: null,
+      lastLoginAt: new Date(),
+      lastLoginIp: context.ipAddress ?? null,
+      ...(user.status === UserStatus.INVITED ? { status: UserStatus.ACTIVE } : {}),
+    },
+  });
+  await Promise.all([
+    resetRateLimit('staff-login', user.email),
+    clearLockout(scope, user.email),
+    recordAttempt(user.email, scope, true, method === 'password' ? null : method, context),
+    recordAudit({
+      actor: { userId: user.id, label: user.email, type: 'USER' },
+      action: method === 'password' ? 'LOGIN' : 'SSO_LOGIN',
+      entityType: 'User',
+      entityId: user.id,
+      entityLabel: user.email,
+      after: { method, ...(extra.mfa ? { secondFactor: extra.mfa } : {}) },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    }),
+  ]);
+  return {
+    kind: 'session',
+    userId: user.id,
+    mustChangePassword: user.mustChangePassword,
+    session,
+    nextPath: extra.nextPath ?? null,
+  };
+};
+
+/**
+ * After the first factor: staff with two-factor sign-in get a short-lived
+ * challenge instead of a session; everyone else is signed in.
+ */
+export const continueStaffSignIn = async (
+  user: {
+    id: string;
+    email: string;
+    status: UserStatus;
+    mustChangePassword: boolean;
+    mfaEnabledAt: Date | null;
+  },
+  context: RequestContext,
+  method: StaffSignInMethod,
+  nextPath?: string | null,
+): Promise<StaffLoginResult> => {
+  if (user.mfaEnabledAt) {
+    const challenge = await createMfaChallenge(user.id, method, nextPath ?? null, context);
+    await recordAttempt(user.email, SessionScope.STAFF, false, 'mfa_pending', context);
+    return { kind: 'mfa', userId: user.id, challenge };
+  }
+  return finishStaffSignIn(user, context, method, { nextPath: nextPath ?? null });
 };
 
 export const authenticateStaff = async (
-  input: { email: string; password: string },
+  input: { email: string; password: string; next?: string | undefined },
   context: RequestContext,
 ): Promise<StaffLoginResult> => {
   const email = normalizeEmail(input.email);
@@ -137,6 +227,7 @@ export const authenticateStaff = async (
       passwordHash: true,
       mustChangePassword: true,
       lockedUntil: true,
+      mfaEnabledAt: true,
     },
   });
 
@@ -184,34 +275,182 @@ export const authenticateStaff = async (
     );
   }
 
-  const session = await createSession({ scope: 'STAFF', userId: user.id }, context);
-  await db.user.update({
-    where: { id: user.id },
+  return continueStaffSignIn(user, context, 'password', input.next ?? null);
+};
+
+// â”€â”€ Staff: two-factor challenge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const MFA_MAX_ATTEMPTS = 5;
+
+const createMfaChallenge = async (
+  userId: string,
+  method: StaffSignInMethod,
+  nextPath: string | null,
+  context: RequestContext,
+) => {
+  const token = generateToken(32);
+  const expiresAt = new Date(Date.now() + MFA_CHALLENGE_TTL_MS);
+  // One open challenge per person: a new sign-in replaces any older one.
+  await db.mfaChallenge.deleteMany({ where: { userId } });
+  await db.mfaChallenge.create({
     data: {
-      failedLoginCount: 0,
-      lockedUntil: null,
-      lastLoginAt: new Date(),
-      lastLoginIp: context.ipAddress ?? null,
-      ...(user.status === UserStatus.INVITED ? { status: UserStatus.ACTIVE } : {}),
+      tokenHash: hashToken(token),
+      userId,
+      method,
+      nextPath: nextPath?.slice(0, 500) ?? null,
+      ipAddress: context.ipAddress ?? null,
+      expiresAt,
     },
   });
+  return { token, expiresAt };
+};
 
-  await Promise.all([
-    resetRateLimit('staff-login', email),
-    clearLockout(scope, email),
-    recordAttempt(email, scope, true, null, context),
-    recordAudit({
+const MFA_TIMED_OUT =
+  'Your sign-in timed out before the code was entered. Enter your email and password again.';
+const MFA_WRONG_CODE =
+  'That code did not work. Use the newest code from your authenticator app, and check that the time on your phone is set automatically.';
+
+export const verifyStaffMfa = async (
+  token: string | null,
+  input: { code: string },
+  context: RequestContext,
+): Promise<StaffSessionResult> => {
+  if (!token) throw new UnauthenticatedError(MFA_TIMED_OUT);
+  const challenge = await db.mfaChallenge.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          status: true,
+          deletedAt: true,
+          mustChangePassword: true,
+          mfaSecret: true,
+          mfaLastUsedStep: true,
+          mfaRecoveryCodes: true,
+        },
+      },
+    },
+  });
+  if (!challenge || challenge.expiresAt <= new Date()) {
+    if (challenge) await db.mfaChallenge.delete({ where: { id: challenge.id } }).catch(() => null);
+    throw new UnauthenticatedError(MFA_TIMED_OUT);
+  }
+  const { user } = challenge;
+  if (user.deletedAt || user.status === UserStatus.SUSPENDED || !user.mfaSecret) {
+    await db.mfaChallenge.delete({ where: { id: challenge.id } }).catch(() => null);
+    throw new UnauthenticatedError(GENERIC_LOGIN_FAILURE);
+  }
+  await enforceRateLimit('mfa-verify', user.id);
+  await assertNotLockedOut(SessionScope.STAFF, user.email);
+
+  const outcome = checkSecondFactor(user, input.code);
+  if (!outcome) {
+    const attempts = challenge.attempts + 1;
+    const exhausted = attempts >= MFA_MAX_ATTEMPTS;
+    if (exhausted) await db.mfaChallenge.delete({ where: { id: challenge.id } });
+    else await db.mfaChallenge.update({ where: { id: challenge.id }, data: { attempts } });
+    const lockedFor = await registerFailure(SessionScope.STAFF, user.email);
+    await recordAttempt(user.email, SessionScope.STAFF, false, 'bad_mfa_code', context);
+    await recordAudit({
       actor: { userId: user.id, label: user.email, type: 'USER' },
-      action: 'LOGIN',
+      action: lockedFor ? 'LOCKED_OUT' : 'LOGIN_FAILED',
       entityType: 'User',
       entityId: user.id,
       entityLabel: user.email,
+      after: { reason: 'two-factor code rejected', attempts },
       ipAddress: context.ipAddress,
       userAgent: context.userAgent,
-    }),
-  ]);
+    });
+    if (exhausted) {
+      await alertAccountOwner(
+        user.email,
+        'Your password was entered correctly, but the two-factor code was wrong five times, so that sign-in was stopped. If this was not you, change your password now and tell the school administrator.',
+        context,
+      );
+    }
+    if (lockedFor) throw new RateLimitError(lockedFor, lockoutMessage(lockedFor));
+    throw new UnauthenticatedError(exhausted ? MFA_TIMED_OUT : MFA_WRONG_CODE);
+  }
 
-  return { userId: user.id, mustChangePassword: user.mustChangePassword, session };
+  // Spend the code atomically: a replay inside the same 30 seconds, or a
+  // recovery code used twice in parallel, finds nothing left to update.
+  const spent =
+    outcome.kind === 'totp'
+      ? await db.user.updateMany({
+          where: {
+            id: user.id,
+            OR: [{ mfaLastUsedStep: null }, { mfaLastUsedStep: { lt: outcome.step } }],
+          },
+          data: { mfaLastUsedStep: outcome.step },
+        })
+      : await db.user.updateMany({
+          where: { id: user.id, mfaRecoveryCodes: { has: outcome.hash } },
+          data: {
+            mfaRecoveryCodes: user.mfaRecoveryCodes.filter((hash) => hash !== outcome.hash),
+          },
+        });
+  if (spent.count !== 1) throw new UnauthenticatedError(MFA_WRONG_CODE);
+  await db.mfaChallenge.delete({ where: { id: challenge.id } });
+
+  if (outcome.kind === 'recovery') {
+    await recordAudit({
+      actor: { userId: user.id, label: user.email, type: 'USER' },
+      action: 'RECOVERY_CODE_USED',
+      entityType: 'User',
+      entityId: user.id,
+      entityLabel: user.email,
+      after: { remaining: user.mfaRecoveryCodes.length - 1 },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+    await alertAccountOwner(
+      user.email,
+      `A recovery code was used to sign in to your account. You have ${user.mfaRecoveryCodes.length - 1} left. If you have lost your phone, set up two-factor sign-in again from My account.`,
+      context,
+    );
+  }
+
+  const method: StaffSignInMethod =
+    challenge.method === 'google' || challenge.method === 'microsoft'
+      ? challenge.method
+      : 'password';
+  return finishStaffSignIn(user, context, method, {
+    mfa: outcome.kind,
+    nextPath: challenge.nextPath,
+  });
+};
+
+type SecondFactor = { kind: 'totp'; step: number } | { kind: 'recovery'; hash: string };
+
+const checkSecondFactor = (
+  user: { mfaSecret: string | null; mfaLastUsedStep: number | null; mfaRecoveryCodes: string[] },
+  code: string,
+): SecondFactor | null => {
+  const clean = code.replace(/\s/g, '');
+  if (/^\d{6}$/.test(clean)) {
+    const seed = user.mfaSecret
+      ? openSecret(user.mfaSecret, serverEnv.AUTH_SECRET, MFA_SEED)
+      : null;
+    if (!seed) return null;
+    const step = verifyTotp(seed, clean, { lastUsedStep: user.mfaLastUsedStep });
+    return step === null ? null : { kind: 'totp', step };
+  }
+  const normalised = normaliseRecoveryCode(clean);
+  if (normalised.length !== 10) return null;
+  const hash = keyedHash(normalised, serverEnv.AUTH_SECRET, MFA_RECOVERY);
+  return user.mfaRecoveryCodes.includes(hash) ? { kind: 'recovery', hash } : null;
+};
+
+/** Tells the account owner about something unusual on their account. */
+const alertAccountOwner = async (email: string, text: string, context: RequestContext) => {
+  await sendMail({
+    to: email,
+    subject: 'Security notice for your staff account',
+    text: `${text}\n\nRequest from ${context.ipAddress ?? 'an unknown address'}.`,
+  });
 };
 
 // ── Students ────────────────────────────────────────────────────────────────

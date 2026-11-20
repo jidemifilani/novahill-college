@@ -22,14 +22,21 @@ import type { StaffLoginInput, StudentLoginInput } from '@/lib/validation/auth';
  * exists.
  */
 
-type Variant = 'staff' | 'student';
+type Variant = 'staff' | 'student' | 'parent';
+
+const ENDPOINT: Record<Variant, string> = {
+  staff: '/api/auth/staff/login',
+  student: '/api/auth/student/login',
+  parent: '/api/auth/parent/login',
+};
 
 type StaffValues = StaffLoginInput;
 type StudentValues = StudentLoginInput;
 
 export const SignInForm = ({ variant, next }: { variant: Variant; next?: string | undefined }) => {
   const router = useRouter();
-  const isStaff = variant === 'staff';
+  // Staff and parents both sign in with an email address.
+  const isStaff = variant !== 'student';
   const form = useForm<StaffValues & StudentValues>({
     resolver: lazyResolver(() =>
       import('@/lib/validation/auth').then((module) =>
@@ -54,7 +61,7 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
         ? { email: values.email, password: values.password, next }
         : { admissionNumber: values.admissionNumber, password: values.password, next };
       const result = await api.post<{ redirectTo: string; mfaRequired?: boolean }>(
-        isStaff ? '/api/auth/staff/login' : '/api/auth/student/login',
+        ENDPOINT[variant],
         body,
       );
       // With two-factor sign-in the password is only the first step.
@@ -75,7 +82,11 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
         </InlineAlert>
       ) : null}
       {isStaff ? (
-        <Field id="signin-email" label="Work email" error={formState.errors.email?.message}>
+        <Field
+          id="signin-email"
+          label={variant === 'parent' ? 'Email' : 'Work email'}
+          error={formState.errors.email?.message}
+        >
           <Input
             type="email"
             inputMode="email"

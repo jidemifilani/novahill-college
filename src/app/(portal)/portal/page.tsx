@@ -57,7 +57,11 @@ export default async function PortalHome() {
                     holo={index === 0}
                     className="press group-hover:border-line-strong flex h-full flex-col gap-2 transition-colors"
                   >
-                    {index === 0 ? <Badge tone="gold">Latest</Badge> : null}
+                    {index === 0 ? (
+                      <Badge tone="gold" className="self-start">
+                        Latest
+                      </Badge>
+                    ) : null}
                     <p className="text-fg font-semibold">{term.label}</p>
                     <p className="text-subtle text-sm">Published {formatDate(term.publishedAt)}</p>
                     <span className="text-accent-text mt-auto inline-flex items-center gap-1 text-sm font-semibold">

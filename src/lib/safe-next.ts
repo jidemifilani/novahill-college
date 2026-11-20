@@ -4,7 +4,7 @@
  */
 const BACKSLASH = String.fromCharCode(92);
 
-export const safeNext = (value: unknown, area: '/admin' | '/portal'): string => {
+export const safeNext = (value: unknown, area: '/admin' | '/portal' | '/parent'): string => {
   if (typeof value !== 'string') return area;
   if (!value.startsWith('/') || value.startsWith('//') || value.includes(BACKSLASH)) return area;
   if (value !== area && !value.startsWith(`${area}/`) && !value.startsWith(`${area}?`)) return area;

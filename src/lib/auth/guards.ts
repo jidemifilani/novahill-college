@@ -6,8 +6,10 @@ import { assertCan, canAny } from '../rbac/guard';
 import type { PermissionKey } from '../rbac/permissions';
 
 import {
+  getCurrentGuardian,
   getCurrentStudent,
   getCurrentUser,
+  type CurrentGuardian,
   type CurrentStudent,
   type CurrentUser,
 } from './current-user';
@@ -62,4 +64,17 @@ export const requireStudentPage = async (options?: {
   if (student.mustChangePassword && !options?.allowPasswordChange)
     redirect('/portal/account?first=1');
   return student;
+};
+
+export const requireParentPage = async (): Promise<CurrentGuardian> => {
+  const guardian = await getCurrentGuardian();
+  if (!guardian) redirect('/parent/login');
+  return guardian;
+};
+
+/** A parent may open a child's pages only when that child is linked to them. */
+export const requireParentOfPage = async (studentId: string): Promise<CurrentGuardian> => {
+  const guardian = await requireParentPage();
+  if (!guardian.childIds.includes(studentId)) redirect('/parent');
+  return guardian;
 };

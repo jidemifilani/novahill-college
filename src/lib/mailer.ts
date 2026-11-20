@@ -183,3 +183,37 @@ export const staffWelcomeEmail = (
     `${paragraph(`Hello ${name},`)}${paragraph('A staff account has been created for you. You will choose your own password the first time you sign in.')}<p style="margin:0 0 12px">Temporary password: <code style="background:#eef1f8;padding:3px 7px;border-radius:6px">${escapeHtml(password)}</code></p>${button(loginUrl, 'Sign in')}`,
   ),
 });
+
+/**
+ * Like sendMail, but says how the message went and throws when delivery
+ * fails, so the notification log can record the truth.
+ */
+export const sendMailOrThrow = async (message: MailMessage): Promise<'log' | 'smtp'> => {
+  if (serverEnv.MAIL_TRANSPORT === 'log') {
+    if (isProduction) throw new Error('MAIL_TRANSPORT=log cannot deliver mail in production');
+    logger.info('Outbound email (log transport)', {
+      to: message.to,
+      subject: message.subject,
+      body: message.text,
+    });
+    return 'log';
+  }
+  await getTransporter().sendMail({ from: serverEnv.MAIL_FROM, ...message });
+  return 'smtp';
+};
+
+/** A plain branded email: heading, paragraphs and an optional button. */
+export const genericEmail = (
+  school: string,
+  heading: string,
+  lines: string[],
+  action?: { url: string; label: string },
+): Omit<MailMessage, 'to'> => ({
+  subject: heading,
+  text: [...lines, ...(action?.url ? ['', `${action.label}: ${action.url}`] : [])].join('\n'),
+  html: layout(
+    school,
+    heading,
+    `${lines.map(paragraph).join('')}${action?.url ? button(action.url, action.label) : ''}`,
+  ),
+});

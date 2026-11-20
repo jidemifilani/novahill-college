@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { ApiAction } from '@/components/admin/api-action';
 import { AdminPageHeader } from '@/components/admin/page-header';
 import { StudentStatusBadge } from '@/components/admin/status-badges';
-import { Card } from '@/components/ui/surface';
+import { Badge, Card } from '@/components/ui/surface';
 import { NotFoundError } from '@/lib/api/errors';
 import { actorFromUser } from '@/lib/auth/actor';
 import { requireStaffPermission } from '@/lib/auth/guards';
@@ -14,10 +14,12 @@ import { isUuid } from '@/lib/ids';
 import { can } from '@/lib/rbac/guard';
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { listClasses } from '@/server/academic-service';
+import { listGuardiansForStudent } from '@/server/parent-service';
 import { listPublishedTermsForStudent } from '@/server/result-service';
 import { getStudent } from '@/server/student-service';
 
 import { StudentForm } from '../student-form';
+import { GuardianDialog } from './guardian-dialog';
 import { StudentPasswordReset } from './student-account-actions';
 
 export const metadata: Metadata = { title: 'Student' };
@@ -33,7 +35,15 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
-  const [classes, terms] = await Promise.all([listClasses(), listPublishedTermsForStudent(id)]);
+  const [classes, terms, guardians] = await Promise.all([
+    listClasses(),
+    listPublishedTermsForStudent(id),
+    listGuardiansForStudent(actorFromUser(user), id),
+  ]);
+  const canManageParents = can(user, 'guardian.manage');
+  const [guardianFirst = '', ...guardianRest] = student.guardianName
+    .replace(/^(mr|mrs|ms|miss|dr|chief|engr|prof|alhaji|alhaja|pastor)\.?\s+/i, '')
+    .split(/\s+/);
 
   return (
     <>
@@ -108,6 +118,89 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             {can(user, 'student.reset_password') ? (
               <StudentPasswordReset studentId={student.id} />
             ) : null}
+          </Card>
+          <Card as="section" aria-labelledby="parents-heading" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="parents-heading" className="text-fg text-lg font-semibold">
+                Parent portal
+              </h2>
+              {canManageParents ? (
+                <GuardianDialog
+                  studentId={student.id}
+                  defaults={{
+                    email: guardians.length === 0 ? (student.guardianEmail ?? '') : '',
+                    firstName: guardians.length === 0 ? guardianFirst : '',
+                    lastName: guardians.length === 0 ? guardianRest.join(' ') : '',
+                    phone: guardians.length === 0 ? student.guardianPhone : '',
+                    relationship: guardians.length === 0 ? 'Parent' : '',
+                  }}
+                />
+              ) : null}
+            </div>
+            {guardians.length === 0 ? (
+              <p className="text-muted text-sm">
+                No parent account is linked yet. Add one so a parent can see report cards and
+                notices, and receive WhatsApp updates.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {guardians.map((guardian) => (
+                  <li
+                    key={guardian.id}
+                    className="border-line flex flex-col gap-1.5 border-t pt-3 first:border-t-0 first:pt-0"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-fg font-medium">
+                        {guardian.firstName} {guardian.lastName}
+                      </span>
+                      <Badge tone="neutral">{guardian.relationship}</Badge>
+                      {guardian.status === 'ACTIVE' ? (
+                        <Badge tone="success">Active</Badge>
+                      ) : guardian.status === 'INVITED' ? (
+                        <Badge tone="accent">Invited</Badge>
+                      ) : (
+                        <Badge tone="danger">Paused</Badge>
+                      )}
+                    </div>
+                    <p className="text-muted text-sm break-all">
+                      {guardian.email}
+                      {guardian.phone ? ` · ${guardian.phone}` : ''}
+                    </p>
+                    <p className="text-subtle text-xs">
+                      {guardian.lastLoginAt
+                        ? `Last signed in ${formatDateTime(guardian.lastLoginAt)}`
+                        : 'Has not signed in yet'}
+                    </p>
+                    {canManageParents ? (
+                      <div className="flex flex-wrap gap-1">
+                        {guardian.status === 'INVITED' ? (
+                          <ApiAction
+                            endpoint={`/api/admin/guardians/${guardian.id}/invite`}
+                            success="Invitation sent again"
+                            variant="ghost"
+                          >
+                            Resend invitation
+                          </ApiAction>
+                        ) : null}
+                        <ApiAction
+                          endpoint={`/api/admin/students/${student.id}/guardians/${guardian.id}`}
+                          method="DELETE"
+                          success="Parent unlinked"
+                          variant="ghost"
+                          confirm={{
+                            title: 'Unlink this parent?',
+                            description: `${guardian.firstName} will no longer see ${student.firstName} in the parent portal. Their account stays for any other children.`,
+                            confirmLabel: 'Unlink',
+                          }}
+                        >
+                          Unlink
+                        </ApiAction>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
           <Card as="section" aria-labelledby="reports-heading">
             <h2 id="reports-heading" className="text-fg mb-3 text-lg font-semibold">

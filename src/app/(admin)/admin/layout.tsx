@@ -41,6 +41,13 @@ const NAV: NavDefinition[] = [
     any: ['message.read'],
   },
   {
+    href: '/admin/notifications',
+    label: 'Notifications',
+    icon: 'notifications',
+    section: 'People',
+    any: ['notification.read'],
+  },
+  {
     href: '/admin/students',
     label: 'Students',
     icon: 'students',

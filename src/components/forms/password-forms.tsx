@@ -21,7 +21,29 @@ import type {
   ResetPasswordInput,
 } from '@/lib/validation/auth';
 
-export const ForgotPasswordForm = () => {
+type Audience = 'staff' | 'parent';
+
+const AUDIENCE = {
+  staff: {
+    forgotEndpoint: '/api/auth/staff/forgot-password',
+    resetEndpoint: '/api/auth/staff/reset-password',
+    emailLabel: 'Work email',
+    account: 'a staff account',
+    login: '/staff/login',
+    forgot: '/staff/forgot-password',
+  },
+  parent: {
+    forgotEndpoint: '/api/auth/parent/forgot-password',
+    resetEndpoint: '/api/auth/parent/activate',
+    emailLabel: 'Email',
+    account: 'a parent account',
+    login: '/parent/login',
+    forgot: '/parent/forgot-password',
+  },
+} as const;
+
+export const ForgotPasswordForm = ({ audience = 'staff' }: { audience?: Audience }) => {
+  const copy = AUDIENCE[audience];
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useForm<ForgotPasswordInput>({
     shouldFocusError: false,
@@ -40,7 +62,7 @@ export const ForgotPasswordForm = () => {
   const onSubmit = form.handleSubmit(async (values) => {
     resetFeedback();
     try {
-      await api.post('/api/auth/staff/forgot-password', values);
+      await api.post(copy.forgotEndpoint, values);
       setSentTo(values.email);
     } catch (error) {
       onServerError(error);
@@ -55,10 +77,10 @@ export const ForgotPasswordForm = () => {
         </span>
         <p className="text-fg font-semibold">Check your inbox</p>
         <p className="text-muted text-sm">
-          If <strong className="text-fg">{sentTo}</strong> belongs to a staff account, a reset link
-          is on its way. It works once and expires in 30 minutes. Check the spam folder too.
+          If <strong className="text-fg">{sentTo}</strong> belongs to {copy.account}, a link is on
+          its way. A reset link works once and expires in 30 minutes. Check the spam folder too.
         </p>
-        <Link href="/staff/login" className={buttonClasses('secondary', 'md')}>
+        <Link href={copy.login} className={buttonClasses('secondary', 'md')}>
           Back to sign in
         </Link>
       </div>
@@ -72,7 +94,7 @@ export const ForgotPasswordForm = () => {
           {formError}
         </InlineAlert>
       ) : null}
-      <Field id="forgot-email" label="Work email" error={form.formState.errors.email?.message}>
+      <Field id="forgot-email" label={copy.emailLabel} error={form.formState.errors.email?.message}>
         <Input
           type="email"
           inputMode="email"
@@ -88,7 +110,19 @@ export const ForgotPasswordForm = () => {
   );
 };
 
-export const ResetPasswordForm = ({ token, minLength }: { token: string; minLength: number }) => {
+export const ResetPasswordForm = ({
+  token,
+  minLength,
+  audience = 'staff',
+  submitLabel = 'Save new password',
+}: {
+  token: string;
+  minLength: number;
+  audience?: Audience;
+  submitLabel?: string;
+}) => {
+  const copy = AUDIENCE[audience];
+  const router = useRouter();
   const [done, setDone] = useState(false);
   const form = useForm<ResetPasswordInput>({
     shouldFocusError: false,
@@ -111,8 +145,14 @@ export const ResetPasswordForm = ({ token, minLength }: { token: string; minLeng
   const onSubmit = form.handleSubmit(async (values) => {
     resetFeedback();
     try {
-      await api.post('/api/auth/staff/reset-password', values);
-      toast.success('Password changed');
+      const result = await api.post<{ redirectTo?: string }>(copy.resetEndpoint, values);
+      toast.success('Password saved');
+      // Parents are signed in straight away; staff sign in again.
+      if (audience === 'parent' && result.redirectTo) {
+        router.replace(result.redirectTo);
+        router.refresh();
+        return;
+      }
       setDone(true);
     } catch (error) {
       onServerError(error);
@@ -144,7 +184,7 @@ export const ResetPasswordForm = ({ token, minLength }: { token: string; minLeng
       {formError ? (
         <InlineAlert ref={bindAlert} tone="danger" title="Password not changed">
           {formError}{' '}
-          <Link href="/staff/forgot-password" className="text-accent-text underline">
+          <Link href={copy.forgot} className="text-accent-text underline">
             Request a new link
           </Link>
         </InlineAlert>
@@ -165,7 +205,7 @@ export const ResetPasswordForm = ({ token, minLength }: { token: string; minLeng
         <PasswordInput autoComplete="new-password" {...form.register('confirmPassword')} />
       </Field>
       <Button type="submit" size="lg" className="w-full" loading={form.formState.isSubmitting}>
-        Save new password
+        {submitLabel}
       </Button>
     </form>
   );

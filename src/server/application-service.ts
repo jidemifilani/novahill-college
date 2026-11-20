@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from '@/lib/api/errors';
 import { recordAudit } from '@/lib/audit';
+import { formatDate, formatDateTime } from '@/lib/utils';
 import type { RequestContext } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { isoDateToDate, lagosLocalToDate } from '@/lib/dates';
@@ -35,6 +36,9 @@ import type { ApplicationStatus, Prisma } from '@/generated/prisma/client';
 import { nextApplicationReference } from './counter';
 import { getSchoolProfile } from './settings-service';
 import { createStudentRecord } from './student-service';
+import { notify } from './notifications';
+import { getOperations } from './operations-service';
+import { linkGuardianAtEnrolment, sendEnrolmentInvite } from './parent-service';
 import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type Paginated, type ServiceActor } from './types';
 
@@ -139,6 +143,18 @@ export const submitApplication = async (
       statusUrl(application.reference),
     ),
   });
+  // The email above is the record; WhatsApp (or SMS) is the nudge.
+  await notify(
+    { name: data.guardianName, phone: data.guardianPhone },
+    'application_received',
+    {
+      guardian: data.guardianName,
+      applicant,
+      reference: application.reference,
+      url: statusUrl(application.reference),
+    },
+    { channels: 'instant', subject: { type: 'Application', id: application.id } },
+  );
   if (serverEnv.SCHOOL_NOTIFY_EMAIL) {
     await sendMail({
       to: serverEnv.SCHOOL_NOTIFY_EMAIL,
@@ -401,6 +417,34 @@ export const updateApplicationStatus = async (actor: ServiceActor, id: string, i
         statusUrl(app.reference),
       ),
     });
+    const applicant = `${app.firstName} ${app.lastName}`;
+    const subject = { type: 'Application', id: app.id };
+    if (app.status === 'EXAM_SCHEDULED' && app.examDate) {
+      await notify(
+        { name: app.guardianName, phone: app.guardianPhone },
+        'assessment_scheduled',
+        {
+          guardian: app.guardianName,
+          applicant,
+          when: formatDateTime(app.examDate),
+          url: statusUrl(app.reference),
+        },
+        { channels: 'instant', subject },
+      );
+    } else if (app.status === 'OFFERED') {
+      const ops = await getOperations();
+      await notify(
+        { name: app.guardianName, phone: app.guardianPhone },
+        'offer_made',
+        {
+          guardian: app.guardianName,
+          applicant,
+          deadline: formatDate(new Date(Date.now() + ops.offerAcceptanceDays * 86_400_000)),
+          url: statusUrl(app.reference),
+        },
+        { channels: 'instant', subject },
+      );
+    }
   }
   return result.updated;
 };
@@ -435,7 +479,7 @@ export const enrollApplicant = async (actor: ServiceActor, id: string, classId: 
   assertCan(actor, 'application.enroll');
   assertCan(actor, 'student.create');
 
-  return db.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     const application = await tx.application.findFirst({
       where: { id, deletedAt: null },
       include: { student: { select: { id: true } } },
@@ -493,12 +537,28 @@ export const enrollApplicant = async (actor: ServiceActor, id: string, classId: 
         },
       });
     }
+    // The applying parent gets a parent-portal account linked to the child.
+    const invite = await linkGuardianAtEnrolment(tx, created.id, application);
+    await recordAudit(
+      {
+        actor: auditActorFor(actor),
+        action: invite.token ? 'INVITED' : 'LINKED',
+        entityType: 'Guardian',
+        entityId: invite.guardianId,
+        entityLabel: invite.email,
+        after: { student: created.admissionNumber, atEnrolment: true },
+        ...auditContextFor(actor),
+      },
+      tx,
+    );
     logger.info('Applicant enrolled', {
       applicationId: id,
       admissionNumber: created.admissionNumber,
     });
-    return created;
+    return { created, invite, childName: `${application.firstName} ${application.lastName}` };
   });
+  await sendEnrolmentInvite(outcome.invite, outcome.childName);
+  return outcome.created;
 };
 
 export const exportApplications = async (actor: ServiceActor) => {

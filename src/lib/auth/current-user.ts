@@ -175,3 +175,61 @@ export const requireStudent = async (): Promise<CurrentStudent> => {
   if (!student) throw new UnauthenticatedError('Please sign in to the student portal to continue.');
   return student;
 };
+
+// ── Parents ──────────────────────────────────────────────────────────────────
+
+export type CurrentGuardian = {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone: string | null;
+  preferredChannel: 'WHATSAPP' | 'SMS' | 'EMAIL';
+  sessionId: string;
+  /** Students this parent may see. Every parent-facing query filters by this. */
+  childIds: string[];
+};
+
+export const getCurrentGuardian = cache(async (): Promise<CurrentGuardian | null> => {
+  const token = await readSessionToken(SessionScope.PARENT);
+  if (!token) return null;
+
+  const session = await validateSessionToken(token, SessionScope.PARENT);
+  if (!session?.guardianId) return null;
+
+  const guardian = await db.guardian.findFirst({
+    where: { id: session.guardianId, deletedAt: null, status: UserStatus.ACTIVE },
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      phone: true,
+      preferredChannel: true,
+      children: {
+        where: { student: { deletedAt: null } },
+        select: { studentId: true },
+      },
+    },
+  });
+  if (!guardian) return null;
+
+  return {
+    id: guardian.id,
+    email: guardian.email,
+    firstName: guardian.firstName,
+    lastName: guardian.lastName,
+    fullName: `${guardian.firstName} ${guardian.lastName}`.trim(),
+    phone: guardian.phone,
+    preferredChannel: guardian.preferredChannel,
+    sessionId: session.sessionId,
+    childIds: guardian.children.map((child) => child.studentId),
+  };
+});
+
+export const requireGuardian = async (): Promise<CurrentGuardian> => {
+  const guardian = await getCurrentGuardian();
+  if (!guardian) throw new UnauthenticatedError();
+  return guardian;
+};

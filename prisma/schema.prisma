@@ -31,6 +31,15 @@ enum UserStatus {
 enum SessionScope {
   STAFF
   STUDENT
+  PARENT
+}
+
+/// How a parent prefers instant messages. Email is always sent as well when
+/// an address is known; EMAIL here means "no WhatsApp or SMS, please".
+enum NotifyChannel {
+  WHATSAPP
+  SMS
+  EMAIL
 }
 
 enum StudentStatus {
@@ -253,6 +262,7 @@ model Session {
   scope             SessionScope
   userId            String?      @db.Uuid
   studentId         String?      @db.Uuid
+  guardianId        String?      @db.Uuid
   ipAddress         String?      @db.VarChar(64)
   userAgent         String?      @db.VarChar(512)
   createdAt         DateTime     @default(now())
@@ -264,11 +274,13 @@ model Session {
   revokedAt         DateTime?
   revokedReason     String?      @db.VarChar(120)
 
-  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  student Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  student  Student?  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian Guardian? @relation(fields: [guardianId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([studentId])
+  @@index([guardianId])
   @@index([expiresAt])
   @@map("sessions")
 }
@@ -491,10 +503,11 @@ model Student {
   updatedAt          DateTime      @updatedAt
   deletedAt          DateTime?
 
-  class       SchoolClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
-  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  class       SchoolClass?      @relation(fields: [classId], references: [id], onDelete: SetNull)
+  application Application?      @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   sessions    Session[]
   scores      ScoreEntry[]
+  guardians   GuardianStudent[]
 
   @@index([classId])
   @@index([lastName, firstName])
@@ -546,6 +559,91 @@ model ResultPublication {
 
   @@unique([classId, termId])
   @@map("result_publications")
+}
+
+// ── Parents ──────────────────────────────────────────────────────────────────
+
+/// A parent or guardian with a portal account. One account covers every
+/// child it is linked to. Accounts are created by staff (or automatically at
+/// enrolment) and activated by the parent through an emailed link.
+model Guardian {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Always lower-cased. The sign-in name.
+  email            String        @unique @db.VarChar(255)
+  firstName        String        @db.VarChar(80)
+  lastName         String        @db.VarChar(80)
+  phone            String?       @db.VarChar(32)
+  preferredChannel NotifyChannel @default(WHATSAPP)
+  passwordHash     String?       @db.VarChar(255)
+  status           UserStatus    @default(INVITED)
+  failedLoginCount Int           @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+
+  children GuardianStudent[]
+  sessions Session[]
+  tokens   GuardianToken[]
+
+  @@index([deletedAt])
+  @@map("guardians")
+}
+
+model GuardianStudent {
+  guardianId   String   @db.Uuid
+  studentId    String   @db.Uuid
+  /// e.g. Mother, Father, Aunt, Guardian.
+  relationship String   @db.VarChar(40)
+  createdAt    DateTime @default(now())
+
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([guardianId, studentId])
+  @@index([studentId])
+  @@map("guardian_students")
+}
+
+/// Single-use links for parents: account activation (7 days) and password
+/// reset (30 minutes). Random tokens; only the SHA-256 hash is stored.
+model GuardianToken {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guardianId String    @db.Uuid
+  tokenHash  String    @unique @db.VarChar(64)
+  /// invite or reset
+  purpose    String    @db.VarChar(16)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@index([guardianId])
+  @@map("guardian_tokens")
+}
+
+/// Every WhatsApp, SMS and email notification the school sends, so staff can
+/// see what a parent was told and when, and spot delivery problems.
+model NotificationLog {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channel     NotifyChannel
+  /// Phone number or email address (masked in the staff list).
+  recipient   String        @db.VarChar(255)
+  template    String        @db.VarChar(48)
+  /// SENT, LOGGED (development transport), SKIPPED or FAILED.
+  status      String        @db.VarChar(16)
+  subjectType String?       @db.VarChar(32)
+  subjectId   String?       @db.VarChar(64)
+  providerId  String?       @db.VarChar(160)
+  error       String?       @db.VarChar(500)
+  createdAt   DateTime      @default(now())
+
+  @@index([createdAt])
+  @@index([subjectType, subjectId])
+  @@index([status, createdAt])
+  @@map("notification_logs")
 }
 
 // ── Admissions ───────────────────────────────────────────────────────────────

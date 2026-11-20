@@ -5,9 +5,11 @@ import type { z } from 'zod';
 
 import type { PermissionKey } from '../rbac/permissions';
 import {
+  requireGuardian,
   requirePermission,
   requireStudent,
   requireUser,
+  type CurrentGuardian,
   type CurrentStudent,
   type CurrentUser,
 } from '../auth/current-user';
@@ -112,6 +114,15 @@ export const withStudentApi = <TParams = Record<string, never>>(
     const student = await requireStudent();
     if (!isSafeMethod(context.request.method)) await enforceRateLimit('student-write', student.id);
     return handler({ ...context, student });
+  });
+
+export const withParentApi = <TParams = Record<string, never>>(
+  handler: (context: ApiContext<TParams> & { guardian: CurrentGuardian }) => Promise<Response>,
+) =>
+  withApi<TParams>(async (context) => {
+    const guardian = await requireGuardian();
+    if (!isSafeMethod(context.request.method)) await enforceRateLimit('parent-write', guardian.id);
+    return handler({ ...context, guardian });
   });
 
 /** Parses a JSON body against a shared Zod schema, mapping issues to fields. */

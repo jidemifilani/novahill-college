@@ -9,12 +9,14 @@ import {
 } from '@/lib/api/errors';
 import { recordAudit } from '@/lib/audit';
 import { db } from '@/lib/db';
+import { serverEnv } from '@/lib/env';
 import { averageOf, computeResult, gradeFor } from '@/lib/grading';
 import { TERM_LABEL } from '@/lib/labels';
 import { assertCan, can } from '@/lib/rbac/guard';
 import { publicationSchema, scoreSheetSchema } from '@/lib/validation/admin';
 
 import { subjectsForClass } from './academic-service';
+import { notifyMany, type NotifyJob } from './notifications';
 import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
@@ -263,6 +265,7 @@ export const saveScoreSheet = async (
 export const setPublication = async (actor: ServiceActor, input: unknown) => {
   assertCan(actor, 'result.publish');
   const data = parseWith(publicationSchema, input);
+  let newlyPublished = false;
   const outcome = await db.$transaction(async (tx) => {
     const [schoolClass, term] = await Promise.all([
       tx.schoolClass.findUnique({ where: { id: data.classId }, select: { name: true } }),
@@ -282,6 +285,7 @@ export const setPublication = async (actor: ServiceActor, input: unknown) => {
       await tx.resultPublication.create({
         data: { classId: data.classId, termId: data.termId, publishedById: actor.id },
       });
+      newlyPublished = true;
       await recordAudit(
         {
           actor: auditActorFor(actor),
@@ -306,9 +310,9 @@ export const setPublication = async (actor: ServiceActor, input: unknown) => {
         },
         tx,
       );
-      return { published: data.published, withdrew: label };
+      return { published: data.published, withdrew: label, newlyPublished };
     }
-    return { published: data.published, withdrew: null };
+    return { published: data.published, withdrew: null, newlyPublished };
   });
   if (outcome.withdrew) {
     await alertSecurityEvent(actor, {
@@ -316,7 +320,86 @@ export const setPublication = async (actor: ServiceActor, input: unknown) => {
       detail: `Published results for ${outcome.withdrew} were withdrawn. Students can no longer see them until they are published again.`,
     });
   }
-  return { published: outcome.published };
+  return { published: outcome.published, newlyPublished: outcome.newlyPublished };
+};
+
+/**
+ * Tells each family that a report card is ready (recommendation 26): linked
+ * parent accounts by their own preference, otherwise the contact details on
+ * the student record. Called after the publish response has gone back.
+ */
+export const notifyResultsPublished = async (classId: string, termId: string) => {
+  const [term, students] = await Promise.all([
+    db.term.findUnique({ where: { id: termId }, include: { session: { select: { name: true } } } }),
+    db.student.findMany({
+      where: { classId, deletedAt: null, status: 'ACTIVE' },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        guardianName: true,
+        guardianPhone: true,
+        guardianEmail: true,
+        guardians: {
+          where: { guardian: { deletedAt: null } },
+          select: {
+            guardian: {
+              select: {
+                firstName: true,
+                lastName: true,
+                email: true,
+                phone: true,
+                preferredChannel: true,
+                passwordHash: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+  if (!term) return 0;
+  const termLabel = `${TERM_LABEL[term.name]} ${term.session.name}`;
+  const base = serverEnv.APP_URL.replace(/\/$/, '');
+  const jobs = students.flatMap((student): NotifyJob[] => {
+    const name = `${student.firstName} ${student.lastName}`;
+    const subject = { type: 'Student', id: student.id };
+    const linked = student.guardians.map((entry) => entry.guardian);
+    if (linked.length > 0) {
+      return linked.map((guardian) => ({
+        recipient: {
+          name: guardian.firstName,
+          email: guardian.email,
+          phone: guardian.phone,
+          preferred: guardian.preferredChannel,
+        },
+        params: {
+          guardian: guardian.firstName,
+          student: name,
+          term: termLabel,
+          url: `${base}${guardian.passwordHash ? '/parent' : '/parent/login'}`,
+        },
+        subject,
+      }));
+    }
+    return [
+      {
+        recipient: {
+          name: student.guardianName,
+          email: student.guardianEmail,
+          phone: student.guardianPhone,
+        },
+        params: {
+          guardian: student.guardianName,
+          student: name,
+          term: termLabel,
+          url: `${base}/portal`,
+        },
+        subject,
+      },
+    ];
+  });
+  return notifyMany(jobs, 'results_published');
 };
 
 /** Completion of every subject sheet for a class and term, for the publish screen. */

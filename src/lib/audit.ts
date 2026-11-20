@@ -65,7 +65,7 @@ export type AuditAction =
   | 'LEFT'
   | 'SENT';
 
-export type AuditActorType = 'USER' | 'STUDENT' | 'PUBLIC' | 'SYSTEM';
+export type AuditActorType = 'USER' | 'STUDENT' | 'PARENT' | 'PUBLIC' | 'SYSTEM';
 
 export type AuditActor = {
   userId?: string | null;

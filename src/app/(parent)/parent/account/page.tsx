@@ -1,0 +1,40 @@
+import type { Metadata } from 'next';
+
+import { ChangePasswordForm } from '@/components/forms/password-forms';
+import { Card, Eyebrow } from '@/components/ui/surface';
+import { requireParentPage } from '@/lib/auth/guards';
+import { serverEnv } from '@/lib/env';
+
+import { PreferencesForm } from './preferences-form';
+
+export const metadata: Metadata = { title: 'My account' };
+
+export default async function ParentAccountPage() {
+  const guardian = await requireParentPage();
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <Eyebrow>Parent portal</Eyebrow>
+        <h1 className="text-headline text-fg">My account</h1>
+        <p className="text-muted">
+          Signed in as <span className="text-fg font-medium">{guardian.email}</span>. To change this
+          email, contact the school office.
+        </p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="flex flex-col gap-4">
+          <h2 className="text-fg text-lg font-semibold">How we reach you</h2>
+          <PreferencesForm phone={guardian.phone ?? ''} channel={guardian.preferredChannel} />
+        </Card>
+        <Card>
+          <h2 className="text-fg mb-4 text-lg font-semibold">Change password</h2>
+          <ChangePasswordForm
+            endpoint="/api/parent/change-password"
+            minLength={serverEnv.PASSWORD_MIN_LENGTH}
+            personal={[guardian.email, guardian.firstName, guardian.lastName]}
+          />
+        </Card>
+      </div>
+    </div>
+  );
+}

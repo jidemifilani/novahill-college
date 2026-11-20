@@ -23,12 +23,19 @@ import { generateToken, hashToken } from './tokens';
 
 export const STAFF_SESSION_COOKIE = 'nhc_staff_session';
 export const STUDENT_SESSION_COOKIE = 'nhc_student_session';
+export const PARENT_SESSION_COOKIE = 'nhc_parent_session';
 
 export const cookieNameFor = (scope: SessionScope): string =>
-  scope === SessionScope.STAFF ? STAFF_SESSION_COOKIE : STUDENT_SESSION_COOKIE;
+  scope === SessionScope.STAFF
+    ? STAFF_SESSION_COOKIE
+    : scope === SessionScope.PARENT
+      ? PARENT_SESSION_COOKIE
+      : STUDENT_SESSION_COOKIE;
 
 export type SessionPrincipal =
-  { scope: 'STAFF'; userId: string } | { scope: 'STUDENT'; studentId: string };
+  | { scope: 'STAFF'; userId: string }
+  | { scope: 'STUDENT'; studentId: string }
+  | { scope: 'PARENT'; guardianId: string };
 
 export type RequestContext = {
   ipAddress?: string | undefined;
@@ -51,9 +58,10 @@ export const createSession = async (
   const session = await db.session.create({
     data: {
       tokenHash: hashToken(token),
-      scope: principal.scope === 'STAFF' ? SessionScope.STAFF : SessionScope.STUDENT,
+      scope: SessionScope[principal.scope],
       userId: principal.scope === 'STAFF' ? principal.userId : null,
       studentId: principal.scope === 'STUDENT' ? principal.studentId : null,
+      guardianId: principal.scope === 'PARENT' ? principal.guardianId : null,
       ipAddress: context.ipAddress ?? null,
       userAgent: context.userAgent?.slice(0, 512) ?? null,
       expiresAt,
@@ -69,6 +77,7 @@ export type ValidatedSession = {
   sessionId: string;
   userId: string | null;
   studentId: string | null;
+  guardianId: string | null;
 };
 
 /** Returns null for anything unusable: unknown, revoked, idle or past its ceiling. */
@@ -85,6 +94,7 @@ export const validateSessionToken = async (
       scope: true,
       userId: true,
       studentId: true,
+      guardianId: true,
       expiresAt: true,
       absoluteExpiresAt: true,
       revokedAt: true,
@@ -107,7 +117,12 @@ export const validateSessionToken = async (
       .catch((error: unknown) => logger.warn('Failed to refresh session expiry', { error }));
   }
 
-  return { sessionId: session.id, userId: session.userId, studentId: session.studentId };
+  return {
+    sessionId: session.id,
+    userId: session.userId,
+    studentId: session.studentId,
+    guardianId: session.guardianId,
+  };
 };
 
 export const readSessionToken = async (scope: SessionScope): Promise<string | null> =>
@@ -158,7 +173,9 @@ export const revokeAllSessions = async (
     where: {
       ...(principal.scope === 'STAFF'
         ? { userId: principal.userId }
-        : { studentId: principal.studentId }),
+        : principal.scope === 'PARENT'
+          ? { guardianId: principal.guardianId }
+          : { studentId: principal.studentId }),
       revokedAt: null,
       ...(options?.exceptSessionId ? { id: { not: options.exceptSessionId } } : {}),
     },

@@ -278,7 +278,7 @@ export const authenticateStaff = async (
   return continueStaffSignIn(user, context, 'password', input.next ?? null);
 };
 
-// â”€â”€ Staff: two-factor challenge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Staff: two-factor challenge ─────────────────────────────────────────────
 
 const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const MFA_MAX_ATTEMPTS = 5;
@@ -559,7 +559,7 @@ export const signOut = async (
   actor: {
     userId: string | null;
     label: string;
-    type: 'USER' | 'STUDENT';
+    type: 'USER' | 'STUDENT' | 'PARENT';
     entityId: string;
   } | null,
   context: RequestContext,
@@ -569,7 +569,7 @@ export const signOut = async (
     await recordAudit({
       actor: { userId: actor.userId, label: actor.label, type: actor.type },
       action: 'LOGOUT',
-      entityType: actor.type === 'USER' ? 'User' : 'Student',
+      entityType: actor.type === 'USER' ? 'User' : actor.type === 'PARENT' ? 'Guardian' : 'Student',
       entityId: actor.entityId,
       entityLabel: actor.label,
       ipAddress: context.ipAddress,
@@ -845,4 +845,92 @@ export const changeStudentPassword = async (
   await revokeAllSessions({ scope: 'STUDENT', studentId: student.id }, 'Password changed', {
     exceptSessionId: sessionId,
   });
+};
+
+// ── Parents ──────────────────────────────────────────────────────────────────
+
+export type ParentLoginResult = { guardianId: string; session: CreatedSession };
+
+/** Same protections as staff and students: throttles, lockout, generic failures. */
+export const authenticateParent = async (
+  input: { email: string; password: string },
+  context: RequestContext,
+): Promise<ParentLoginResult> => {
+  const email = normalizeEmail(input.email);
+  const scope = SessionScope.PARENT;
+  await enforceRateLimit('parent-login', email);
+  if (context.ipAddress) await enforceRateLimit('login-ip', context.ipAddress);
+  await assertNotLockedOut(scope, email);
+
+  const guardian = await db.guardian.findFirst({
+    where: { email, deletedAt: null },
+    select: { id: true, email: true, status: true, passwordHash: true, lockedUntil: true },
+  });
+  if (guardian?.lockedUntil && guardian.lockedUntil > new Date()) {
+    const seconds = (guardian.lockedUntil.getTime() - Date.now()) / 1000;
+    throw new RateLimitError(Math.ceil(seconds), lockoutMessage(seconds));
+  }
+
+  const passwordMatches = await checkCredential(input.password, guardian?.passwordHash);
+  if (!guardian || !passwordMatches) {
+    const lockedFor = await registerFailure(scope, email);
+    await recordAttempt(
+      email,
+      scope,
+      false,
+      guardian ? 'bad_password' : 'unknown_account',
+      context,
+    );
+    if (guardian) {
+      await db.guardian.update({
+        where: { id: guardian.id },
+        data: {
+          failedLoginCount: { increment: 1 },
+          ...(lockedFor ? { lockedUntil: new Date(Date.now() + lockedFor * 1000) } : {}),
+        },
+      });
+      await recordAudit({
+        actor: { userId: null, label: guardian.email, type: 'PARENT' },
+        action: lockedFor ? 'LOCKED_OUT' : 'LOGIN_FAILED',
+        entityType: 'Guardian',
+        entityId: guardian.id,
+        entityLabel: guardian.email,
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+      });
+    }
+    if (lockedFor) throw new RateLimitError(lockedFor, lockoutMessage(lockedFor));
+    throw new UnauthenticatedError(GENERIC_LOGIN_FAILURE);
+  }
+
+  if (guardian.status === UserStatus.SUSPENDED) {
+    await recordAttempt(email, scope, false, 'suspended', context);
+    throw new ForbiddenError('This parent account is paused. Please contact the school office.');
+  }
+
+  const session = await createSession({ scope: 'PARENT', guardianId: guardian.id }, context);
+  await db.guardian.update({
+    where: { id: guardian.id },
+    data: {
+      failedLoginCount: 0,
+      lockedUntil: null,
+      lastLoginAt: new Date(),
+      ...(guardian.status === UserStatus.INVITED ? { status: UserStatus.ACTIVE } : {}),
+    },
+  });
+  await Promise.all([
+    resetRateLimit('parent-login', email),
+    clearLockout(scope, email),
+    recordAttempt(email, scope, true, null, context),
+    recordAudit({
+      actor: { userId: null, label: guardian.email, type: 'PARENT' },
+      action: 'LOGIN',
+      entityType: 'Guardian',
+      entityId: guardian.id,
+      entityLabel: guardian.email,
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    }),
+  ]);
+  return { guardianId: guardian.id, session };
 };

@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { isProduction, mfaEnforced, serverEnv } from '@/lib/env';
 import { assertCan } from '@/lib/rbac/guard';
 
+import { channelStatus } from './notifications';
 import { DEFAULT_OPERATIONS, getOperations } from './operations-service';
 import { DEFAULT_SCHOOL_PROFILE, getSchoolProfile } from './settings-service';
 import type { ServiceActor } from './types';
@@ -166,6 +167,23 @@ const checks: CheckFn[] = [
           : `${without} senior account(s) will be asked to set it up at their next sign-in.`,
       fix: 'Leave MFA_ENFORCEMENT unset or "required" in production. Each person sets it up under My account.',
       href: '/admin/staff',
+    };
+  },
+  async () => {
+    const { whatsapp, sms } = channelStatus();
+    const live = [whatsapp === 'cloud' ? 'WhatsApp' : null, sms === 'termii' ? 'SMS' : null].filter(
+      Boolean,
+    );
+    return {
+      id: 'messaging',
+      title: 'Families get WhatsApp or SMS updates',
+      status: live.length === 2 ? 'ok' : 'warn',
+      detail:
+        live.length > 0
+          ? `${live.join(' and ')} ${live.length === 1 ? 'is' : 'are'} live.${live.length === 1 ? ' Add the other as a fallback.' : ''}`
+          : 'Neither WhatsApp nor SMS is configured, so updates go by email only.',
+      fix: 'Set up the Meta WhatsApp Cloud API (submit the templates listed in the README) and a Termii sender ID, then send a test from Notifications.',
+      href: '/admin/notifications',
     };
   },
 ];

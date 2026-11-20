@@ -1,0 +1,66 @@
+import { cookies } from 'next/headers';
+import { ViewTransition } from 'react';
+
+import { Crest } from '@/components/site/crest';
+import { IntentLink } from '@/components/site/intent-link';
+import { SignOutButton } from '@/components/site/sign-out-button';
+import { ThemeToggle } from '@/components/site/theme-toggle';
+import { requireParentPage } from '@/lib/auth/guards';
+import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
+import { getSchoolProfile } from '@/server/settings-service';
+
+export const metadata = { robots: { index: false, follow: false } };
+
+/** Parent portal shell. Every page below re-checks the session and the child link. */
+export default async function ParentLayout({ children }: { children: React.ReactNode }) {
+  const [guardian, school, store] = await Promise.all([
+    requireParentPage(),
+    getSchoolProfile(),
+    cookies(),
+  ]);
+  const theme = themeAttribute(store.get(THEME_COOKIE)?.value) ?? 'system';
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
+        <nav
+          aria-label="Parent portal"
+          className="glass-strong shadow-depth mx-auto flex max-w-5xl items-center justify-between gap-2 rounded-xl py-2 pr-2 pl-3"
+        >
+          <IntentLink href="/parent" className="flex min-h-11 items-center gap-2.5 rounded-md pr-2">
+            <Crest size={32} />
+            <span className="flex flex-col leading-tight">
+              <span className="text-fg text-sm font-bold">{school.shortName} parents</span>
+              <span className="text-subtle text-xs">{guardian.fullName}</span>
+            </span>
+          </IntentLink>
+          <div className="flex items-center gap-1">
+            <IntentLink
+              href="/parent"
+              className="nav-weight text-muted hover:text-fg hidden min-h-11 items-center rounded-md px-3 text-sm sm:inline-flex"
+            >
+              My children
+            </IntentLink>
+            <IntentLink
+              href="/parent/account"
+              className="nav-weight text-muted hover:text-fg hidden min-h-11 items-center rounded-md px-3 text-sm sm:inline-flex"
+            >
+              Account
+            </IntentLink>
+            <ThemeToggle initial={theme} />
+            <SignOutButton endpoint="/api/auth/parent/logout" compact />
+          </div>
+        </nav>
+      </header>
+      <ViewTransition default="page-enter">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-5xl px-4 pt-10 pb-20 outline-none sm:px-6"
+        >
+          {children}
+        </main>
+      </ViewTransition>
+    </>
+  );
+}

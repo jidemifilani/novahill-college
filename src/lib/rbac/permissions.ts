@@ -49,6 +49,10 @@ export const PERMISSIONS = {
     description: 'Mark messages read or resolved and add notes',
   },
   'message.delete': { group: 'Messages', description: 'Archive messages' },
+  'notification.read': {
+    group: 'Messages',
+    description: 'See the WhatsApp, SMS and email notifications the school has sent',
+  },
 
   'news.read': { group: 'Website', description: 'View news posts, including drafts' },
   'news.create': { group: 'Website', description: 'Write news posts' },
@@ -74,6 +78,10 @@ export const PERMISSIONS = {
   'student.delete': { group: 'Students', description: 'Archive student records' },
   'student.reset_password': { group: 'Students', description: "Reset a student's portal password" },
   'student.export': { group: 'Students', description: 'Download the student register as CSV' },
+  'guardian.manage': {
+    group: 'Students',
+    description: 'Invite parents to the parent portal and link them to their children',
+  },
 
   'academic.read': {
     group: 'Academics',
@@ -194,8 +202,10 @@ const ADMISSIONS_PERMISSIONS = [
   'message.update',
   'student.read',
   'student.create',
+  'guardian.manage',
   'academic.read',
   'event.read',
+  'notification.read',
 ] as const satisfies readonly PermissionKey[];
 
 const EXAMS_PERMISSIONS = [
@@ -205,6 +215,7 @@ const EXAMS_PERMISSIONS = [
   'student.update',
   'student.reset_password',
   'student.export',
+  'guardian.manage',
   'academic.read',
   'class.manage',
   'subject.manage',
@@ -226,6 +237,7 @@ const COMMUNICATIONS_PERMISSIONS = [
   'message.read',
   'message.update',
   'message.delete',
+  'notification.read',
   'news.read',
   'news.create',
   'news.update',

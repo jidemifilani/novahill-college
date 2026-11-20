@@ -13,6 +13,7 @@ import {
   Newspaper,
   Rocket,
   ScrollText,
+  Send,
   Settings,
   ShieldCheck,
   UserCog,
@@ -56,6 +57,7 @@ const ICONS = {
   audit: ScrollText,
   settings: Settings,
   privacy: LockKeyhole,
+  notifications: Send,
   launch: Rocket,
 } satisfies Record<string, LucideIcon>;
 

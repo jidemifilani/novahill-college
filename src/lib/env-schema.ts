@@ -76,6 +76,18 @@ const serverEnvSchema = z
     /** Comma-separated email domains SSO may sign in, e.g. novahill.edu.ng. Empty: any. */
     SSO_ALLOWED_DOMAINS: optionalString,
 
+    // WhatsApp (Meta Cloud API) and SMS (Termii). "log" prints messages to the
+    // server console. Unset: "log" outside production, "off" in production.
+    WHATSAPP_TRANSPORT: z.enum(['cloud', 'log', 'off']).optional(),
+    WHATSAPP_TOKEN: optionalString,
+    WHATSAPP_PHONE_NUMBER_ID: optionalString,
+    WHATSAPP_API_VERSION: z.string().default('v21.0'),
+    WHATSAPP_TEMPLATE_LANGUAGE: z.string().default('en'),
+    SMS_TRANSPORT: z.enum(['termii', 'log', 'off']).optional(),
+    TERMII_API_KEY: optionalString,
+    TERMII_SENDER_ID: optionalString,
+    TERMII_BASE_URL: z.url().default('https://api.ng.termii.com'),
+
     // Search engines.
     GOOGLE_SITE_VERIFICATION: optionalString,
     BING_SITE_VERIFICATION: optionalString,
@@ -108,6 +120,23 @@ const serverEnvSchema = z
         code: 'custom',
         path: ['GOOGLE_CLIENT_ID'],
         message: 'AUTH_GOOGLE_ENABLED needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET',
+      });
+    }
+    if (
+      env.WHATSAPP_TRANSPORT === 'cloud' &&
+      (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WHATSAPP_TOKEN'],
+        message: 'WHATSAPP_TRANSPORT=cloud needs WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID',
+      });
+    }
+    if (env.SMS_TRANSPORT === 'termii' && (!env.TERMII_API_KEY || !env.TERMII_SENDER_ID)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TERMII_API_KEY'],
+        message: 'SMS_TRANSPORT=termii needs TERMII_API_KEY and TERMII_SENDER_ID',
       });
     }
     if (env.LOGIN_MAX_ATTEMPTS < 1 || env.LOGIN_MAX_ATTEMPTS > 10) {

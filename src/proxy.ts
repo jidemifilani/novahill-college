@@ -16,6 +16,14 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const STAFF_COOKIE = 'nhc_staff_session';
 const STUDENT_COOKIE = 'nhc_student_session';
+const PARENT_COOKIE = 'nhc_parent_session';
+/** Parent pages anyone may open: signing in, activating and resetting. */
+const PARENT_PUBLIC = [
+  '/parent/login',
+  '/parent/activate',
+  '/parent/forgot-password',
+  '/parent/reset-password',
+];
 const CSRF_COOKIE = 'ecom_csrf';
 
 const startsWith = (pathname: string, prefix: string) =>
@@ -54,6 +62,7 @@ export const proxy = (request: NextRequest): NextResponse => {
   const isDev = process.env.NODE_ENV !== 'production';
   const hasStaff = request.cookies.has(STAFF_COOKIE);
   const hasStudent = request.cookies.has(STUDENT_COOKIE);
+  const hasParent = request.cookies.has(PARENT_COOKIE);
 
   if (startsWith(pathname, '/admin') && !hasStaff) return redirectTo(request, '/staff/login', true);
   if (pathname === '/staff/login' && hasStaff) return redirectTo(request, '/admin', false);
@@ -61,6 +70,10 @@ export const proxy = (request: NextRequest): NextResponse => {
     return redirectTo(request, '/portal/login', true);
   }
   if (pathname === '/portal/login' && hasStudent) return redirectTo(request, '/portal', false);
+  if (startsWith(pathname, '/parent') && !PARENT_PUBLIC.includes(pathname) && !hasParent) {
+    return redirectTo(request, '/parent/login', true);
+  }
+  if (pathname === '/parent/login' && hasParent) return redirectTo(request, '/parent', false);
 
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce, isDev);

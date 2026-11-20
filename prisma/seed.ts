@@ -21,6 +21,8 @@ import { hash } from 'bcryptjs';
 import { PrismaClient } from '../src/generated/prisma/client';
 import type { ClassLevel, Gender, Stream } from '../src/generated/prisma/enums';
 import { computeResult } from '../src/lib/grading';
+
+import { EXTRA_FINGERPRINT_TABLES, PARENT_PASSWORD, seedExtras } from './seed-extras';
 import {
   ALL_PERMISSION_KEYS,
   PERMISSIONS,
@@ -35,9 +37,14 @@ if (!url) throw new Error('DATABASE_URL is not set');
 const isProduction = process.env.NODE_ENV === 'production';
 const STAFF_PASSWORD = process.env.SEED_STAFF_PASSWORD ?? 'Novahill!Dev2026';
 const STUDENT_PASSWORD = process.env.SEED_STUDENT_PASSWORD ?? 'Student!2026';
-if (isProduction && (!process.env.SEED_STAFF_PASSWORD || !process.env.SEED_STUDENT_PASSWORD)) {
+if (
+  isProduction &&
+  (!process.env.SEED_STAFF_PASSWORD ||
+    !process.env.SEED_STUDENT_PASSWORD ||
+    !process.env.SEED_PARENT_PASSWORD)
+) {
   throw new Error(
-    'Refusing to seed production with the documented development passwords. Set SEED_STAFF_PASSWORD and SEED_STUDENT_PASSWORD.',
+    'Refusing to seed production with the documented development passwords. Set SEED_STAFF_PASSWORD, SEED_STUDENT_PASSWORD and SEED_PARENT_PASSWORD.',
   );
 }
 const BCRYPT_COST = Math.max(12, Number.parseInt(process.env.BCRYPT_COST ?? '12', 10) || 12);
@@ -1314,6 +1321,7 @@ const fingerprint = async () => {
     'subjects',
     'terms',
     'settings',
+    ...EXTRA_FINGERPRINT_TABLES,
   ];
   const out: string[] = [];
   for (const table of tables) {
@@ -1339,6 +1347,7 @@ const main = async () => {
   await seedApplications(staffIds);
   await seedMessages();
   await seedSettings();
+  await seedExtras(db, { note, hashPassword, isProduction });
 
   const written = Object.entries(counts).filter(([, n]) => n > 0);
   console.info(`Seed finished in ${((Date.now() - started) / 1000).toFixed(1)}s.`);
@@ -1355,6 +1364,9 @@ const main = async () => {
     );
     console.info(
       `Student portal: NHC/2026/0001 with password ${STUDENT_PASSWORD} (first student in each class has it)`,
+    );
+    console.info(
+      `Parent portal: parent@novahill.example with password ${PARENT_PASSWORD} (two children)`,
     );
   }
 };

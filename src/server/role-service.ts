@@ -9,6 +9,7 @@ import { SUPER_ADMIN_ROLE_KEY, type PermissionKey } from '@/lib/rbac/permissions
 import { rolePermissionsSchema, roleSchema } from '@/lib/validation/admin';
 import { slugify } from '@/lib/utils';
 
+import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
 /**
@@ -114,7 +115,7 @@ export const updateRolePermissions = async (actor: ServiceActor, id: string, inp
   assertCan(actor, 'role.update');
   const data = parseWith(rolePermissionsSchema, input);
 
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const role = await tx.role.findFirst({
       where: { id, deletedAt: null },
       include: { permissions: { select: { permission: { select: { key: true } } } } },
@@ -151,8 +152,26 @@ export const updateRolePermissions = async (actor: ServiceActor, id: string, inp
       },
       tx,
     );
-    return { permissions: after };
+    return {
+      permissions: after,
+      roleName: role.name,
+      added: after.filter((key) => !before.includes(key)),
+      removed: before.filter((key) => !after.includes(key)),
+    };
   });
+  if (result.added.length > 0 || result.removed.length > 0) {
+    await alertSecurityEvent(actor, {
+      title: `permissions changed on ${result.roleName}`,
+      detail: [
+        `The "${result.roleName}" role was edited.`,
+        result.added.length ? `Added: ${result.added.join(', ')}` : null,
+        result.removed.length ? `Removed: ${result.removed.join(', ')}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    });
+  }
+  return { permissions: result.permissions };
 };
 
 export const deleteRole = async (actor: ServiceActor, id: string): Promise<void> => {

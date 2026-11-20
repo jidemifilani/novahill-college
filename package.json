@@ -30,7 +30,8 @@
     "test:db:setup": "node scripts/setup-test-db.mjs",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test"
+    "verify": "pnpm typecheck && pnpm lint && pnpm test",
+    "db:backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.2",

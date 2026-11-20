@@ -14,6 +14,9 @@ import {
   type PermissionKey,
 } from '@/lib/rbac/permissions';
 
+/** Permissions added after the first release, by the recommendation modules. */
+const MODULE_PERMISSION_COUNT = 1;
+
 const principal = (permissions: PermissionKey[], level = 50, roleKeys = ['teacher']) => ({
   permissions,
   roleKeys,
@@ -21,8 +24,9 @@ const principal = (permissions: PermissionKey[], level = 50, roleKeys = ['teache
 });
 
 describe('permission catalogue', () => {
-  it('has exactly 55 permissions (CLAUDE.md section 6)', () => {
-    expect(ALL_PERMISSION_KEYS).toHaveLength(55);
+  it('keeps the 55 core permissions from CLAUDE.md section 6 plus the module permissions', () => {
+    // 55 core keys shipped with the first release; later modules add their own.
+    expect(ALL_PERMISSION_KEYS).toHaveLength(55 + MODULE_PERMISSION_COUNT);
   });
 
   it('uses resource.action keys', () => {

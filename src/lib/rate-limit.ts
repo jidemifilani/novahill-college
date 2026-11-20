@@ -24,7 +24,14 @@ export type RateLimitBucket =
   | 'application-status'
   | 'contact-submit'
   | 'staff-write'
-  | 'student-write';
+  | 'student-write'
+  | 'parent-login'
+  | 'parent-write'
+  | 'mfa-verify'
+  | 'payment-init'
+  | 'public-form'
+  | 'public-upload'
+  | 'error-alert';
 
 export type RateLimitRule = { limit: number; windowSeconds: number };
 
@@ -44,6 +51,16 @@ export const RATE_LIMITS: Record<RateLimitBucket, RateLimitRule> = {
   'contact-submit': { limit: 5, windowSeconds: 900 },
   'staff-write': { limit: 240, windowSeconds: 300 },
   'student-write': { limit: 30, windowSeconds: 300 },
+  'parent-login': { limit: 10, windowSeconds: 300 },
+  'parent-write': { limit: 40, windowSeconds: 300 },
+  // Six-digit codes: few guesses per window, on top of the sign-in lockout.
+  'mfa-verify': { limit: 5, windowSeconds: 300 },
+  'payment-init': { limit: 10, windowSeconds: 600 },
+  // Alumni sign-up, job applications, safeguarding concerns, newsletter sign-up.
+  'public-form': { limit: 8, windowSeconds: 900 },
+  'public-upload': { limit: 12, windowSeconds: 900 },
+  // One alert per distinct error per window, so an outage cannot flood inboxes.
+  'error-alert': { limit: 1, windowSeconds: 900 },
 };
 
 export type RateLimitResult = {

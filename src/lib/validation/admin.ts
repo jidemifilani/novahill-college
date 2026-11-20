@@ -345,3 +345,77 @@ export type RoleOutput = z.output<typeof roleSchema>;
 export type ApplicationUpdateOutput = z.output<typeof applicationUpdateSchema>;
 export type SessionOutput = z.output<typeof sessionSchema>;
 export type TermOutput = z.output<typeof termSchema>;
+
+// ── Operations settings ─────────────────────────────────────────────────────
+
+const optionalUrl = z
+  .string()
+  .trim()
+  .max(300, 'Shorten the link.')
+  .refine((value) => value === '' || /^https:\/\/\S+$/.test(value), 'Use a full https:// link.')
+  .default('');
+
+const nairaAmount = (label: string) =>
+  z
+    .number(`Enter ${label} in naira, or 0 for none.`)
+    .int(`Enter ${label} in whole naira.`)
+    .min(0, `${label} cannot be negative.`)
+    .max(10_000_000, `Check ${label}: that is more than ₦10 million.`);
+
+/**
+ * School-wide options that are not part of the public profile: data
+ * protection, admission fees, bank details, contact channels and the
+ * safeguarding lead. Amounts are entered in naira and stored as such; the
+ * services convert to kobo.
+ */
+export const operationsSchema = z.object({
+  dpoName: requiredText('the data protection contact', 120, 3),
+  dpoEmail: emailAddress,
+  applicationRetentionMonths: z
+    .number('Enter a number of months.')
+    .int()
+    .min(6, 'Keep applications for at least 6 months.')
+    .max(120, 'Ten years is the maximum.'),
+  messageRetentionMonths: z
+    .number('Enter a number of months.')
+    .int()
+    .min(3, 'Keep messages for at least 3 months.')
+    .max(120, 'Ten years is the maximum.'),
+  applicationFeeNaira: nairaAmount('the application fee'),
+  acceptanceFeeNaira: nairaAmount('the acceptance fee'),
+  offerAcceptanceDays: z.number().int().min(3, 'Allow at least 3 days.').max(60),
+  bankName: z.string().trim().max(80).default(''),
+  bankAccountName: z.string().trim().max(120).default(''),
+  bankAccountNumber: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || /^\d{10}$/.test(value), 'Use the 10-digit NUBAN.')
+    .default(''),
+  whatsappNumber: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || /^\+?[0-9][0-9 ]{9,17}$/.test(value),
+      'Enter the number in international form, like +234 803 123 4567.',
+    )
+    .default(''),
+  tourVideoUrl: optionalUrl.refine(
+    (value) =>
+      value === '' ||
+      /^https:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{6,}/.test(value),
+    'Paste a YouTube link, like https://www.youtube.com/watch?v=…',
+  ),
+  safeguardingLeadName: z.string().trim().max(120).default(''),
+  safeguardingEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .refine(
+      (value) => value === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+      'Enter an email address.',
+    )
+    .default(''),
+});
+
+export type OperationsInput = z.input<typeof operationsSchema>;
+export type OperationsOutput = z.output<typeof operationsSchema>;

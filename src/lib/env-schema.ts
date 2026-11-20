@@ -50,6 +50,17 @@ const serverEnvSchema = z
     SMTP_USER: optionalString,
     SMTP_PASSWORD: optionalString,
     SCHOOL_NOTIFY_EMAIL: optionalString.pipe(z.email().optional()),
+
+    // Monitoring and alerts (all optional; the launch checklist flags gaps).
+    ERROR_WEBHOOK_URL: optionalString.pipe(z.url().optional()),
+    ERROR_ALERT_EMAIL: optionalString.pipe(z.email().optional()),
+    SECURITY_ALERT_EMAIL: optionalString.pipe(z.email().optional()),
+    /** Bearer secret Vercel Cron sends to /api/cron/*. Without it the jobs refuse to run. */
+    CRON_SECRET: optionalString.pipe(z.string().min(24).optional()),
+
+    // Search engines.
+    GOOGLE_SITE_VERIFICATION: optionalString,
+    BING_SITE_VERIFICATION: optionalString,
   })
   .superRefine((env, ctx) => {
     // bcrypt below 12 is only acceptable in the test suite (CLAUDE.md: cost >= 12).

@@ -35,6 +35,7 @@ import type { ApplicationStatus, Prisma } from '@/generated/prisma/client';
 import { nextApplicationReference } from './counter';
 import { getSchoolProfile } from './settings-service';
 import { createStudentRecord } from './student-service';
+import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type Paginated, type ServiceActor } from './types';
 
 /** Online admissions: public submission and status checks, staff review and enrolment. */
@@ -512,6 +513,10 @@ export const exportApplications = async (actor: ServiceActor) => {
     entityType: 'Application',
     entityLabel: `${rows.length} applications`,
     ...auditContextFor(actor),
+  });
+  await alertSecurityEvent(actor, {
+    title: 'applications exported',
+    detail: `${rows.length} admission applications, including guardian contact details, were downloaded as CSV.`,
   });
   return rows;
 };

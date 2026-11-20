@@ -15,6 +15,7 @@ import { assertCan, can } from '@/lib/rbac/guard';
 import { publicationSchema, scoreSheetSchema } from '@/lib/validation/admin';
 
 import { subjectsForClass } from './academic-service';
+import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
 /**
@@ -262,7 +263,7 @@ export const saveScoreSheet = async (
 export const setPublication = async (actor: ServiceActor, input: unknown) => {
   assertCan(actor, 'result.publish');
   const data = parseWith(publicationSchema, input);
-  return db.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     const [schoolClass, term] = await Promise.all([
       tx.schoolClass.findUnique({ where: { id: data.classId }, select: { name: true } }),
       tx.term.findUnique({
@@ -305,9 +306,17 @@ export const setPublication = async (actor: ServiceActor, input: unknown) => {
         },
         tx,
       );
+      return { published: data.published, withdrew: label };
     }
-    return { published: data.published };
+    return { published: data.published, withdrew: null };
   });
+  if (outcome.withdrew) {
+    await alertSecurityEvent(actor, {
+      title: `results withdrawn for ${outcome.withdrew}`,
+      detail: `Published results for ${outcome.withdrew} were withdrawn. Students can no longer see them until they are published again.`,
+    });
+  }
+  return { published: outcome.published };
 };
 
 /** Completion of every subject sheet for a class and term, for the publish screen. */

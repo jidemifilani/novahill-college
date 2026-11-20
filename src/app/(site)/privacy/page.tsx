@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
+import { getOperations } from '@/server/operations-service';
 import { getSchoolProfile } from '@/server/settings-service';
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
  * review it before launch.
  */
 export default async function PrivacyPage() {
-  const school = await getSchoolProfile();
+  const [school, ops] = await Promise.all([getSchoolProfile(), getOperations()]);
   const sections = [
     {
       title: 'What we collect',
@@ -34,11 +35,11 @@ export default async function PrivacyPage() {
     },
     {
       title: 'How long we keep it',
-      body: 'Applications that do not lead to enrolment are deleted two years after the intake they were for. Student records are kept as required for academic transcripts and by law.',
+      body: `Applications that do not lead to enrolment are anonymised ${ops.applicationRetentionMonths} months after they are made: names, contacts, addresses and notes are erased, and only anonymous figures remain. Contact-form messages are deleted after ${ops.messageRetentionMonths} months. Student records are kept as required for academic transcripts and by law.`,
     },
     {
       title: 'Your rights',
-      body: `You may ask to see, correct or delete the personal data we hold about you or your child, or object to how we use it. Write to ${school.email} and we will reply within 30 days.`,
+      body: `You may ask to see, correct or delete the personal data we hold about you or your child, or object to how we use it. Write to ${ops.dpoName} at ${ops.dpoEmail} and we will reply within 30 days. If you are not satisfied with our answer, you may complain to the Nigeria Data Protection Commission.`,
     },
   ];
 

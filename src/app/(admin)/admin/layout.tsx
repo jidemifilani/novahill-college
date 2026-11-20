@@ -105,6 +105,20 @@ const NAV: NavDefinition[] = [
     section: 'Administration',
     any: ['setting.read'],
   },
+  {
+    href: '/admin/privacy',
+    label: 'Privacy & retention',
+    icon: 'privacy',
+    section: 'Administration',
+    any: ['privacy.manage'],
+  },
+  {
+    href: '/admin/launch',
+    label: 'Launch checklist',
+    icon: 'launch',
+    section: 'Administration',
+    any: ['setting.read'],
+  },
 ];
 
 /**

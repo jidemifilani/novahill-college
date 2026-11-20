@@ -1,0 +1,174 @@
+import 'server-only';
+
+import { recordAudit } from '@/lib/audit';
+import { db } from '@/lib/db';
+import { assertCan } from '@/lib/rbac/guard';
+
+import { getOperations } from './operations-service';
+import { auditActorFor, auditContextFor, type ServiceActor } from './types';
+
+/**
+ * Data retention under the Nigeria Data Protection Act 2023 (recommendation 15).
+ *
+ * Applications that never led to enrolment are anonymised once they are older
+ * than the retention period: names, contacts, address, medical notes and
+ * reviewer notes are wiped, while the level, stream, status, source and
+ * dates stay, so admissions statistics remain true. Contact-form messages
+ * older than their period are deleted outright. Expired sessions, old sign-in
+ * attempts and spent rate-limit counters are cleared at the same time.
+ */
+
+const monthsAgo = (months: number, from = new Date()) => {
+  const date = new Date(from);
+  date.setUTCMonth(date.getUTCMonth() - months);
+  return date;
+};
+
+const SIGN_IN_HISTORY_DAYS = 180;
+const SESSION_GRACE_DAYS = 30;
+
+const retentionWindows = async (now = new Date()) => {
+  const ops = await getOperations();
+  return {
+    ops,
+    applicationCutoff: monthsAgo(ops.applicationRetentionMonths, now),
+    messageCutoff: monthsAgo(ops.messageRetentionMonths, now),
+    loginCutoff: new Date(now.getTime() - SIGN_IN_HISTORY_DAYS * 86_400_000),
+    sessionCutoff: new Date(now.getTime() - SESSION_GRACE_DAYS * 86_400_000),
+  };
+};
+
+const staleApplicationsWhere = (cutoff: Date) => ({
+  anonymisedAt: null,
+  student: null,
+  createdAt: { lt: cutoff },
+});
+
+export type RetentionPreview = {
+  applications: number;
+  messages: number;
+  applicationCutoff: Date;
+  messageCutoff: Date;
+  applicationRetentionMonths: number;
+  messageRetentionMonths: number;
+};
+
+export const previewRetention = async (actor: ServiceActor): Promise<RetentionPreview> => {
+  assertCan(actor, 'privacy.manage');
+  const { ops, applicationCutoff, messageCutoff } = await retentionWindows();
+  const [applications, messages] = await Promise.all([
+    db.application.count({ where: staleApplicationsWhere(applicationCutoff) }),
+    db.contactMessage.count({ where: { createdAt: { lt: messageCutoff } } }),
+  ]);
+  return {
+    applications,
+    messages,
+    applicationCutoff,
+    messageCutoff,
+    applicationRetentionMonths: ops.applicationRetentionMonths,
+    messageRetentionMonths: ops.messageRetentionMonths,
+  };
+};
+
+export type RetentionResult = {
+  applicationsAnonymised: number;
+  messagesDeleted: number;
+  sessionsDeleted: number;
+  loginAttemptsDeleted: number;
+  countersDeleted: number;
+};
+
+/**
+ * Runs the clean-up. The scheduled job calls it with the system actor; staff
+ * holding privacy.manage can run it from the Privacy page.
+ */
+export const runRetention = async (
+  actor: ServiceActor,
+  { now = new Date(), scheduled = false }: { now?: Date; scheduled?: boolean } = {},
+): Promise<RetentionResult> => {
+  if (!scheduled) assertCan(actor, 'privacy.manage');
+  const { applicationCutoff, messageCutoff, loginCutoff, sessionCutoff } =
+    await retentionWindows(now);
+
+  return db.$transaction(async (tx) => {
+    const stale = await tx.application.findMany({
+      where: staleApplicationsWhere(applicationCutoff),
+      select: { id: true, dateOfBirth: true },
+      take: 5000,
+    });
+    for (const application of stale) {
+      // Keep the birth year for age statistics; drop the day and month.
+      const birthYear = application.dateOfBirth.getUTCFullYear();
+      await tx.application.update({
+        where: { id: application.id },
+        data: {
+          firstName: 'Removed',
+          middleName: null,
+          lastName: 'Removed',
+          dateOfBirth: new Date(Date.UTC(birthYear, 0, 1)),
+          previousSchool: 'Removed',
+          lastClassCompleted: null,
+          guardianName: 'Removed',
+          guardianRelationship: 'Removed',
+          guardianPhone: 'Removed',
+          guardianEmail: `removed+${application.id}@invalid.example`,
+          address: 'Removed',
+          stateOfOrigin: null,
+          medicalNotes: null,
+          reviewerNotes: null,
+          ipAddress: null,
+          anonymisedAt: now,
+        },
+      });
+    }
+    if (stale.length > 0) {
+      await tx.applicationEvent.updateMany({
+        where: { applicationId: { in: stale.map((row) => row.id) } },
+        data: { note: null },
+      });
+      await tx.storedFile.deleteMany({
+        where: { ownerType: 'Application', ownerId: { in: stale.map((row) => row.id) } },
+      });
+    }
+
+    const messages = await tx.contactMessage.deleteMany({
+      where: { createdAt: { lt: messageCutoff } },
+    });
+    const sessions = await tx.session.deleteMany({
+      where: {
+        OR: [{ absoluteExpiresAt: { lt: sessionCutoff } }, { revokedAt: { lt: sessionCutoff } }],
+      },
+    });
+    const attempts = await tx.loginAttempt.deleteMany({
+      where: { createdAt: { lt: loginCutoff } },
+    });
+    const counters = await tx.rateLimitCounter.deleteMany({ where: { expiresAt: { lt: now } } });
+
+    const result: RetentionResult = {
+      applicationsAnonymised: stale.length,
+      messagesDeleted: messages.count,
+      sessionsDeleted: sessions.count,
+      loginAttemptsDeleted: attempts.count,
+      countersDeleted: counters.count,
+    };
+    await recordAudit(
+      {
+        actor: auditActorFor(actor),
+        action: 'RETENTION_RUN',
+        entityType: 'Retention',
+        entityLabel: scheduled ? 'Scheduled clean-up' : 'Manual clean-up',
+        after: result,
+        ...auditContextFor(actor),
+      },
+      tx,
+    );
+    return result;
+  });
+};
+
+export const lastRetentionRun = async () =>
+  db.auditLog.findFirst({
+    where: { action: 'RETENTION_RUN' },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true, after: true, actorLabel: true, entityLabel: true },
+  });

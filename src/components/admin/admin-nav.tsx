@@ -6,10 +6,12 @@ import {
   ClipboardList,
   FileSpreadsheet,
   LayoutDashboard,
+  LockKeyhole,
   Mail,
   Megaphone,
   Menu as MenuIcon,
   Newspaper,
+  Rocket,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -53,6 +55,8 @@ const ICONS = {
   roles: ShieldCheck,
   audit: ScrollText,
   settings: Settings,
+  privacy: LockKeyhole,
+  launch: Rocket,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

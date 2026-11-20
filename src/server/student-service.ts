@@ -14,6 +14,7 @@ import { SessionScope } from '@/generated/prisma/enums';
 
 import { clearLockout } from './auth-service';
 import { nextAdmissionNumber } from './counter';
+import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type Paginated, type ServiceActor } from './types';
 
 /** Student records. Every function checks its own permission. */
@@ -362,6 +363,10 @@ export const exportStudents = async (actor: ServiceActor) => {
     entityType: 'Student',
     entityLabel: `${rows.length} students`,
     ...auditContextFor(actor),
+  });
+  await alertSecurityEvent(actor, {
+    title: 'student register exported',
+    detail: `The student register (${rows.length} records, including guardian contact details) was downloaded as CSV.`,
   });
   return rows;
 };

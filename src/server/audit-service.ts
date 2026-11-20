@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { assertCan } from '@/lib/rbac/guard';
 import type { Prisma } from '@/generated/prisma/client';
 
+import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type Paginated, type ServiceActor } from './types';
 
 /** Read side of the audit trail. There is no write or delete path here by design. */
@@ -82,6 +83,10 @@ export const exportAuditLogs = async (
     entityType: 'AuditLog',
     entityLabel: `${rows.length} entries`,
     ...auditContextFor(actor),
+  });
+  await alertSecurityEvent(actor, {
+    title: 'audit log exported',
+    detail: `${rows.length} audit log entries were downloaded as CSV.`,
   });
   return rows;
 };

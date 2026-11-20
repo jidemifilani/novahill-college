@@ -1,0 +1,152 @@
+import 'server-only';
+
+import { db } from '@/lib/db';
+import { isProduction, serverEnv } from '@/lib/env';
+import { assertCan } from '@/lib/rbac/guard';
+
+import { DEFAULT_OPERATIONS, getOperations } from './operations-service';
+import { DEFAULT_SCHOOL_PROFILE, getSchoolProfile } from './settings-service';
+import type { ServiceActor } from './types';
+
+/**
+ * Launch checklist (recommendation 6 and friends). Each check reads live
+ * configuration and data, so the page stays true after launch too: if
+ * someone switches mail back to the console, the checklist says so.
+ */
+
+export type CheckStatus = 'ok' | 'warn' | 'fail' | 'info';
+
+export type LaunchCheck = {
+  id: string;
+  title: string;
+  status: CheckStatus;
+  detail: string;
+  fix?: string;
+  href?: string;
+};
+
+type CheckFn = () => Promise<LaunchCheck>;
+
+/** In production a gap is a failure; locally it is a reminder. */
+const gap = (): CheckStatus => (isProduction ? 'fail' : 'warn');
+
+const SAMPLE_DOMAIN = '@novahill.example';
+
+const checks: CheckFn[] = [
+  async () => {
+    const sample = await db.user.count({
+      where: { deletedAt: null, status: 'ACTIVE', email: { endsWith: SAMPLE_DOMAIN } },
+    });
+    return {
+      id: 'sample-staff',
+      title: 'Sample staff accounts are switched off',
+      status: sample === 0 ? 'ok' : gap(),
+      detail:
+        sample === 0
+          ? 'No sample staff account can sign in.'
+          : `${sample} sample account(s) ending in ${SAMPLE_DOMAIN} can still sign in with the documented password.`,
+      fix: 'Create real staff accounts, then archive every sample account.',
+      href: '/admin/staff',
+    };
+  },
+  async () => {
+    const profile = await getSchoolProfile();
+    const placeholder =
+      profile.phone === DEFAULT_SCHOOL_PROFILE.phone ||
+      profile.email.endsWith('.example') ||
+      profile.address === DEFAULT_SCHOOL_PROFILE.address;
+    return {
+      id: 'school-profile',
+      title: 'School details are real',
+      status: placeholder ? gap() : 'ok',
+      detail: placeholder
+        ? 'The phone, email or address is still the sample value.'
+        : 'Name, contacts and address have been changed from the samples.',
+      fix: 'Enter the real contact details, and replace the copy in src/content/site.ts.',
+      href: '/admin/settings',
+    };
+  },
+  async () => ({
+    id: 'mail',
+    title: 'Email is delivered',
+    status: serverEnv.MAIL_TRANSPORT === 'smtp' ? 'ok' : gap(),
+    detail:
+      serverEnv.MAIL_TRANSPORT === 'smtp'
+        ? `Mail goes out through ${serverEnv.SMTP_HOST ?? 'the SMTP server'}.`
+        : 'MAIL_TRANSPORT is "log": emails are printed to the server console, not sent.',
+    fix: 'Set MAIL_TRANSPORT=smtp with a transactional mail provider, and add SPF, DKIM and DMARC records for the sending domain.',
+  }),
+  async () => {
+    const url = new URL(serverEnv.APP_URL);
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    return {
+      id: 'app-url',
+      title: 'The site has its public https address',
+      status: url.protocol === 'https:' && !local ? 'ok' : gap(),
+      detail: `APP_URL is ${serverEnv.APP_URL}. Links in emails, the sitemap and share images use it.`,
+      fix: 'Set APP_URL to the school domain, for example https://www.novahill.edu.ng.',
+    };
+  },
+  async () => ({
+    id: 'error-alerts',
+    title: 'Server errors reach a person',
+    status: serverEnv.ERROR_WEBHOOK_URL || serverEnv.ERROR_ALERT_EMAIL ? 'ok' : 'warn',
+    detail:
+      serverEnv.ERROR_WEBHOOK_URL || serverEnv.ERROR_ALERT_EMAIL
+        ? 'Unhandled errors are pushed to the configured webhook or inbox.'
+        : 'Errors are only written to the server log.',
+    fix: 'Set ERROR_WEBHOOK_URL (Slack, Teams, Google Chat or Discord) or ERROR_ALERT_EMAIL.',
+  }),
+  async () => ({
+    id: 'cron',
+    title: 'Nightly maintenance can run',
+    status: serverEnv.CRON_SECRET ? 'ok' : 'warn',
+    detail: serverEnv.CRON_SECRET
+      ? 'The daily job (data retention and clean-up) accepts the scheduler.'
+      : 'CRON_SECRET is not set, so the daily job refuses every call.',
+    fix: 'Set CRON_SECRET in the deployment. vercel.json already schedules the job.',
+  }),
+  async () => ({
+    id: 'search-console',
+    title: 'Search Console ownership is verified',
+    status: serverEnv.GOOGLE_SITE_VERIFICATION ? 'ok' : 'info',
+    detail: serverEnv.GOOGLE_SITE_VERIFICATION
+      ? 'The verification tag is on every page. Submit /sitemap.xml in Search Console.'
+      : 'No Google verification tag is set.',
+    fix: 'Add the site in Google Search Console, copy the HTML-tag value into GOOGLE_SITE_VERIFICATION, then submit /sitemap.xml. Also claim the Google Business Profile.',
+  }),
+  async () => {
+    const ops = await getOperations();
+    const placeholder = ops.dpoEmail === DEFAULT_OPERATIONS.dpoEmail;
+    return {
+      id: 'dpo',
+      title: 'A data protection contact is named',
+      status: placeholder ? gap() : 'ok',
+      detail: placeholder
+        ? 'The privacy notice still shows the sample contact.'
+        : `${ops.dpoName} (${ops.dpoEmail}) is named on the privacy notice.`,
+      fix: 'Name the person who answers data requests under Operations in School settings.',
+      href: '/admin/settings',
+    };
+  },
+  async () => {
+    const ops = await getOperations();
+    const charges = ops.applicationFeeNaira > 0 || ops.acceptanceFeeNaira > 0;
+    const bank = Boolean(ops.bankName && ops.bankAccountNumber && ops.bankAccountName);
+    return {
+      id: 'bank',
+      title: 'Bank details are set for transfers',
+      status: bank ? 'ok' : charges ? 'warn' : 'info',
+      detail: bank
+        ? `${ops.bankName}, ${ops.bankAccountName}.`
+        : 'Invoices and offer letters cannot show transfer details yet.',
+      fix: 'Add the bank, account name and NUBAN under Operations in School settings.',
+      href: '/admin/settings',
+    };
+  },
+];
+
+export const runLaunchChecks = async (actor: ServiceActor): Promise<LaunchCheck[]> => {
+  assertCan(actor, 'setting.read');
+  return Promise.all(checks.map((check) => check()));
+};

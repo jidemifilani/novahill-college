@@ -130,6 +130,10 @@ export const PERMISSIONS = {
     group: 'System',
     description: 'Edit the school profile and website settings',
   },
+  'privacy.manage': {
+    group: 'System',
+    description: 'See what the data-retention clean-up will remove and run it',
+  },
 } as const satisfies Record<string, PermissionDefinition>;
 
 export type PermissionKey = keyof typeof PERMISSIONS;

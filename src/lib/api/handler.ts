@@ -14,6 +14,7 @@ import {
 import { assertCsrfToken, assertSameOrigin, isSafeMethod } from '../csrf';
 import { isProduction } from '../env';
 import { logger } from '../logger';
+import { reportError } from '../monitoring/error-reporter';
 import { enforceRateLimit } from '../rate-limit';
 import { getClientInfo, readJsonBody, type ClientInfo } from '../request';
 import type { ServiceActor } from '@/server/types';
@@ -147,11 +148,11 @@ const toErrorResponse = (
     );
   }
 
-  logger.error('Unhandled error in API route', {
-    ...context,
+  void reportError(error, {
+    path: typeof context.path === 'string' ? context.path : undefined,
+    method: typeof context.method === 'string' ? context.method : undefined,
+    kind: 'api',
     requestId: client.requestId,
-    error: error instanceof Error ? { name: error.name, message: error.message } : error,
-    stack: error instanceof Error ? error.stack : undefined,
   });
 
   return jsonError(

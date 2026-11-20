@@ -31,3 +31,7 @@ blob-report
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# database backups (personal data: never commit)
+backups
+scripts/.*.tmp.mjs

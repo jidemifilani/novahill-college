@@ -5,11 +5,14 @@ import { ArrowLeft } from 'lucide-react';
 import { ViewTransition } from 'react';
 
 import { NewsCard } from '@/components/site/blocks';
+import { JsonLd } from '@/components/site/json-ld';
 import { HoloArt } from '@/components/ui/holo-art';
 import { Badge, Section } from '@/components/ui/surface';
 import { NEWS_CATEGORY_LABEL } from '@/lib/labels';
+import { serverEnv } from '@/lib/env';
 import { formatDateLong, paragraphs } from '@/lib/utils';
 import { getPublishedNews } from '@/server/content-service';
+import { getSchoolProfile } from '@/server/settings-service';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -25,9 +28,27 @@ export default async function NewsArticlePage({ params }: Params) {
   const result = await getPublishedNews(slug);
   if (!result) notFound();
   const { post, related } = result;
+  const school = await getSchoolProfile();
+  const base = serverEnv.APP_URL.replace(/\/$/, '');
 
   return (
     <article className="pt-10 sm:pt-14">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'NewsArticle',
+          headline: post.title,
+          description: post.excerpt,
+          datePublished: post.publishedAt?.toISOString(),
+          dateModified: post.updatedAt.toISOString(),
+          image: `${base}/opengraph-image`,
+          mainEntityOfPage: `${base}/news/${post.slug}`,
+          author: post.author
+            ? { '@type': 'Person', name: `${post.author.firstName} ${post.author.lastName}` }
+            : { '@type': 'Organization', name: school.schoolName },
+          publisher: { '@type': 'Organization', name: school.schoolName, url: base },
+        }}
+      />
       <Section className="max-w-4xl">
         <Link
           href="/news"

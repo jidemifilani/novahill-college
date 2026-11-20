@@ -11,11 +11,13 @@ import Link from 'next/link';
 
 import { EventRow, NewsCard, PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
+import { JsonLd } from '@/components/site/json-ld';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { HoloArt } from '@/components/ui/holo-art';
 import { Badge, Card, Section, Stat } from '@/components/ui/surface';
 import { VALUES } from '@/content/site';
+import { serverEnv } from '@/lib/env';
 import { formatNumber } from '@/lib/utils';
 import { latestNews, upcomingEvents } from '@/server/content-service';
 import { getSchoolProfile } from '@/server/settings-service';
@@ -30,8 +32,33 @@ export default async function HomePage() {
     school.teacherCount > 0 ? Math.round(school.studentCount / school.teacherCount) : null;
   const nextEvent = events[0];
 
+  const base = serverEnv.APP_URL.replace(/\/$/, '');
+
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'HighSchool',
+          name: school.schoolName,
+          alternateName: school.shortName,
+          slogan: school.motto,
+          url: base,
+          logo: `${base}/icon.svg`,
+          image: `${base}/opengraph-image`,
+          telephone: school.phone,
+          email: school.email,
+          foundingDate: String(school.foundedYear),
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: school.address,
+            addressLocality: 'Lagos',
+            addressRegion: 'Lagos',
+            addressCountry: 'NG',
+          },
+          numberOfStudents: school.studentCount,
+        }}
+      />
       <PrefetchNext href="/admissions/apply" />
       <PageHero
         eyebrow={

@@ -547,6 +547,8 @@ model Application {
   reviewerNotes        String?           @db.VarChar(2000)
   decidedAt            DateTime?
   ipAddress            String?           @db.VarChar(64)
+  /// Set when personal details were wiped under the retention policy.
+  anonymisedAt         DateTime?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   deletedAt            DateTime?
@@ -699,6 +701,33 @@ model Setting {
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("settings")
+}
+
+/// Uploaded files, kept in Postgres so there is no second storage service to
+/// run or secure. Public files (gallery photos) are served with long cache
+/// headers; private ones (application documents, CVs) only to authorised
+/// staff. Size limits are enforced on upload. At large volumes, move `data`
+/// to object storage behind the same table.
+model StoredFile {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// What the file belongs to, e.g. Application, Photo, JobApplication.
+  ownerType    String   @db.VarChar(32)
+  ownerId      String?  @db.Uuid
+  /// e.g. birth_certificate, report_card, passport_photo, gallery_photo, cv.
+  purpose      String   @db.VarChar(48)
+  fileName     String   @db.VarChar(200)
+  contentType  String   @db.VarChar(80)
+  sizeBytes    Int
+  sha256       String   @db.VarChar(64)
+  data         Bytes
+  isPublic     Boolean  @default(false)
+  width        Int?
+  height       Int?
+  uploadedById String?  @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@index([ownerType, ownerId])
+  @@map("stored_files")
 }
 
 /// Monotonic counters for human-facing references (application references,

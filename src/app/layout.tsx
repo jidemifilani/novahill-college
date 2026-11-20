@@ -35,7 +35,15 @@ export const generateMetadata = async (): Promise<Metadata> => {
     description: `${school.schoolName} is a co-educational secondary school (JSS 1 to SSS 3) in Lagos. ${school.motto}.`,
     applicationName: school.schoolName,
     formatDetection: { telephone: false },
-    openGraph: { type: 'website', siteName: school.schoolName },
+    openGraph: { type: 'website', siteName: school.schoolName, locale: 'en_NG' },
+    twitter: { card: 'summary_large_image' },
+    // Search Console and Bing Webmaster ownership checks (recommendation 14).
+    verification: {
+      ...(serverEnv.GOOGLE_SITE_VERIFICATION ? { google: serverEnv.GOOGLE_SITE_VERIFICATION } : {}),
+      ...(serverEnv.BING_SITE_VERIFICATION
+        ? { other: { 'msvalidate.01': serverEnv.BING_SITE_VERIFICATION } }
+        : {}),
+    },
   };
 };
 

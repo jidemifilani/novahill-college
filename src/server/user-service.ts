@@ -15,6 +15,7 @@ import { SessionScope } from '@/generated/prisma/enums';
 
 import { clearLockout } from './auth-service';
 import { getSchoolProfile } from './settings-service';
+import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
 /**
@@ -223,7 +224,7 @@ export const setUserRoles = async (actor: ServiceActor, id: string, input: unkno
   const data = parseWith(userRolesSchema, input);
   const roles = await resolveRoles(actor, data.roleKeys);
 
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const existing = await tx.user.findFirst({
       where: { id, deletedAt: null },
       include: roleInclude,
@@ -266,8 +267,15 @@ export const setUserRoles = async (actor: ServiceActor, id: string, input: unkno
       },
       tx,
     );
-    return { roleKeys: after };
+    return { roleKeys: after, email: existing.email, before };
   });
+  if (result.before.join() !== result.roleKeys.join()) {
+    await alertSecurityEvent(actor, {
+      title: `roles changed for ${result.email}`,
+      detail: `Roles for ${result.email} changed from [${result.before.join(', ') || 'none'}] to [${result.roleKeys.join(', ') || 'none'}].`,
+    });
+  }
+  return { roleKeys: result.roleKeys };
 };
 
 export const archiveUser = async (actor: ServiceActor, id: string): Promise<void> => {

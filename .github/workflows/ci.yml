@@ -1,0 +1,91 @@
+# Continuous integration (recommendation 8): every push and pull request runs
+# lint, typecheck, unit/component/integration tests, a production build and
+# the Playwright end-to-end suite against a real PostgreSQL 17.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: novahill
+          POSTGRES_PASSWORD: novahill_ci_password
+          POSTGRES_DB: novahill
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U novahill"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://novahill:novahill_ci_password@localhost:5432/novahill?schema=public
+      TEST_DATABASE_URL: postgresql://novahill:novahill_ci_password@localhost:5432/novahill_test?schema=public
+      AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      APP_URL: http://localhost:3100
+      MAIL_TRANSPORT: log
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the Prisma client
+        run: pnpm prisma generate
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Create and migrate the databases
+        run: |
+          PGPASSWORD=novahill_ci_password psql -h localhost -U novahill -d novahill -c 'CREATE DATABASE novahill_test'
+          pnpm prisma migrate deploy
+          pnpm test:db:setup
+
+      - name: Unit, component and integration tests
+        run: pnpm test
+
+      - name: Seed the sample school
+        run: pnpm db:seed
+
+      - name: Production build
+        run: pnpm build
+
+      - name: Install Playwright's Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+      - name: Keep the Playwright report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

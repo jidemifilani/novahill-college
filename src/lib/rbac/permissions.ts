@@ -111,6 +111,18 @@ export const PERMISSIONS = {
   'result.export': { group: 'Results', description: 'Download score sheets as CSV' },
 
   'fee.manage': { group: 'Fees', description: 'Edit the published fee schedule' },
+  'invoice.read': {
+    group: 'Fees',
+    description: 'See invoices, payments, receipts and who owes what',
+  },
+  'invoice.issue': {
+    group: 'Fees',
+    description: 'Issue and cancel term invoices, and send fee reminders',
+  },
+  'payment.record': {
+    group: 'Fees',
+    description: 'Record bank transfers, cash and POS payments and issue receipts',
+  },
 
   'user.read': { group: 'Staff access', description: 'View staff accounts' },
   'user.create': { group: 'Staff access', description: 'Create staff accounts' },
@@ -252,6 +264,18 @@ const COMMUNICATIONS_PERMISSIONS = [
   'announcement.update',
 ] as const satisfies readonly PermissionKey[];
 
+const BURSAR_PERMISSIONS = [
+  'dashboard.view',
+  'student.read',
+  'academic.read',
+  'application.read',
+  'fee.manage',
+  'invoice.read',
+  'invoice.issue',
+  'payment.record',
+  'notification.read',
+] as const satisfies readonly PermissionKey[];
+
 const TEACHER_PERMISSIONS = [
   'dashboard.view',
   'student.read',
@@ -303,6 +327,14 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
     level: 40,
     isSystem: true,
     permissions: COMMUNICATIONS_PERMISSIONS,
+  },
+  {
+    key: 'bursar',
+    name: 'Bursar',
+    description: 'Issues invoices, records and checks payments, and chases balances.',
+    level: 40,
+    isSystem: true,
+    permissions: BURSAR_PERMISSIONS,
   },
   {
     key: 'teacher',

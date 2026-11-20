@@ -83,7 +83,20 @@ const NAV: NavDefinition[] = [
     section: 'Website',
     any: ['event.read'],
   },
-  { href: '/admin/fees', label: 'Fees', icon: 'fees', section: 'Website', any: ['fee.manage'] },
+  {
+    href: '/admin/fees',
+    label: 'Fee schedule',
+    icon: 'fees',
+    section: 'Money',
+    any: ['fee.manage'],
+  },
+  {
+    href: '/admin/billing',
+    label: 'Billing',
+    icon: 'billing',
+    section: 'Money',
+    any: ['invoice.read'],
+  },
   {
     href: '/admin/staff',
     label: 'Staff accounts',

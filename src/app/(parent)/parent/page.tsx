@@ -6,7 +6,9 @@ import { EmptyState } from '@/components/ui/feedback';
 import { Badge, Card, Eyebrow } from '@/components/ui/surface';
 import { requireParentPage } from '@/lib/auth/guards';
 import { TERM_LABEL } from '@/lib/labels';
+import { formatNaira } from '@/lib/money';
 import { getCurrentTerm } from '@/server/academic-service';
+import { balancesForStudents } from '@/server/billing-service';
 import { listChildrenForParent } from '@/server/parent-service';
 import { listPublishedTermsForStudent } from '@/server/result-service';
 
@@ -18,9 +20,12 @@ export default async function ParentHome() {
     listChildrenForParent(guardian),
     getCurrentTerm(),
   ]);
-  const latest = await Promise.all(
-    children.map(async (child) => (await listPublishedTermsForStudent(child.id))[0] ?? null),
-  );
+  const [latest, balances] = await Promise.all([
+    Promise.all(
+      children.map(async (child) => (await listPublishedTermsForStudent(child.id))[0] ?? null),
+    ),
+    balancesForStudents(children.map((child) => child.id)),
+  ]);
 
   return (
     <div className="flex flex-col gap-10">
@@ -61,6 +66,9 @@ export default async function ParentHome() {
                       <Badge tone="neutral">{child.relationship}</Badge>
                       {child.status !== 'ACTIVE' ? (
                         <Badge tone="warning">{child.status.toLowerCase()}</Badge>
+                      ) : null}
+                      {(balances.get(child.id) ?? 0) > 0 ? (
+                        <Badge tone="warning">{formatNaira(balances.get(child.id) ?? 0)} due</Badge>
                       ) : null}
                     </div>
                     <h2 className="text-title text-fg">

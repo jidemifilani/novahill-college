@@ -136,6 +136,32 @@ enum FeeFrequency {
   ONE_TIME
 }
 
+enum InvoiceStatus {
+  UNPAID
+  PART_PAID
+  PAID
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum PaymentMethod {
+  ONLINE
+  BANK_TRANSFER
+  CASH
+  POS
+}
+
+enum PaymentPurpose {
+  SCHOOL_FEES
+  APPLICATION_FEE
+  ACCEPTANCE_FEE
+}
+
 // ── Staff and access control ─────────────────────────────────────────────────
 
 model User {
@@ -409,6 +435,7 @@ model Term {
   session      AcademicSession     @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   scores       ScoreEntry[]
   publications ResultPublication[]
+  invoices     Invoice[]
 
   @@unique([sessionId, name])
   @@map("terms")
@@ -508,6 +535,7 @@ model Student {
   sessions    Session[]
   scores      ScoreEntry[]
   guardians   GuardianStudent[]
+  invoices    Invoice[]
 
   @@index([classId])
   @@index([lastName, firstName])
@@ -678,17 +706,43 @@ model Application {
   ipAddress            String?           @db.VarChar(64)
   /// Set when personal details were wiped under the retention policy.
   anonymisedAt         DateTime?
+  /// The entrance-assessment session the parent booked.
+  slotId               String?           @db.Uuid
+  applicationFeePaidAt DateTime?
+  offerAcceptedAt      DateTime?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   deletedAt            DateTime?
 
-  events  ApplicationEvent[]
-  student Student?
+  events   ApplicationEvent[]
+  student  Student?
+  slot     AssessmentSlot?    @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  payments Payment[]
 
   @@index([status, createdAt])
   @@index([guardianEmail])
   @@index([deletedAt])
   @@map("applications")
+}
+
+/// An entrance-assessment session parents can book online.
+model AssessmentSlot {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  startsAt        DateTime
+  durationMinutes Int          @default(120)
+  location        String       @db.VarChar(160)
+  capacity        Int
+  /// Entry levels the session is for. Empty means any level.
+  entryLevels     ClassLevel[]
+  isOpen          Boolean      @default(true)
+  createdById     String?      @db.Uuid
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  applications Application[]
+
+  @@index([startsAt])
+  @@map("assessment_slots")
 }
 
 model ApplicationEvent {
@@ -817,6 +871,85 @@ model FeeItem {
 
   @@index([isActive, sortOrder])
   @@map("fee_items")
+}
+
+/// A bill for one student for one term, built from the fee schedule.
+model Invoice {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// e.g. INV-2627-00042
+  number     String        @unique @db.VarChar(24)
+  studentId  String        @db.Uuid
+  termId     String        @db.Uuid
+  classId    String?       @db.Uuid
+  status     InvoiceStatus @default(UNPAID)
+  /// Integer kobo.
+  totalKobo  Int
+  paidKobo   Int           @default(0)
+  dueDate    DateTime      @db.Date
+  issuedById String?       @db.Uuid
+  voidedAt   DateTime?
+  voidReason String?       @db.VarChar(300)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  student  Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  term     Term          @relation(fields: [termId], references: [id], onDelete: Restrict)
+  lines    InvoiceLine[]
+  payments Payment[]
+
+  @@unique([studentId, termId])
+  @@index([termId, status])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceId  String  @db.Uuid
+  feeItemId  String? @db.Uuid
+  label      String  @db.VarChar(120)
+  amountKobo Int
+  sortOrder  Int     @default(0)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+/// Money received or expected: online (Paystack) or recorded by the bursar.
+model Payment {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Our reference, also sent to Paystack. Unguessable.
+  reference         String         @unique @db.VarChar(64)
+  /// e.g. RCT-2627-00042, assigned when the money is confirmed.
+  receiptNumber     String?        @unique @db.VarChar(24)
+  purpose           PaymentPurpose
+  method            PaymentMethod
+  status            PaymentStatus  @default(PENDING)
+  /// Integer kobo.
+  amountKobo        Int
+  invoiceId         String?        @db.Uuid
+  applicationId     String?        @db.Uuid
+  payerName         String         @db.VarChar(160)
+  payerEmail        String?        @db.VarChar(255)
+  /// The gateway's own transaction id, or the bank/POS reference for manual entries.
+  providerReference String?        @db.VarChar(120)
+  /// card, bank_transfer, ussd... as reported by the gateway.
+  channel           String?        @db.VarChar(32)
+  failureReason     String?        @db.VarChar(300)
+  paidAt            DateTime?
+  recordedById      String?        @db.Uuid
+  note              String?        @db.VarChar(300)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  invoice     Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId])
+  @@index([applicationId])
+  @@index([status, createdAt])
+  @@map("payments")
 }
 
 model Setting {

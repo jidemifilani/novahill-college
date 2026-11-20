@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CircleDot } from 'lucide-react';
+import { CircleDot, Download, FileText } from 'lucide-react';
 
 import { ApiAction } from '@/components/admin/api-action';
 import { AdminPageHeader } from '@/components/admin/page-header';
 import { ApplicationStatusBadge } from '@/components/admin/status-badges';
-import { Card } from '@/components/ui/surface';
+import { Badge, Card } from '@/components/ui/surface';
 import { NotFoundError } from '@/lib/api/errors';
 import { actorFromUser } from '@/lib/auth/actor';
 import { requireStaffPermission } from '@/lib/auth/guards';
@@ -16,7 +16,9 @@ import { APPLICATION_STATUS_LABEL, CLASS_LEVEL_LABEL, STREAM_LABEL } from '@/lib
 import { can } from '@/lib/rbac/guard';
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { listClasses } from '@/server/academic-service';
+import { DOCUMENT_PURPOSES, getApplicationExtras } from '@/server/applicant-service';
 import { getApplication } from '@/server/application-service';
+import { formatNaira } from '@/lib/money';
 
 import { EnrollPanel, StatusUpdateForm } from './application-actions';
 
@@ -41,6 +43,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
+  const extras = await getApplicationExtras(actorFromUser(user), id);
 
   const canEnroll =
     can(user, 'application.enroll') &&
@@ -180,6 +183,81 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
               />
             </Card>
           ) : null}
+
+          <Card as="section" aria-labelledby="progress-heading" className="flex flex-col gap-3">
+            <h2 id="progress-heading" className="text-fg text-lg font-semibold">
+              Fees, booking and documents
+            </h2>
+            <dl className="flex flex-col gap-2 text-sm">
+              {extras.feeKobo > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <dt className="text-subtle">Application fee</dt>
+                  <dd>
+                    {extras.application?.applicationFeePaidAt ? (
+                      <Badge tone="success">
+                        Paid {formatDate(extras.application.applicationFeePaidAt)}
+                      </Badge>
+                    ) : (
+                      <Badge tone="warning">{formatNaira(extras.feeKobo)} unpaid</Badge>
+                    )}
+                  </dd>
+                </div>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <dt className="text-subtle">Assessment</dt>
+                <dd className="text-fg">
+                  {extras.application?.slot
+                    ? `${formatDateTime(extras.application.slot.startsAt)}, ${extras.application.slot.location}`
+                    : 'Not booked'}
+                </dd>
+              </div>
+              {application.status === 'OFFERED' || application.status === 'ADMITTED' ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <dt className="text-subtle">Offer</dt>
+                  <dd className="flex items-center gap-2">
+                    {extras.application?.offerAcceptedAt ? (
+                      <Badge tone="success">
+                        Accepted {formatDate(extras.application.offerAcceptedAt)}
+                      </Badge>
+                    ) : (
+                      <Badge tone="neutral">Awaiting acceptance</Badge>
+                    )}
+                    <Link
+                      href={`/admin/admissions/${application.id}/offer-letter`}
+                      className="text-accent-text inline-flex min-h-11 items-center gap-1 underline-offset-2 hover:underline"
+                    >
+                      <FileText aria-hidden size={16} strokeWidth={1.75} /> Letter
+                    </Link>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            {extras.documents.length > 0 ? (
+              <ul className="flex flex-col gap-1">
+                {extras.documents.map((document) => (
+                  <li key={document.id}>
+                    <a
+                      href={`/api/admin/files/${document.id}`}
+                      className="text-accent-text inline-flex min-h-11 items-center gap-2 text-sm underline-offset-2 hover:underline"
+                    >
+                      <Download aria-hidden size={16} strokeWidth={1.75} />
+                      {DOCUMENT_PURPOSES[document.purpose as keyof typeof DOCUMENT_PURPOSES] ??
+                        'Document'}{' '}
+                      · {Math.ceil(document.sizeBytes / 1024)} KB
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted text-sm">No documents uploaded yet.</p>
+            )}
+            {extras.application?.payments.length ? (
+              <p className="text-muted text-sm">
+                Receipts:{' '}
+                {extras.application.payments.map((payment) => payment.receiptNumber).join(', ')}
+              </p>
+            ) : null}
+          </Card>
 
           {application.student ? (
             <Card as="section">

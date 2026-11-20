@@ -5,6 +5,7 @@ import { isProduction, mfaEnforced, serverEnv } from '@/lib/env';
 import { assertCan } from '@/lib/rbac/guard';
 
 import { channelStatus } from './notifications';
+import { gatewayName } from './payments/gateway';
 import { DEFAULT_OPERATIONS, getOperations } from './operations-service';
 import { DEFAULT_SCHOOL_PROFILE, getSchoolProfile } from './settings-service';
 import type { ServiceActor } from './types';
@@ -184,6 +185,21 @@ const checks: CheckFn[] = [
           : 'Neither WhatsApp nor SMS is configured, so updates go by email only.',
       fix: 'Set up the Meta WhatsApp Cloud API (submit the templates listed in the README) and a Termii sender ID, then send a test from Notifications.',
       href: '/admin/notifications',
+    };
+  },
+  async () => {
+    const name = gatewayName();
+    return {
+      id: 'payments',
+      title: 'Parents can pay online',
+      status: name === 'paystack' ? 'ok' : 'warn',
+      detail:
+        name === 'paystack'
+          ? 'Paystack is live. Check that the webhook URL is set in the Paystack dashboard.'
+          : name === 'simulator'
+            ? 'The payment simulator is active: checkout works, but no money moves.'
+            : 'Online payment is switched off. Families can only pay by transfer or at the bursary.',
+      fix: 'Set PAYMENTS_PROVIDER=paystack and PAYSTACK_SECRET_KEY, and set the webhook URL to {APP_URL}/api/webhooks/paystack in the Paystack dashboard.',
     };
   },
 ];

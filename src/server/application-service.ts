@@ -169,6 +169,8 @@ export const submitApplication = async (
 };
 
 export type PublicApplicationStatus = {
+  /** Used by the route to grant the applicant cookie; never sent to the browser. */
+  applicationId: string;
   reference: string;
   applicantFirstName: string;
   entryLevel: string;
@@ -197,6 +199,7 @@ export const findApplicationStatus = async (
   const application = await db.application.findFirst({
     where: { reference, guardianEmail, deletedAt: null },
     select: {
+      id: true,
       reference: true,
       firstName: true,
       entryLevel: true,
@@ -215,6 +218,7 @@ export const findApplicationStatus = async (
   }
 
   return {
+    applicationId: application.id,
     reference: application.reference,
     applicantFirstName: application.firstName,
     entryLevel: CLASS_LEVEL_LABEL[application.entryLevel],

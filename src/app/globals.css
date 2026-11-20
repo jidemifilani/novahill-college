@@ -435,6 +435,10 @@ html[data-hidden] *::after {
   .holo::before {
     animation: none !important;
   }
+  /* Instant state: the tick is simply there, with no delayed draw. */
+  .check-draw {
+    animation: none !important;
+  }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
@@ -456,6 +460,19 @@ html[data-hidden] *::after {
     background: white;
     backdrop-filter: none;
     border-color: #ccc;
+  }
+  /* Pages with a .print-area (receipts, offer letters) print only that area. */
+  body:has(.print-area) {
+    visibility: hidden;
+  }
+  .print-area {
+    visibility: visible;
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
+  .print-card {
+    box-shadow: none;
+    break-inside: avoid;
   }
 }
 

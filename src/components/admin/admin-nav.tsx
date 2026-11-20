@@ -17,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   UserCog,
+  Receipt,
   Users,
   Wallet,
   type LucideIcon,
@@ -58,6 +59,7 @@ const ICONS = {
   settings: Settings,
   privacy: LockKeyhole,
   notifications: Send,
+  billing: Receipt,
   launch: Rocket,
 } satisfies Record<string, LucideIcon>;
 

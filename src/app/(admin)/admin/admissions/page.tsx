@@ -5,6 +5,7 @@ import { ClipboardList } from 'lucide-react';
 import { ExportLink, FilterPills, SearchBox } from '@/components/admin/list-tools';
 import { AdminPageHeader } from '@/components/admin/page-header';
 import { ApplicationStatusBadge } from '@/components/admin/status-badges';
+import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Card } from '@/components/ui/surface';
 import { Pagination, Table, Td, Th, Tr } from '@/components/ui/table';
@@ -47,9 +48,14 @@ export default async function AdmissionsListPage({
         title="Admissions"
         description="Every online application, newest first. Open one to review it, schedule the assessment or enrol the student."
         actions={
-          can(user, 'application.export') ? (
-            <ExportLink href="/api/admin/applications/export" />
-          ) : null
+          <>
+            <Link href="/admin/admissions/sessions" className={buttonClasses('secondary', 'sm')}>
+              Assessment sessions
+            </Link>
+            {can(user, 'application.export') ? (
+              <ExportLink href="/api/admin/applications/export" />
+            ) : null}
+          </>
         }
       />
       <div className="mb-6 flex flex-col gap-4">

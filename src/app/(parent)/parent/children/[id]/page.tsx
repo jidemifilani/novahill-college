@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, BellRing, FileText, Pin } from 'lucide-react';
+import { ArrowLeft, BellRing, FileText, Pin, Wallet } from 'lucide-react';
 
 import { IntentLink } from '@/components/site/intent-link';
 import { EmptyState } from '@/components/ui/feedback';
@@ -46,6 +46,14 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
           {child.firstName} {child.lastName}
         </h1>
         <p className="text-muted">Admission number {child.admissionNumber}</p>
+        <nav aria-label={`${child.firstName}'s pages`} className="flex flex-wrap gap-2">
+          <IntentLink
+            href={`/parent/children/${child.id}/fees`}
+            className="glass press text-fg inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold"
+          >
+            <Wallet aria-hidden size={16} strokeWidth={1.75} /> Fees and receipts
+          </IntentLink>
+        </nav>
       </div>
 
       <section aria-labelledby="reports-heading" className="flex flex-col gap-4">

@@ -92,10 +92,205 @@ const seedParents = async (db: PrismaClient, { note, hashPassword }: SeedHelpers
   }
 };
 
+// ── Operations settings ─────────────────────────────────────────────────────
+
+const seedOperations = async (db: PrismaClient, { note }: SeedHelpers) => {
+  const exists = await db.setting.findUnique({ where: { key: 'school.operations' } });
+  if (exists) return;
+  await db.setting.create({
+    data: {
+      key: 'school.operations',
+      value: {
+        dpoName: 'Mr. Tunde Bakare',
+        dpoEmail: 'privacy@novahill.example',
+        applicationRetentionMonths: 24,
+        messageRetentionMonths: 12,
+        applicationFeeNaira: 10000,
+        acceptanceFeeNaira: 100000,
+        offerAcceptanceDays: 14,
+        bankName: 'Sample Bank Plc',
+        bankAccountName: 'Novahill College Fees Account',
+        bankAccountNumber: '0123456789',
+        whatsappNumber: '+234 803 000 0000',
+        tourVideoUrl: '',
+        safeguardingLeadName: 'Mrs. Folake Adeyemi',
+        safeguardingEmail: 'safeguarding@novahill.example',
+      },
+    },
+  });
+  note('settings', 1);
+};
+
+// ── Assessment sessions ─────────────────────────────────────────────────────
+
+const SLOTS = [
+  { date: '2027-01-16T09:00:00+01:00', location: 'Main hall', capacity: 60, levels: ['JSS1'] },
+  { date: '2027-01-23T09:00:00+01:00', location: 'Main hall', capacity: 60, levels: ['JSS1'] },
+  {
+    date: '2027-01-30T10:00:00+01:00',
+    location: 'Science block, room 2',
+    capacity: 30,
+    levels: ['SSS1'],
+  },
+] as const;
+
+const seedSlots = async (db: PrismaClient, { note }: SeedHelpers) => {
+  for (const slot of SLOTS) {
+    const startsAt = new Date(slot.date);
+    const existing = await db.assessmentSlot.findFirst({
+      where: { startsAt, location: slot.location },
+    });
+    if (existing) continue;
+    await db.assessmentSlot.create({
+      data: {
+        startsAt,
+        location: slot.location,
+        capacity: slot.capacity,
+        entryLevels: [...slot.levels],
+      },
+    });
+    note('assessment sessions', 1);
+  }
+};
+
+// ── Invoices and payments ───────────────────────────────────────────────────
+
+const pad = (value: number) => String(value).padStart(5, '0');
+
+/**
+ * Current-term invoices for every active student, with a believable spread:
+ * about half paid in full, a fifth part paid, the rest unpaid. Mirrors
+ * issueInvoices in src/server/billing-service.ts (which cannot run here).
+ */
+const seedInvoices = async (db: PrismaClient, { note }: SeedHelpers) => {
+  const term = await db.term.findFirst({ where: { isCurrent: true }, include: { session: true } });
+  if (!term) return;
+  const code = `${term.session.name.slice(2, 4)}${term.session.name.slice(7, 9)}`;
+  const items = await db.feeItem.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: 'asc' },
+  });
+  const students = await db.student.findMany({
+    where: { deletedAt: null, status: 'ACTIVE', classId: { not: null } },
+    orderBy: { admissionNumber: 'asc' },
+    select: {
+      id: true,
+      classId: true,
+      enrolledOn: true,
+      guardianName: true,
+      guardianEmail: true,
+      class: { select: { level: true } },
+    },
+  });
+
+  // The demo parent's senior child always owes, so online payment can be tried.
+  const owing = new Set(
+    (
+      await db.guardianStudent.findMany({
+        where: {
+          guardian: { email: DEMO_PARENT_EMAIL },
+          student: { class: { level: { in: ['SSS1', 'SSS2', 'SSS3'] } } },
+        },
+        select: { studentId: true },
+      })
+    ).map((link) => link.studentId),
+  );
+
+  let sequence = 0;
+  let receipt = 0;
+  for (const [index, student] of students.entries()) {
+    sequence += 1;
+    const number = `INV-${code}-${pad(sequence)}`;
+    if (
+      await db.invoice.findUnique({
+        where: { studentId_termId: { studentId: student.id, termId: term.id } },
+      })
+    ) {
+      continue;
+    }
+    const group = student.class?.level.startsWith('JSS') ? 'JUNIOR' : 'SENIOR';
+    const isNew = student.enrolledOn >= term.session.startsOn;
+    const lines = items.filter(
+      (item) =>
+        (item.group === 'ALL' || item.group === group) &&
+        (item.frequency === 'PER_TERM' ||
+          (item.frequency === 'PER_SESSION' && term.name === 'FIRST') ||
+          (item.frequency === 'ONE_TIME' && isNew)),
+    );
+    if (lines.length === 0) continue;
+    const total = lines.reduce((sum, item) => sum + item.amountKobo, 0);
+    // Deterministic spread by position: 0-4 paid, 5-6 part paid, 7-9 unpaid.
+    const bucket = owing.has(student.id) ? 9 : index % 10;
+    const paid = bucket < 5 ? total : bucket < 7 ? Math.round(total / 2 / 100) * 100 : 0;
+    await db.invoice.create({
+      data: {
+        number,
+        studentId: student.id,
+        termId: term.id,
+        classId: student.classId,
+        totalKobo: total,
+        paidKobo: paid,
+        status: paid === 0 ? 'UNPAID' : paid >= total ? 'PAID' : 'PART_PAID',
+        dueDate: new Date(term.startsOn.getTime() + 14 * 86_400_000),
+        lines: {
+          create: lines.map((item, order) => ({
+            feeItemId: item.id,
+            label: item.label,
+            amountKobo: item.amountKobo,
+            sortOrder: order,
+          })),
+        },
+        ...(paid > 0
+          ? {
+              payments: {
+                create: {
+                  reference: `SEED-${number}`,
+                  receiptNumber: `RCT-${code}-${pad((receipt += 1))}`,
+                  purpose: 'SCHOOL_FEES',
+                  method: bucket % 2 === 0 ? 'BANK_TRANSFER' : 'ONLINE',
+                  status: 'SUCCESS',
+                  amountKobo: paid,
+                  payerName: student.guardianName,
+                  payerEmail: student.guardianEmail,
+                  paidAt: new Date(term.startsOn.getTime() + (3 + bucket) * 86_400_000),
+                  providerReference: bucket % 2 === 0 ? `TRF${String(100000 + sequence)}` : null,
+                },
+              },
+            }
+          : {}),
+      },
+    });
+    note('invoices', 1);
+  }
+  // Keep the invoice and receipt counters ahead of the seeded numbers.
+  for (const [key, table, column] of [
+    [`inv:${term.session.name}`, 'invoices', 'number'],
+    [`rct:${term.session.name}`, 'payments', 'receiptNumber'],
+  ] as const) {
+    await db.$executeRawUnsafe(
+      `INSERT INTO counters ("key", "value")
+       SELECT $1, COALESCE(MAX(CAST(split_part("${column}", '-', 3) AS integer)), 0) FROM ${table} WHERE "${column}" LIKE $2
+       ON CONFLICT ("key") DO UPDATE SET "value" = GREATEST(counters."value", EXCLUDED."value")`,
+      key,
+      `${key.startsWith('inv') ? 'INV' : 'RCT'}-${code}-%`,
+    );
+  }
+};
+
 // ── Run ─────────────────────────────────────────────────────────────────────
 
-export const EXTRA_FINGERPRINT_TABLES = ['guardians', 'guardian_students'];
+export const EXTRA_FINGERPRINT_TABLES = [
+  'guardians',
+  'guardian_students',
+  'assessment_slots',
+  'invoices',
+  'invoice_lines',
+  'payments',
+];
 
 export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
+  await seedOperations(db, helpers);
   await seedParents(db, helpers);
+  await seedSlots(db, helpers);
+  await seedInvoices(db, helpers);
 };

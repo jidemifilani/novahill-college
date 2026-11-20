@@ -419,3 +419,17 @@ export const operationsSchema = z.object({
 
 export type OperationsInput = z.input<typeof operationsSchema>;
 export type OperationsOutput = z.output<typeof operationsSchema>;
+
+// ── Entrance-assessment sessions ────────────────────────────────────────────
+
+export const assessmentSlotSchema = z.object({
+  startsAt: localDateTime('the start'),
+  durationMinutes: z.number('Enter the length in minutes.').int().min(30).max(480),
+  location: requiredText('the venue', 160, 3),
+  capacity: z.number('Enter how many children can sit it.').int().min(1).max(500),
+  entryLevels: z.array(z.enum(CLASS_LEVEL_VALUES)).max(6),
+  isOpen: z.boolean(),
+});
+
+export type AssessmentSlotInput = z.input<typeof assessmentSlotSchema>;
+export type AssessmentSlotOutput = z.output<typeof assessmentSlotSchema>;

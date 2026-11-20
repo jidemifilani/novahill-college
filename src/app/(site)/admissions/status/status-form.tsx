@@ -1,12 +1,13 @@
 'use client';
 
 import { lazyResolver } from '@/components/forms/lazy-resolver';
-import { CalendarClock, CircleDot, Search } from 'lucide-react';
+import { ArrowRight, CalendarClock, CircleDot, Search } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
 import { ErrorSummary, Field, Input } from '@/components/ui/form';
 import { Badge, Card } from '@/components/ui/surface';
@@ -24,6 +25,7 @@ type StatusResult = {
   submittedAt: string;
   examDate: string | null;
   timeline: { status: string; at: string }[];
+  manageUrl?: string;
 };
 
 const id = (field: string) => `status-${field}`;
@@ -131,6 +133,16 @@ export const StatusForm = ({ initialReference }: { initialReference: string }) =
             <Badge tone={TONE[result.status] ?? 'accent'}>{result.statusLabel}</Badge>
           </div>
           <p className="text-muted">{result.guidance}</p>
+          {result.manageUrl ? (
+            <div>
+              <Link href={result.manageUrl} className={buttonClasses('primary', 'md')}>
+                Open your application page <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
+              </Link>
+              <p className="text-subtle mt-2 text-sm">
+                Pay fees, book the entrance assessment, upload documents and read any offer.
+              </p>
+            </div>
+          ) : null}
           {result.examDate ? (
             <InlineAlert tone="info" title="Entrance assessment" live={false}>
               <span className="inline-flex items-center gap-2">

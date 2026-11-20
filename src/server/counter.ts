@@ -55,3 +55,28 @@ export const nextAdmissionNumber = async (client: DbClient, year: number): Promi
   `;
   return formatAdmissionNumber(year, await nextValue(client, `admission:${year}`, row?.max ?? 0));
 };
+
+/** INV-2627-00042 / RCT-2627-00042: session years and a 5-digit sequence. */
+const sessionCode = (sessionName: string) => `${sessionName.slice(2, 4)}${sessionName.slice(7, 9)}`;
+
+const nextSessionNumber = async (
+  client: DbClient,
+  kind: 'INV' | 'RCT',
+  sessionName: string,
+): Promise<string> => {
+  const prefix = `${kind}-${sessionCode(sessionName)}-`;
+  const table = kind === 'INV' ? 'invoices' : 'payments';
+  const column = kind === 'INV' ? 'number' : 'receiptNumber';
+  const [row] = await client.$queryRawUnsafe<{ max: number | null }[]>(
+    `SELECT MAX(CAST(split_part("${column}", '-', 3) AS integer)) AS max FROM ${table} WHERE "${column}" LIKE $1`,
+    `${prefix}%`,
+  );
+  const value = await nextValue(client, `${kind.toLowerCase()}:${sessionName}`, row?.max ?? 0);
+  return `${prefix}${String(value).padStart(5, '0')}`;
+};
+
+export const nextInvoiceNumber = (client: DbClient, sessionName: string) =>
+  nextSessionNumber(client, 'INV', sessionName);
+
+export const nextReceiptNumber = (client: DbClient, sessionName: string) =>
+  nextSessionNumber(client, 'RCT', sessionName);

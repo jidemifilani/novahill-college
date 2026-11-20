@@ -1,0 +1,90 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import { ViewTransition } from 'react';
+
+import { NewsCard } from '@/components/site/blocks';
+import { HoloArt } from '@/components/ui/holo-art';
+import { Badge, Section } from '@/components/ui/surface';
+import { NEWS_CATEGORY_LABEL } from '@/lib/labels';
+import { formatDateLong, paragraphs } from '@/lib/utils';
+import { getPublishedNews } from '@/server/content-service';
+
+type Params = { params: Promise<{ slug: string }> };
+
+export const generateMetadata = async ({ params }: Params): Promise<Metadata> => {
+  const { slug } = await params;
+  const result = await getPublishedNews(slug);
+  if (!result) return { title: 'Story not found' };
+  return { title: result.post.title, description: result.post.excerpt };
+};
+
+export default async function NewsArticlePage({ params }: Params) {
+  const { slug } = await params;
+  const result = await getPublishedNews(slug);
+  if (!result) notFound();
+  const { post, related } = result;
+
+  return (
+    <article className="pt-10 sm:pt-14">
+      <Section className="max-w-4xl">
+        <Link
+          href="/news"
+          transitionTypes={['nav-back']}
+          className="text-muted hover:text-fg inline-flex min-h-11 items-center gap-1.5 text-sm font-medium"
+        >
+          <ArrowLeft aria-hidden size={16} strokeWidth={1.75} /> All news
+        </Link>
+        <header className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge tone={post.category === 'ANNOUNCEMENT' ? 'gold' : 'accent'}>
+              {NEWS_CATEGORY_LABEL[post.category]}
+            </Badge>
+            <time className="text-subtle text-sm" dateTime={post.publishedAt?.toISOString()}>
+              {formatDateLong(post.publishedAt)}
+            </time>
+          </div>
+          <h1 className="text-headline text-fg">{post.title}</h1>
+          <p className="text-muted text-lg">{post.excerpt}</p>
+        </header>
+      </Section>
+
+      <Section className="mt-8 max-w-5xl">
+        <ViewTransition name={`news-cover-${post.slug}`} share="morph" default="none">
+          <div className="glass aspect-[16/7] overflow-hidden rounded-xl">
+            <HoloArt seed={post.slug} density={20} />
+          </div>
+        </ViewTransition>
+      </Section>
+
+      <Section className="mt-10 max-w-3xl">
+        <div className="prose-school text-fg text-[1.0625rem] leading-[1.75]">
+          {paragraphs(post.body).map((text, index) => (
+            <p key={index}>{text}</p>
+          ))}
+        </div>
+        {post.author ? (
+          <p className="border-line text-muted mt-10 border-t pt-6 text-sm">
+            Written by{' '}
+            <span className="text-fg font-medium">{`${post.author.firstName} ${post.author.lastName}`}</span>
+            {post.author.jobTitle ? `, ${post.author.jobTitle}` : ''}
+          </p>
+        ) : null}
+      </Section>
+
+      {related.length > 0 ? (
+        <Section labelledBy="related-heading" className="mt-20">
+          <h2 id="related-heading" className="text-title text-fg mb-6">
+            More {NEWS_CATEGORY_LABEL[post.category].toLowerCase()} stories
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {related.map((item) => (
+              <NewsCard key={item.id} post={item} />
+            ))}
+          </div>
+        </Section>
+      ) : null}
+    </article>
+  );
+}

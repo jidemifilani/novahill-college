@@ -1,0 +1,24 @@
+# Local PostgreSQL 17 for development and for the integration-test database.
+# Host port 5437, because 5432, 5433 and 5435 are already taken on this machine.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: novahill-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-novahill}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-novahill_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-novahill}
+    ports:
+      - '${POSTGRES_PORT:-5437}:5432'
+    volumes:
+      - novahill-db-data:/var/lib/postgresql/data
+      - ./scripts/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-novahill} -d ${POSTGRES_DB:-novahill}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  novahill-db-data:

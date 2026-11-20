@@ -1,0 +1,191 @@
+import type { Metadata } from 'next';
+import { ArrowRight, CheckCircle2, FileCheck2, Wallet } from 'lucide-react';
+
+import { PageHero, SectionHeading } from '@/components/site/blocks';
+import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
+import { buttonClasses } from '@/components/ui/button';
+import { Accordion } from '@/components/ui/disclosure';
+import { EmptyState, InlineAlert } from '@/components/ui/feedback';
+import { Badge, Card, Section } from '@/components/ui/surface';
+import { ADMISSION_FAQ, ADMISSION_REQUIREMENTS, ADMISSION_STEPS } from '@/content/site';
+import { FEE_FREQUENCY_LABEL, FEE_GROUP_LABEL } from '@/lib/labels';
+import { formatNaira } from '@/lib/money';
+import { upcomingEvents } from '@/server/content-service';
+import { listActiveFees } from '@/server/fee-service';
+import { getSchoolProfile } from '@/server/settings-service';
+import { formatDateLong } from '@/lib/utils';
+
+export const metadata: Metadata = {
+  title: 'Admissions',
+  description: 'How to apply, entrance assessment dates, requirements and school fees.',
+};
+
+export default async function AdmissionsPage() {
+  const [school, fees, events] = await Promise.all([
+    getSchoolProfile(),
+    listActiveFees(),
+    upcomingEvents(12),
+  ]);
+  const admissionDates = events.filter((event) => event.category === 'ADMISSIONS');
+  const groups = (['ALL', 'JUNIOR', 'SENIOR'] as const)
+    .map((group) => ({ group, items: fees.filter((fee) => fee.group === group) }))
+    .filter((entry) => entry.items.length > 0);
+
+  return (
+    <>
+      {school.admissionsOpen ? <PrefetchNext href="/admissions/apply" /> : null}
+      <PageHero
+        eyebrow={
+          school.admissionsOpen ? `Now admitting for ${school.admissionsSession}` : 'Admissions'
+        }
+        title="Joining the school, step by step"
+        actions={
+          <>
+            {school.admissionsOpen ? (
+              <IntentLink href="/admissions/apply" className={buttonClasses('primary', 'lg')}>
+                Start an application <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
+              </IntentLink>
+            ) : (
+              <IntentLink
+                href="/contact?topic=ADMISSIONS"
+                className={buttonClasses('primary', 'lg')}
+              >
+                Join the waiting list <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
+              </IntentLink>
+            )}
+            <IntentLink
+              href="/admissions/status"
+              className="text-accent-text inline-flex min-h-11 items-center px-2 font-semibold underline-offset-4 hover:underline"
+            >
+              Already applied? Check your status
+            </IntentLink>
+          </>
+        }
+      >
+        <p>
+          We admit students into JSS 1 and SSS 1 each September, and into other classes when places
+          are available. The online application takes about ten minutes and there is nothing to pay
+          until your child sits the entrance assessment.
+        </p>
+      </PageHero>
+
+      {!school.admissionsOpen ? (
+        <Section className="mb-8">
+          <InlineAlert tone="warning" title="Online applications are closed for now">
+            Contact the admissions office to join the waiting list for the next intake.
+          </InlineAlert>
+        </Section>
+      ) : null}
+
+      <Section labelledBy="steps-heading">
+        <SectionHeading id="steps-heading" eyebrow="The process" title="Four steps to a place" />
+        <ol className="grid gap-4 md:grid-cols-4">
+          {ADMISSION_STEPS.map((step, index) => (
+            <li key={step.title}>
+              <Card holo={index === 0} className="flex h-full flex-col gap-3">
+                <span className="bg-accent text-on-accent grid size-9 place-items-center rounded-full text-sm font-bold">
+                  {index + 1}
+                </span>
+                <h3 className="text-fg font-semibold">{step.title}</h3>
+                <p className="text-muted text-sm">{step.body}</p>
+              </Card>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section labelledBy="dates-heading" className="mt-24">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="flex flex-col gap-4">
+            <h2 id="dates-heading" className="text-title text-fg">
+              Key dates
+            </h2>
+            {admissionDates.length === 0 ? (
+              <EmptyState icon={FileCheck2} title="Dates coming soon" className="py-6">
+                Assessment dates for the next intake will be announced here.
+              </EmptyState>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {admissionDates.map((event) => (
+                  <li key={event.id} className="bg-glass-strong rounded-md px-4 py-3">
+                    <p className="text-fg font-semibold">{event.title}</p>
+                    <p className="text-muted text-sm">{formatDateLong(event.startsAt)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card className="flex flex-col gap-4">
+            <h2 className="text-title text-fg">What to bring to the assessment</h2>
+            <ul className="flex flex-col gap-2.5">
+              {ADMISSION_REQUIREMENTS.map((item) => (
+                <li key={item} className="text-muted flex gap-2.5 text-[0.9375rem]">
+                  <CheckCircle2
+                    aria-hidden
+                    size={20}
+                    strokeWidth={1.75}
+                    className="text-success mt-0.5 shrink-0"
+                  />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </Section>
+
+      <Section labelledBy="fees-heading" id="fees" className="mt-24 scroll-mt-28">
+        <SectionHeading
+          id="fees-heading"
+          eyebrow="Fees"
+          title={`School fees for ${school.admissionsSession}`}
+        >
+          Fees are reviewed once a year. Tuition can be paid in two instalments within a term by
+          agreement with the bursary.
+        </SectionHeading>
+        {groups.length === 0 ? (
+          <Card>
+            <EmptyState icon={Wallet} title="Fees will be published soon">
+              Call the admissions office for the current fee schedule.
+            </EmptyState>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {groups.map(({ group, items }) => (
+              <Card key={group} className="flex flex-col gap-3">
+                <Badge tone={group === 'ALL' ? 'gold' : 'accent'}>{FEE_GROUP_LABEL[group]}</Badge>
+                <ul className="divide-line flex flex-col divide-y">
+                  {items.map((fee) => (
+                    <li key={fee.id} className="flex items-start justify-between gap-4 py-3">
+                      <div>
+                        <p className="text-fg font-medium">{fee.label}</p>
+                        {fee.note ? <p className="text-subtle text-sm">{fee.note}</p> : null}
+                      </div>
+                      <p className="text-right">
+                        <span className="text-fg font-semibold tabular-nums">
+                          {formatNaira(fee.amountKobo)}
+                        </span>
+                        <span className="text-subtle block text-xs">
+                          {FEE_FREQUENCY_LABEL[fee.frequency]}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section labelledBy="faq-heading" className="mt-24">
+        <SectionHeading id="faq-heading" eyebrow="Questions" title="What parents ask us" />
+        <div className="max-w-3xl">
+          <Accordion
+            items={ADMISSION_FAQ.map((item) => ({ ...item, answer: <p>{item.answer}</p> }))}
+          />
+        </div>
+      </Section>
+    </>
+  );
+}

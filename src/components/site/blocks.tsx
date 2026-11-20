@@ -1,0 +1,149 @@
+import { CalendarDays, Clock, MapPin } from 'lucide-react';
+import { ViewTransition, type ReactNode } from 'react';
+
+import { Badge, Card, Eyebrow } from '@/components/ui/surface';
+import { HoloArt } from '@/components/ui/holo-art';
+import { EVENT_CATEGORY_LABEL, NEWS_CATEGORY_LABEL } from '@/lib/labels';
+import { cn, dateChip, formatDate, formatTime } from '@/lib/utils';
+import type { EventItem, NewsCard as NewsCardData } from '@/server/content-service';
+
+import { IntentLink } from './intent-link';
+
+/**
+ * Building blocks shared by public pages. The visual hierarchy is always
+ * badge -> heading -> body -> primary action -> secondary link (principle 03).
+ */
+
+export const PageHero = ({
+  eyebrow,
+  title,
+  children,
+  actions,
+  aside,
+}: {
+  eyebrow: string;
+  title: string;
+  children?: ReactNode;
+  actions?: ReactNode;
+  aside?: ReactNode;
+}) => (
+  <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 pt-14 pb-10 sm:px-6 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:px-8">
+    <div className="rise-in flex flex-col gap-5">
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h1 className="text-display text-fg font-bold">{title}</h1>
+      {children ? (
+        <div className="text-muted max-w-2xl text-lg leading-relaxed">{children}</div>
+      ) : null}
+      {actions ? <div className="mt-2 flex flex-wrap items-center gap-3">{actions}</div> : null}
+    </div>
+    {aside ? <div className="rise-in [animation-delay:120ms]">{aside}</div> : null}
+  </div>
+);
+
+export const SectionHeading = ({
+  id,
+  eyebrow,
+  title,
+  children,
+  action,
+}: {
+  id: string;
+  eyebrow?: string;
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) => (
+  <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="flex max-w-2xl flex-col gap-3">
+      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+      <h2 id={id} className="text-headline text-fg">
+        {title}
+      </h2>
+      {children ? <p className="text-muted">{children}</p> : null}
+    </div>
+    {action}
+  </div>
+);
+
+export const NewsCard = ({ post, large = false }: { post: NewsCardData; large?: boolean }) => (
+  <Card
+    as="article"
+    padded={false}
+    className={cn('group relative flex flex-col overflow-hidden', large && 'md:col-span-2')}
+  >
+    <ViewTransition name={`news-cover-${post.slug}`} share="morph" default="none">
+      <div className={cn('relative overflow-hidden', large ? 'aspect-[16/8]' : 'aspect-[16/9]')}>
+        <HoloArt
+          seed={post.slug}
+          className="ease-out-expo transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      </div>
+    </ViewTransition>
+    <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={post.category === 'ANNOUNCEMENT' ? 'gold' : 'accent'}>
+          {NEWS_CATEGORY_LABEL[post.category]}
+        </Badge>
+        <span className="text-subtle text-sm">{formatDate(post.publishedAt)}</span>
+      </div>
+      <h3 className={cn('text-fg font-semibold', large ? 'text-title' : 'text-lg leading-snug')}>
+        <IntentLink
+          href={`/news/${post.slug}`}
+          className="after:absolute after:inset-0 focus-visible:outline-none"
+        >
+          {post.title}
+        </IntentLink>
+      </h3>
+      <p className="text-muted line-clamp-3 text-[0.9375rem]">{post.excerpt}</p>
+    </div>
+  </Card>
+);
+
+export const EventRow = ({ event }: { event: EventItem }) => {
+  const chip = dateChip(event.startsAt);
+  return (
+    <li className="glass flex gap-4 rounded-lg p-4">
+      <div className="bg-accent-soft text-accent-text flex w-16 shrink-0 flex-col items-center justify-center rounded-md py-2">
+        <span className="text-2xl leading-none font-bold tabular-nums">{chip.day}</span>
+        <span className="text-xs font-semibold tracking-wide uppercase">{chip.month}</span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-fg font-semibold">{event.title}</h3>
+          <Badge
+            tone={
+              event.category === 'ADMISSIONS'
+                ? 'gold'
+                : event.category === 'HOLIDAY'
+                  ? 'neutral'
+                  : 'accent'
+            }
+          >
+            {EVENT_CATEGORY_LABEL[event.category]}
+          </Badge>
+        </div>
+        <p className="text-muted text-sm">{event.summary}</p>
+        <p className="text-subtle flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays aria-hidden size={16} strokeWidth={1.75} />
+            {formatDate(event.startsAt)}
+            {event.endsAt && formatDate(event.endsAt) !== formatDate(event.startsAt)
+              ? ` to ${formatDate(event.endsAt)}`
+              : ''}
+          </span>
+          {!event.allDay ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Clock aria-hidden size={16} strokeWidth={1.75} />
+              {formatTime(event.startsAt)}
+              {event.endsAt ? ` to ${formatTime(event.endsAt)}` : ''}
+            </span>
+          ) : null}
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin aria-hidden size={16} strokeWidth={1.75} />
+            {event.location}
+          </span>
+        </p>
+      </div>
+    </li>
+  );
+};

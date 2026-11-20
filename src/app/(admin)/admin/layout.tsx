@@ -1,0 +1,192 @@
+import { cookies } from 'next/headers';
+import Link from 'next/link';
+import { ExternalLink, UserRound } from 'lucide-react';
+import { ViewTransition } from 'react';
+
+import { AdminMobileNav, AdminSidebar, type AdminNavItem } from '@/components/admin/admin-nav';
+import { Crest } from '@/components/site/crest';
+import { SignOutButton } from '@/components/site/sign-out-button';
+import { ThemeToggle } from '@/components/site/theme-toggle';
+import { requireStaffPage } from '@/lib/auth/guards';
+import { db } from '@/lib/db';
+import { can, canAny } from '@/lib/rbac/guard';
+import type { PermissionKey } from '@/lib/rbac/permissions';
+import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
+import { getSchoolProfile } from '@/server/settings-service';
+
+export const metadata = { robots: { index: false, follow: false } };
+
+type NavDefinition = Omit<AdminNavItem, 'badge'> & { any: PermissionKey[] };
+
+const NAV: NavDefinition[] = [
+  {
+    href: '/admin',
+    label: 'Dashboard',
+    icon: 'dashboard',
+    section: 'Overview',
+    any: ['dashboard.view'],
+  },
+  {
+    href: '/admin/admissions',
+    label: 'Admissions',
+    icon: 'admissions',
+    section: 'People',
+    any: ['application.read'],
+  },
+  {
+    href: '/admin/messages',
+    label: 'Messages',
+    icon: 'messages',
+    section: 'People',
+    any: ['message.read'],
+  },
+  {
+    href: '/admin/students',
+    label: 'Students',
+    icon: 'students',
+    section: 'People',
+    any: ['student.read'],
+  },
+  {
+    href: '/admin/results',
+    label: 'Results',
+    icon: 'results',
+    section: 'Teaching',
+    any: ['result.read', 'result.enter', 'result.enter_any'],
+  },
+  {
+    href: '/admin/academics',
+    label: 'Classes & subjects',
+    icon: 'academics',
+    section: 'Teaching',
+    any: ['academic.read'],
+  },
+  {
+    href: '/admin/announcements',
+    label: 'Portal notices',
+    icon: 'announcements',
+    section: 'Teaching',
+    any: ['announcement.read'],
+  },
+  { href: '/admin/news', label: 'News', icon: 'news', section: 'Website', any: ['news.read'] },
+  {
+    href: '/admin/events',
+    label: 'Calendar',
+    icon: 'events',
+    section: 'Website',
+    any: ['event.read'],
+  },
+  { href: '/admin/fees', label: 'Fees', icon: 'fees', section: 'Website', any: ['fee.manage'] },
+  {
+    href: '/admin/staff',
+    label: 'Staff accounts',
+    icon: 'staff',
+    section: 'Administration',
+    any: ['user.read'],
+  },
+  {
+    href: '/admin/roles',
+    label: 'Roles',
+    icon: 'roles',
+    section: 'Administration',
+    any: ['role.read'],
+  },
+  {
+    href: '/admin/audit',
+    label: 'Audit log',
+    icon: 'audit',
+    section: 'Administration',
+    any: ['audit.read'],
+  },
+  {
+    href: '/admin/settings',
+    label: 'School settings',
+    icon: 'settings',
+    section: 'Administration',
+    any: ['setting.read'],
+  },
+];
+
+/**
+ * Staff shell. The menu only lists areas the signed-in person may open; each
+ * page and API route still checks its own permission on the server.
+ */
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const [user, school, store] = await Promise.all([
+    requireStaffPage({ allowPasswordChange: true }),
+    getSchoolProfile(),
+    cookies(),
+  ]);
+  const theme = themeAttribute(store.get(THEME_COOKIE)?.value) ?? 'system';
+
+  const [openApplications, newMessages] = await Promise.all([
+    can(user, 'application.read')
+      ? db.application.count({
+          where: { deletedAt: null, status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
+        })
+      : Promise.resolve(0),
+    can(user, 'message.read')
+      ? db.contactMessage.count({ where: { deletedAt: null, status: 'NEW' } })
+      : Promise.resolve(0),
+  ]);
+
+  const items: AdminNavItem[] = NAV.filter((item) => canAny(user, item.any)).map(
+    ({ any: _any, ...item }) => ({
+      ...item,
+      badge:
+        item.href === '/admin/admissions'
+          ? openApplications
+          : item.href === '/admin/messages'
+            ? newMessages
+            : undefined,
+    }),
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-[96rem] gap-4 p-3 sm:p-4">
+      <AdminSidebar items={items} />
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <header className="glass-strong shadow-depth sticky top-3 z-30 flex items-center justify-between gap-2 rounded-xl py-2 pr-2 pl-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <AdminMobileNav items={items} />
+            <Link href="/admin" className="flex min-h-11 min-w-0 items-center gap-2.5">
+              <Crest size={32} />
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="text-fg truncate text-sm font-bold">{school.schoolName}</span>
+                <span className="text-subtle truncate text-xs">Staff area</span>
+              </span>
+            </Link>
+          </div>
+          <div className="flex items-center gap-1">
+            <Link
+              href="/"
+              className="text-muted hover:text-fg hidden min-h-11 items-center gap-1.5 rounded-md px-3 text-sm md:inline-flex"
+            >
+              <ExternalLink aria-hidden size={16} strokeWidth={1.75} /> Website
+            </Link>
+            <ThemeToggle initial={theme} />
+            <Link
+              href="/admin/account"
+              className="text-fg hover:bg-glass-strong inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm sm:px-3"
+              aria-label={`My account: ${user.fullName}`}
+            >
+              <UserRound aria-hidden size={20} strokeWidth={1.75} />
+              <span className="hidden flex-col leading-tight sm:flex">
+                <span className="font-semibold">{user.fullName}</span>
+                <span className="text-subtle text-xs">
+                  {user.roles.map((role) => role.name).join(', ') || 'No role'}
+                </span>
+              </span>
+            </Link>
+            <SignOutButton endpoint="/api/auth/staff/logout" compact />
+          </div>
+        </header>
+        <ViewTransition default="page-enter">
+          <main id="main" tabIndex={-1} className="min-w-0 pb-16 outline-none">
+            {children}
+          </main>
+        </ViewTransition>
+      </div>
+    </div>
+  );
+}

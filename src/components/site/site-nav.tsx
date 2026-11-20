@@ -1,0 +1,110 @@
+'use client';
+
+import { Menu as MenuIcon } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+// The sheet (Radix Dialog) loads on first open, pre-warmed on hover or focus,
+// so it is not part of every page's first download.
+const loadSheet = () => import('@/components/ui/dialog-impl').then((module) => module.Sheet);
+const Sheet = dynamic(loadSheet, { ssr: false });
+import { PUBLIC_NAV } from '@/content/site';
+import { cn } from '@/lib/utils';
+
+import { IntentLink } from './intent-link';
+
+const isActive = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
+
+/** Desktop links: weight morphs 500 -> 600 on hover, focus and the current page. */
+export const DesktopNav = () => {
+  const pathname = usePathname();
+  return (
+    <ul className="hidden items-center gap-1 lg:flex">
+      {PUBLIC_NAV.map((item) => (
+        <li key={item.href}>
+          <IntentLink
+            href={item.href}
+            aria-current={isActive(pathname, item.href) ? 'page' : undefined}
+            className={cn(
+              'nav-weight focus-visible:ring-accent inline-flex min-h-11 items-center rounded-md px-3 text-[0.9375rem] outline-none focus-visible:ring-2',
+              isActive(pathname, item.href)
+                ? 'text-fg bg-glass-strong'
+                : 'text-muted hover:text-fg',
+            )}
+          >
+            {item.label}
+          </IntentLink>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+export const MobileNav = () => {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="lg:hidden"
+        aria-label="Open menu"
+        aria-expanded={open}
+        onClick={() => {
+          setMounted(true);
+          setOpen(true);
+        }}
+        onPointerEnter={() => void loadSheet()}
+        onFocus={() => void loadSheet()}
+      >
+        <MenuIcon aria-hidden size={24} strokeWidth={1.75} />
+      </Button>
+      {mounted ? (
+        <Sheet open={open} onOpenChange={setOpen} title="Menu">
+          <nav aria-label="Mobile">
+            <ul className="flex flex-col gap-1">
+              {PUBLIC_NAV.map((item) => (
+                <li key={item.href}>
+                  <IntentLink
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={isActive(pathname, item.href) ? 'page' : undefined}
+                    className={cn(
+                      'nav-weight focus-visible:ring-accent flex min-h-12 items-center rounded-md px-3 text-base outline-none focus-visible:ring-2',
+                      isActive(pathname, item.href)
+                        ? 'bg-accent-soft text-fg'
+                        : 'text-muted hover:text-fg',
+                    )}
+                  >
+                    {item.label}
+                  </IntentLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="border-line mt-auto flex flex-col gap-2 border-t pt-4">
+            <IntentLink
+              href="/admissions/apply"
+              onClick={() => setOpen(false)}
+              className="bg-accent text-on-accent holo-edge press flex min-h-12 items-center justify-center rounded-md font-semibold"
+            >
+              Apply for admission
+            </IntentLink>
+            <IntentLink
+              href="/portal/login"
+              onClick={() => setOpen(false)}
+              className="glass press text-fg flex min-h-12 items-center justify-center rounded-md font-semibold"
+            >
+              Student portal
+            </IntentLink>
+          </div>
+        </Sheet>
+      ) : null}
+    </>
+  );
+};

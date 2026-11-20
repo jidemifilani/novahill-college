@@ -1,0 +1,467 @@
+@import 'tailwindcss';
+
+/*
+ * Novahill College design tokens (CLAUDE.md section 1).
+ *
+ * - Colours are OKLCH variables. Themes and the ambient hue shift change the
+ *   variables; components never swap classes or use raw colour values (ESLint
+ *   rejects a hex or oklch() literal inside className).
+ * - Dark is the default. prefers-color-scheme: light, an explicit
+ *   data-theme="light" and prefers-contrast: more each redefine the same names.
+ * - --accent-h drifts from 220 (morning) to 260 (evening). It is registered with
+ *   @property so the browser can transition it instead of jumping.
+ */
+
+@property --accent-h {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 240;
+}
+
+@theme {
+  /* Colour --------------------------------------------------------------- */
+  --color-canvas: oklch(0.16 0.02 260);
+  --color-canvas-raised: oklch(0.19 0.025 260);
+  --color-surface: oklch(0.215 0.028 262);
+  --color-surface-strong: oklch(0.26 0.032 262);
+  --color-fg: oklch(0.97 0.01 260);
+  --color-muted: oklch(0.79 0.022 260);
+  --color-subtle: oklch(0.7 0.025 260);
+  --color-line: oklch(1 0 0 / 0.1);
+  --color-line-strong: oklch(1 0 0 / 0.2);
+
+  --color-accent: oklch(0.72 0.17 var(--accent-h));
+  --color-accent-strong: oklch(0.8 0.15 var(--accent-h));
+  --color-on-accent: oklch(0.17 0.04 262);
+  --color-accent-soft: oklch(0.72 0.17 var(--accent-h) / 0.16);
+  --color-accent-text: oklch(0.82 0.13 var(--accent-h));
+  /* Single-series chart marks: validated with the dataviz checks (dark band L 0.48-0.67). */
+  --color-chart: oklch(0.63 0.15 var(--accent-h));
+
+  --color-gold: oklch(0.84 0.13 84);
+  --color-gold-soft: oklch(0.84 0.13 84 / 0.14);
+  --color-on-gold: oklch(0.2 0.04 70);
+
+  --color-success: oklch(0.79 0.15 152);
+  --color-success-soft: oklch(0.75 0.16 150 / 0.15);
+  --color-danger: oklch(0.73 0.17 25);
+  --color-danger-strong: oklch(0.65 0.21 25);
+  --color-danger-soft: oklch(0.65 0.21 25 / 0.16);
+  --color-on-danger: oklch(0.99 0 0);
+  --color-warning: oklch(0.85 0.14 78);
+  --color-warning-soft: oklch(0.85 0.14 78 / 0.15);
+
+  --color-glass: oklch(1 0 0 / 0.05);
+  --color-glass-strong: oklch(1 0 0 / 0.08);
+
+  /* Type ------------------------------------------------------------------ */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-display: clamp(2.5rem, 1.55rem + 3.9vw, 4.75rem);
+  --text-display--line-height: 1.06;
+  --text-display--letter-spacing: -0.035em;
+  --text-headline: clamp(1.875rem, 1.4rem + 1.9vw, 3rem);
+  --text-headline--line-height: 1.12;
+  --text-headline--letter-spacing: -0.025em;
+  --text-title: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
+  --text-title--line-height: 1.2;
+  --text-body: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  --text-body--line-height: 1.6;
+
+  /* Shape ----------------------------------------------------------------- */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 2rem;
+
+  /* Motion (section 2.2) --------------------------------------------------- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  --ease-spring: linear(0, 0.6 18%, 1.05 40%, 0.98 60%, 1);
+
+  --shadow-depth: 0 1px 0 0 oklch(1 0 0 / 0.06) inset, 0 24px 48px -24px oklch(0 0 0 / 0.55);
+  --shadow-glow:
+    0 0 0 1px oklch(0.72 0.17 var(--accent-h) / 0.45),
+    0 8px 32px -8px oklch(0.72 0.17 var(--accent-h) / 0.55);
+}
+
+/* Light theme ------------------------------------------------------------- */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --color-canvas: oklch(0.965 0.008 260);
+    --color-canvas-raised: oklch(0.985 0.005 260);
+    --color-surface: oklch(1 0 0);
+    --color-surface-strong: oklch(0.94 0.012 260);
+    --color-fg: oklch(0.21 0.035 262);
+    --color-muted: oklch(0.42 0.035 262);
+    --color-subtle: oklch(0.5 0.03 262);
+    --color-line: oklch(0.21 0.035 262 / 0.12);
+    --color-line-strong: oklch(0.21 0.035 262 / 0.24);
+    --color-accent: oklch(0.5 0.19 var(--accent-h));
+    --color-accent-strong: oklch(0.44 0.2 var(--accent-h));
+    --color-on-accent: oklch(0.99 0 0);
+    --color-accent-soft: oklch(0.5 0.19 var(--accent-h) / 0.1);
+    --color-accent-text: oklch(0.45 0.19 var(--accent-h));
+    --color-chart: oklch(0.5 0.19 var(--accent-h));
+    --color-gold: oklch(0.52 0.12 70);
+    --color-gold-soft: oklch(0.75 0.14 80 / 0.2);
+    --color-on-gold: oklch(0.99 0 0);
+    --color-success: oklch(0.47 0.13 152);
+    --color-success-soft: oklch(0.6 0.14 150 / 0.14);
+    --color-danger: oklch(0.52 0.2 25);
+    --color-danger-strong: oklch(0.52 0.2 25);
+    --color-danger-soft: oklch(0.6 0.2 25 / 0.12);
+    --color-warning: oklch(0.5 0.12 65);
+    --color-warning-soft: oklch(0.8 0.14 80 / 0.22);
+    --color-glass: oklch(1 0 0 / 0.6);
+    --color-glass-strong: oklch(1 0 0 / 0.75);
+    --shadow-depth:
+      0 1px 0 0 oklch(1 0 0 / 0.8) inset, 0 24px 48px -28px oklch(0.3 0.05 262 / 0.35);
+  }
+}
+
+:root[data-theme='light'] {
+  --color-canvas: oklch(0.965 0.008 260);
+  --color-canvas-raised: oklch(0.985 0.005 260);
+  --color-surface: oklch(1 0 0);
+  --color-surface-strong: oklch(0.94 0.012 260);
+  --color-fg: oklch(0.21 0.035 262);
+  --color-muted: oklch(0.42 0.035 262);
+  --color-subtle: oklch(0.5 0.03 262);
+  --color-line: oklch(0.21 0.035 262 / 0.12);
+  --color-line-strong: oklch(0.21 0.035 262 / 0.24);
+  --color-accent: oklch(0.5 0.19 var(--accent-h));
+  --color-accent-strong: oklch(0.44 0.2 var(--accent-h));
+  --color-on-accent: oklch(0.99 0 0);
+  --color-accent-soft: oklch(0.5 0.19 var(--accent-h) / 0.1);
+  --color-accent-text: oklch(0.45 0.19 var(--accent-h));
+  --color-chart: oklch(0.5 0.19 var(--accent-h));
+  --color-gold: oklch(0.52 0.12 70);
+  --color-gold-soft: oklch(0.75 0.14 80 / 0.2);
+  --color-on-gold: oklch(0.99 0 0);
+  --color-success: oklch(0.47 0.13 152);
+  --color-success-soft: oklch(0.6 0.14 150 / 0.14);
+  --color-danger: oklch(0.52 0.2 25);
+  --color-danger-strong: oklch(0.52 0.2 25);
+  --color-danger-soft: oklch(0.6 0.2 25 / 0.12);
+  --color-warning: oklch(0.5 0.12 65);
+  --color-warning-soft: oklch(0.8 0.14 80 / 0.22);
+  --color-glass: oklch(1 0 0 / 0.6);
+  --color-glass-strong: oklch(1 0 0 / 0.75);
+  --shadow-depth: 0 1px 0 0 oklch(1 0 0 / 0.8) inset, 0 24px 48px -28px oklch(0.3 0.05 262 / 0.35);
+}
+
+/* High contrast (prefers-contrast: more): solid surfaces, stronger lines. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-glass: var(--color-surface);
+    --color-glass-strong: var(--color-surface);
+    --color-muted: var(--color-fg);
+    --color-subtle: var(--color-fg);
+    --color-line: var(--color-fg);
+    --color-line-strong: var(--color-fg);
+  }
+  .glass,
+  .glass-strong {
+    backdrop-filter: none !important;
+  }
+  .holo::before,
+  .ambient-backdrop {
+    display: none !important;
+  }
+}
+
+/* Base -------------------------------------------------------------------- */
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-canvas);
+    transition: --accent-h 2.4s var(--ease-in-out-quint);
+    -webkit-text-size-adjust: 100%;
+  }
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    html:not([data-theme='dark']) {
+      color-scheme: light;
+    }
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* Layers (section 1.1): base -> glass -> holo, three at most ----------------- */
+@layer components {
+  .glass {
+    background: var(--color-glass);
+    border: 1px solid var(--color-line);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+  }
+  .glass-strong {
+    background: var(--color-glass-strong);
+    border: 1px solid var(--color-line);
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+  }
+  /* Low-end devices and Save-Data: solid translucent fill instead of blur. */
+  html[data-lowend] .glass,
+  html[data-lowend] .glass-strong {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: color-mix(in oklab, var(--color-surface) 94%, transparent);
+  }
+
+  /* Holographic sheen: a 4-8% conic gradient that drifts very slowly. */
+  .holo {
+    position: relative;
+    isolation: isolate;
+  }
+  .holo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.07;
+    background: conic-gradient(
+      from 210deg at 70% 20%,
+      oklch(0.8 0.15 var(--accent-h)),
+      oklch(0.84 0.13 84),
+      oklch(0.78 0.14 190),
+      oklch(0.8 0.15 var(--accent-h))
+    );
+    background-size: 220% 220%;
+    animation: holo-drift 200s linear infinite alternate;
+  }
+  @keyframes holo-drift {
+    from {
+      background-position: 0% 0%;
+    }
+    to {
+      background-position: 100% 100%;
+    }
+  }
+
+  /* Holographic edge for the primary button. */
+  .holo-edge {
+    box-shadow:
+      0 0 0 1px oklch(1 0 0 / 0.22) inset,
+      0 10px 30px -12px oklch(0.72 0.17 var(--accent-h) / 0.9);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    transition: top 160ms var(--ease-out-expo);
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+
+  /* Weight morph on nav links: label 500 -> active 600, 150ms (section 1.3). */
+  .nav-weight {
+    font-variation-settings: 'wght' 500;
+    transition:
+      font-variation-settings 150ms var(--ease-out-expo),
+      color 150ms var(--ease-out-expo);
+  }
+  .nav-weight:hover,
+  .nav-weight:focus-visible,
+  .nav-weight[aria-current='page'] {
+    font-variation-settings: 'wght' 600;
+  }
+
+  /* Press feedback inside 50ms, kinetic but short. */
+  .press {
+    transition:
+      transform 140ms var(--ease-spring),
+      box-shadow 160ms var(--ease-out-expo),
+      background-color 160ms var(--ease-out-expo),
+      color 160ms var(--ease-out-expo);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  .prose-school p + p {
+    margin-top: 1.1em;
+  }
+}
+
+/* Ambient backdrop: decorative blobs on the base layer. ------------------- */
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ambient-backdrop::before,
+.ambient-backdrop::after {
+  content: '';
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  filter: blur(80px);
+  opacity: 0.32;
+}
+.ambient-backdrop::before {
+  top: -22vmax;
+  right: -18vmax;
+  background: radial-gradient(circle at 30% 30%, oklch(0.6 0.19 var(--accent-h)), transparent 65%);
+}
+.ambient-backdrop::after {
+  bottom: -28vmax;
+  left: -20vmax;
+  background: radial-gradient(circle at 60% 40%, oklch(0.7 0.13 84 / 0.7), transparent 65%);
+  opacity: 0.16;
+}
+html[data-theme='light'] .ambient-backdrop::before {
+  opacity: 0.18;
+}
+@media (prefers-color-scheme: light) {
+  html:not([data-theme='dark']) .ambient-backdrop::before {
+    opacity: 0.18;
+  }
+}
+
+/* View transitions (section 2.3): route morph 300-450ms, crossfade fallback. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-group(.morph) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-in-out-quint);
+}
+::view-transition-new(.page-enter) {
+  animation: 320ms var(--ease-out-expo) both page-rise;
+}
+::view-transition-old(.page-enter) {
+  animation: 160ms ease-out both page-fade-out;
+}
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.rise-in {
+  animation: rise-in 420ms var(--ease-out-expo) both;
+}
+
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+.check-draw {
+  stroke-dasharray: 24;
+  animation: check-draw 420ms var(--ease-out-expo) 120ms both;
+}
+
+/* Paused when the tab is hidden (set by the ambient controller). */
+html[data-hidden] *,
+html[data-hidden] *::before,
+html[data-hidden] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Reduced motion (section 2.5): instant state plus opacity fade only. ------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .holo::before {
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .ambient-backdrop,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+  .glass,
+  .glass-strong {
+    background: white;
+    backdrop-filter: none;
+    border-color: #ccc;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(32px);
+  }
+}

@@ -1,0 +1,545 @@
+import 'server-only';
+import { parseWith } from '@/lib/api/validate';
+
+import {
+  ForbiddenError,
+  NotFoundError,
+  PreconditionFailedError,
+  ValidationError,
+} from '@/lib/api/errors';
+import { recordAudit } from '@/lib/audit';
+import { db } from '@/lib/db';
+import { averageOf, computeResult, gradeFor } from '@/lib/grading';
+import { TERM_LABEL } from '@/lib/labels';
+import { assertCan, can } from '@/lib/rbac/guard';
+import { publicationSchema, scoreSheetSchema } from '@/lib/validation/admin';
+
+import { subjectsForClass } from './academic-service';
+import { auditActorFor, auditContextFor, type ServiceActor } from './types';
+
+/**
+ * Score entry, publication and report cards.
+ *
+ * Authorization is two-layered. `result.enter_any` may edit any sheet.
+ * `result.enter` alone may edit only the class-and-subject pairs in the
+ * teacher's TeachingAssignment rows. Both are checked here on the server, and
+ * every submitted student id must belong to the class, so a crafted request
+ * cannot write scores for another class.
+ */
+
+export const canEnterScores = async (
+  actor: ServiceActor,
+  classId: string,
+  subjectId: string,
+): Promise<boolean> => {
+  if (can(actor, 'result.enter_any')) return true;
+  if (!can(actor, 'result.enter')) return false;
+  const assignment = await db.teachingAssignment.findFirst({
+    where: { userId: actor.id, classId, subjectId },
+    select: { id: true },
+  });
+  return assignment !== null;
+};
+
+const isPublished = async (classId: string, termId: string): Promise<boolean> =>
+  (await db.resultPublication.findUnique({
+    where: { classId_termId: { classId, termId } },
+    select: { id: true },
+  })) !== null;
+
+export type ScoreSheetRow = {
+  studentId: string;
+  admissionNumber: string;
+  name: string;
+  ca1: number | null;
+  ca2: number | null;
+  exam: number | null;
+  total: number | null;
+  grade: string | null;
+};
+
+export type ScoreSheet = {
+  classId: string;
+  className: string;
+  subjectId: string;
+  subjectName: string;
+  termId: string;
+  termLabel: string;
+  published: boolean;
+  canEdit: boolean;
+  rows: ScoreSheetRow[];
+};
+
+export const getScoreSheet = async (
+  actor: ServiceActor,
+  params: { classId: string; subjectId: string; termId: string },
+): Promise<ScoreSheet> => {
+  const mayEnter = await canEnterScores(actor, params.classId, params.subjectId);
+  if (!mayEnter && !can(actor, 'result.read')) {
+    throw new ForbiddenError(
+      'You can only open score sheets for the subjects and classes you teach.',
+    );
+  }
+
+  const [schoolClass, subject, term] = await Promise.all([
+    db.schoolClass.findUnique({ where: { id: params.classId }, select: { id: true, name: true } }),
+    db.subject.findUnique({ where: { id: params.subjectId }, select: { id: true, name: true } }),
+    db.term.findUnique({
+      where: { id: params.termId },
+      include: { session: { select: { name: true } } },
+    }),
+  ]);
+  if (!schoolClass) throw new NotFoundError('Class');
+  if (!subject) throw new NotFoundError('Subject');
+  if (!term) throw new NotFoundError('Term');
+
+  const [students, scores, published] = await Promise.all([
+    db.student.findMany({
+      where: { classId: params.classId, deletedAt: null, status: 'ACTIVE' },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      select: { id: true, admissionNumber: true, firstName: true, lastName: true },
+    }),
+    db.scoreEntry.findMany({
+      where: { classId: params.classId, subjectId: params.subjectId, termId: params.termId },
+      include: {
+        student: { select: { id: true, admissionNumber: true, firstName: true, lastName: true } },
+      },
+    }),
+    isPublished(params.classId, params.termId),
+  ]);
+
+  const byStudent = new Map(scores.map((score) => [score.studentId, score]));
+  const rows: ScoreSheetRow[] = students.map((student) => {
+    const score = byStudent.get(student.id);
+    return {
+      studentId: student.id,
+      admissionNumber: student.admissionNumber,
+      name: `${student.lastName}, ${student.firstName}`,
+      ca1: score?.ca1 ?? null,
+      ca2: score?.ca2 ?? null,
+      exam: score?.exam ?? null,
+      total: score?.total ?? null,
+      grade: score?.grade ?? null,
+    };
+  });
+
+  return {
+    classId: schoolClass.id,
+    className: schoolClass.name,
+    subjectId: subject.id,
+    subjectName: subject.name,
+    termId: term.id,
+    termLabel: `${TERM_LABEL[term.name]}, ${term.session.name}`,
+    published,
+    canEdit: mayEnter && !published,
+    rows,
+  };
+};
+
+export const saveScoreSheet = async (
+  actor: ServiceActor,
+  input: unknown,
+): Promise<{ saved: number; complete: number }> => {
+  const data = parseWith(scoreSheetSchema, input);
+
+  if (!(await canEnterScores(actor, data.classId, data.subjectId))) {
+    throw new ForbiddenError(
+      'You can only enter scores for the subjects and classes you are assigned to teach.',
+      {
+        classId: data.classId,
+        subjectId: data.subjectId,
+      },
+    );
+  }
+  if (await isPublished(data.classId, data.termId)) {
+    throw new PreconditionFailedError(
+      'Results for this class and term are published, so scores are locked. Ask the exams officer to withdraw publication first.',
+    );
+  }
+
+  const offered = await subjectsForClass(data.classId);
+  if (!offered.some((subject) => subject.id === data.subjectId)) {
+    throw new ValidationError([
+      { path: 'subjectId', message: 'This class does not take that subject.' },
+    ]);
+  }
+  const term = await db.term.findUnique({ where: { id: data.termId }, select: { id: true } });
+  if (!term) throw new NotFoundError('Term');
+
+  const ids = data.rows.map((row) => row.studentId);
+  if (new Set(ids).size !== ids.length) {
+    throw new ValidationError([{ path: 'rows', message: 'A student appears twice on the sheet.' }]);
+  }
+  const members = await db.student.findMany({
+    where: { id: { in: ids }, classId: data.classId, deletedAt: null },
+    select: { id: true },
+  });
+  if (members.length !== ids.length) {
+    throw new ValidationError([
+      {
+        path: 'rows',
+        message:
+          'Some students on this sheet are not in this class. Reload the sheet and try again.',
+      },
+    ]);
+  }
+
+  return db.$transaction(async (tx) => {
+    const existing = await tx.scoreEntry.findMany({
+      where: { termId: data.termId, subjectId: data.subjectId, studentId: { in: ids } },
+      select: { studentId: true, ca1: true, ca2: true, exam: true },
+    });
+    const previous = new Map(existing.map((row) => [row.studentId, row]));
+
+    const changes: { studentId: string; before: unknown; after: unknown }[] = [];
+    let complete = 0;
+
+    for (const row of data.rows) {
+      const { total, grade } = computeResult(row);
+      if (total !== null) complete += 1;
+      const before = previous.get(row.studentId);
+      const unchanged =
+        before && before.ca1 === row.ca1 && before.ca2 === row.ca2 && before.exam === row.exam;
+      if (unchanged) continue;
+      if (!before && row.ca1 === null && row.ca2 === null && row.exam === null) continue;
+
+      await tx.scoreEntry.upsert({
+        where: {
+          studentId_subjectId_termId: {
+            studentId: row.studentId,
+            subjectId: data.subjectId,
+            termId: data.termId,
+          },
+        },
+        create: {
+          studentId: row.studentId,
+          subjectId: data.subjectId,
+          termId: data.termId,
+          classId: data.classId,
+          ca1: row.ca1,
+          ca2: row.ca2,
+          exam: row.exam,
+          total,
+          grade,
+          enteredById: actor.id,
+        },
+        update: {
+          ca1: row.ca1,
+          ca2: row.ca2,
+          exam: row.exam,
+          total,
+          grade,
+          classId: data.classId,
+          enteredById: actor.id,
+        },
+      });
+      changes.push({
+        studentId: row.studentId,
+        before: before ? { ca1: before.ca1, ca2: before.ca2, exam: before.exam } : null,
+        after: { ca1: row.ca1, ca2: row.ca2, exam: row.exam },
+      });
+    }
+
+    if (changes.length > 0) {
+      await recordAudit(
+        {
+          actor: auditActorFor(actor),
+          action: 'SCORES_SAVED',
+          entityType: 'ScoreSheet',
+          entityId: `${data.classId}:${data.subjectId}:${data.termId}`.slice(0, 64),
+          entityLabel: `${changes.length} score row(s)`,
+          before: Object.fromEntries(changes.map((change) => [change.studentId, change.before])),
+          after: Object.fromEntries(changes.map((change) => [change.studentId, change.after])),
+          ...auditContextFor(actor),
+        },
+        tx,
+      );
+    }
+    return { saved: changes.length, complete };
+  });
+};
+
+export const setPublication = async (actor: ServiceActor, input: unknown) => {
+  assertCan(actor, 'result.publish');
+  const data = parseWith(publicationSchema, input);
+  return db.$transaction(async (tx) => {
+    const [schoolClass, term] = await Promise.all([
+      tx.schoolClass.findUnique({ where: { id: data.classId }, select: { name: true } }),
+      tx.term.findUnique({
+        where: { id: data.termId },
+        include: { session: { select: { name: true } } },
+      }),
+    ]);
+    if (!schoolClass) throw new NotFoundError('Class');
+    if (!term) throw new NotFoundError('Term');
+    const label = `${schoolClass.name}, ${TERM_LABEL[term.name]} ${term.session.name}`;
+
+    const existing = await tx.resultPublication.findUnique({
+      where: { classId_termId: { classId: data.classId, termId: data.termId } },
+    });
+    if (data.published && !existing) {
+      await tx.resultPublication.create({
+        data: { classId: data.classId, termId: data.termId, publishedById: actor.id },
+      });
+      await recordAudit(
+        {
+          actor: auditActorFor(actor),
+          action: 'PUBLISH',
+          entityType: 'ResultPublication',
+          entityLabel: label,
+          after: data,
+          ...auditContextFor(actor),
+        },
+        tx,
+      );
+    } else if (!data.published && existing) {
+      await tx.resultPublication.delete({ where: { id: existing.id } });
+      await recordAudit(
+        {
+          actor: auditActorFor(actor),
+          action: 'UNPUBLISH',
+          entityType: 'ResultPublication',
+          entityLabel: label,
+          before: { publishedAt: existing.publishedAt },
+          ...auditContextFor(actor),
+        },
+        tx,
+      );
+    }
+    return { published: data.published };
+  });
+};
+
+/** Completion of every subject sheet for a class and term, for the publish screen. */
+export const getClassProgress = async (actor: ServiceActor, classId: string, termId: string) => {
+  assertCan(actor, 'result.read');
+  const [subjects, students, counts, published] = await Promise.all([
+    subjectsForClass(classId),
+    db.student.count({ where: { classId, deletedAt: null, status: 'ACTIVE' } }),
+    db.scoreEntry.groupBy({
+      by: ['subjectId'],
+      where: { classId, termId, total: { not: null } },
+      _count: { _all: true },
+    }),
+    isPublished(classId, termId),
+  ]);
+  const completeBySubject = new Map(counts.map((row) => [row.subjectId, row._count._all]));
+  return {
+    published,
+    students,
+    subjects: subjects.map((subject) => ({
+      id: subject.id,
+      name: subject.name,
+      complete: completeBySubject.get(subject.id) ?? 0,
+    })),
+  };
+};
+
+// ── Report cards and broadsheets ────────────────────────────────────────────
+
+type RankedStudent = { studentId: string; average: number | null };
+
+/** Competition ranking: equal averages share a position (1, 1, 3). */
+export const rankByAverage = (students: RankedStudent[]): Map<string, number> => {
+  const ranked = students
+    .filter(
+      (student): student is { studentId: string; average: number } => student.average !== null,
+    )
+    .sort((a, b) => b.average - a.average);
+  const positions = new Map<string, number>();
+  ranked.forEach((student, index) => {
+    const previous = ranked[index - 1];
+    const position =
+      previous && previous.average === student.average
+        ? (positions.get(previous.studentId) ?? index + 1)
+        : index + 1;
+    positions.set(student.studentId, position);
+  });
+  return positions;
+};
+
+export const getClassBroadsheet = async (classId: string, termId: string) => {
+  const [subjects, students, scores] = await Promise.all([
+    subjectsForClass(classId),
+    db.student.findMany({
+      where: { classId, deletedAt: null },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      select: { id: true, admissionNumber: true, firstName: true, lastName: true },
+    }),
+    db.scoreEntry.findMany({
+      where: { classId, termId },
+      select: { studentId: true, subjectId: true, total: true, grade: true },
+    }),
+  ]);
+
+  const cell = new Map(scores.map((score) => [`${score.studentId}:${score.subjectId}`, score]));
+  const rows = students.map((student) => {
+    const totals = subjects.map(
+      (subject) => cell.get(`${student.id}:${subject.id}`)?.total ?? null,
+    );
+    return {
+      studentId: student.id,
+      admissionNumber: student.admissionNumber,
+      name: `${student.lastName}, ${student.firstName}`,
+      totals,
+      average: averageOf(totals),
+    };
+  });
+  const positions = rankByAverage(rows);
+
+  const subjectAverages = subjects.map((_subject, index) =>
+    averageOf(rows.map((row) => row.totals[index] ?? null)),
+  );
+  return {
+    subjects: subjects.map((subject) => ({
+      id: subject.id,
+      name: subject.name,
+      code: subject.code,
+    })),
+    subjectAverages,
+    rows: rows.map((row) => ({ ...row, position: positions.get(row.studentId) ?? null })),
+    classSize: students.length,
+  };
+};
+
+export type ReportCard = {
+  student: { id: string; name: string; admissionNumber: string; gender: string };
+  className: string;
+  termLabel: string;
+  published: boolean;
+  subjects: {
+    name: string;
+    ca1: number | null;
+    ca2: number | null;
+    exam: number | null;
+    total: number | null;
+    grade: string | null;
+    remark: string | null;
+    classAverage: number | null;
+  }[];
+  average: number | null;
+  position: number | null;
+  classSize: number;
+  credits: number;
+};
+
+/**
+ * One student's report for one term. With `requirePublished` (the student
+ * portal), an unpublished term is reported as not found, so students cannot
+ * read provisional scores by guessing a term id.
+ */
+export const getReportCard = async (
+  studentId: string,
+  termId: string,
+  options: { requirePublished: boolean },
+): Promise<ReportCard> => {
+  const [student, term] = await Promise.all([
+    db.student.findFirst({
+      where: { id: studentId, deletedAt: null },
+      select: { id: true, firstName: true, lastName: true, admissionNumber: true, gender: true },
+    }),
+    db.term.findUnique({ where: { id: termId }, include: { session: { select: { name: true } } } }),
+  ]);
+  if (!student || !term) throw new NotFoundError('Report');
+
+  // The class the student sat this term in comes from their scores, not their current class.
+  const anyScore = await db.scoreEntry.findFirst({
+    where: { studentId, termId },
+    select: { classId: true },
+  });
+  if (!anyScore) throw new NotFoundError('Report');
+  const classId = anyScore.classId;
+
+  const published = await isPublished(classId, termId);
+  if (options.requirePublished && !published) throw new NotFoundError('Report');
+
+  const [schoolClass, broadsheet, scores] = await Promise.all([
+    db.schoolClass.findUnique({ where: { id: classId }, select: { name: true } }),
+    getClassBroadsheet(classId, termId),
+    db.scoreEntry.findMany({
+      where: { studentId, termId },
+      select: { subjectId: true, ca1: true, ca2: true, exam: true, total: true, grade: true },
+    }),
+  ]);
+  const scoreBySubject = new Map(scores.map((score) => [score.subjectId, score]));
+  const mine = broadsheet.rows.find((row) => row.studentId === studentId);
+
+  const subjects = broadsheet.subjects
+    .map((subject, index) => {
+      const score = scoreBySubject.get(subject.id);
+      return {
+        name: subject.name,
+        ca1: score?.ca1 ?? null,
+        ca2: score?.ca2 ?? null,
+        exam: score?.exam ?? null,
+        total: score?.total ?? null,
+        grade: score?.grade ?? null,
+        remark:
+          score?.total !== null && score?.total !== undefined ? gradeFor(score.total).remark : null,
+        classAverage: broadsheet.subjectAverages[index] ?? null,
+      };
+    })
+    .filter((subject) => subject.ca1 !== null || subject.ca2 !== null || subject.exam !== null);
+
+  return {
+    student: {
+      id: student.id,
+      name: `${student.firstName} ${student.lastName}`,
+      admissionNumber: student.admissionNumber,
+      gender: student.gender,
+    },
+    className: schoolClass?.name ?? '',
+    termLabel: `${TERM_LABEL[term.name]}, ${term.session.name}`,
+    published,
+    subjects,
+    average: mine?.average ?? null,
+    position: mine?.position ?? null,
+    classSize: broadsheet.classSize,
+    credits: subjects.filter((subject) => subject.total !== null && gradeFor(subject.total).credit)
+      .length,
+  };
+};
+
+/** Terms a student can open in the portal: they have scores and the class's result is published. */
+export const listPublishedTermsForStudent = async (studentId: string) => {
+  const entries = await db.scoreEntry.findMany({
+    where: { studentId },
+    distinct: ['termId', 'classId'],
+    select: {
+      termId: true,
+      classId: true,
+      term: { include: { session: { select: { name: true } } } },
+    },
+  });
+  if (entries.length === 0) return [];
+  const publications = await db.resultPublication.findMany({
+    where: { OR: entries.map((entry) => ({ classId: entry.classId, termId: entry.termId })) },
+    select: { classId: true, termId: true, publishedAt: true },
+  });
+  const publishedKeys = new Map(
+    publications.map((row) => [`${row.classId}:${row.termId}`, row.publishedAt]),
+  );
+  return entries
+    .filter((entry) => publishedKeys.has(`${entry.classId}:${entry.termId}`))
+    .map((entry) => ({
+      termId: entry.termId,
+      label: `${TERM_LABEL[entry.term.name]}, ${entry.term.session.name}`,
+      startsOn: entry.term.startsOn,
+      publishedAt: publishedKeys.get(`${entry.classId}:${entry.termId}`) ?? null,
+    }))
+    .sort((a, b) => b.startsOn.getTime() - a.startsOn.getTime());
+};
+
+export const exportBroadsheet = async (actor: ServiceActor, classId: string, termId: string) => {
+  assertCan(actor, 'result.export');
+  const sheet = await getClassBroadsheet(classId, termId);
+  await recordAudit({
+    actor: auditActorFor(actor),
+    action: 'EXPORTED',
+    entityType: 'ScoreSheet',
+    entityId: `${classId}:${termId}`.slice(0, 64),
+    entityLabel: `Broadsheet, ${sheet.classSize} students`,
+    ...auditContextFor(actor),
+  });
+  return sheet;
+};

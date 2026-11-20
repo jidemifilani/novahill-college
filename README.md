@@ -1,0 +1,135 @@
+# Novahill College: secondary school website
+
+A full-stack website for a Nigerian secondary school (JSS 1 to SSS 3). It has three parts:
+
+- **Public website.** Home, about, academics, admissions with live fees, student life, news, calendar, contact and privacy pages.
+- **Online admissions.** Parents apply in about ten minutes and track progress with a reference number. Staff review applications, schedule the entrance assessment, make offers and enrol the child as a student in one step.
+- **Student portal and staff back office.** Students sign in to read published report cards and class notices. Staff manage admissions, messages, students, score sheets, result publication, classes and subjects, news, the calendar, portal notices, fees, staff accounts, roles, the audit log and school settings.
+
+> **All content is sample content.** "Novahill College", the people, figures, fees and stories are illustrative. Change the school profile under **School settings**, and replace the copy in `src/content/site.ts`.
+
+## Stack
+
+Built to the rules in `CLAUDE.md` (Design Year 2036).
+
+| Layer | Choice |
+| --- | --- |
+| App | Next.js 16.4.5 (App Router, Server Components, Turbopack), React 19.3.1, TypeScript 5.9.3 strict |
+| UI | Tailwind CSS 4.3.4 with OKLCH tokens in `src/app/globals.css`, Radix UI primitives, Lucide icons, Sonner toasts, Recharts |
+| Forms | React Hook Form with Zod schemas shared by client and server (`src/lib/validation/*`) |
+| Data | Prisma 7.10.1 with `@prisma/adapter-pg`, PostgreSQL 17 |
+| Auth | Opaque DB-backed sessions, bcrypt (cost 12), jose JWTs for password-reset links only (30 minutes) |
+| Mail | nodemailer (`MAIL_TRANSPORT=log` prints mail to the console in development) |
+| Tests | Vitest (unit, component, integration), Playwright (end to end) |
+
+Small helpers outside that list: `clsx` and `tailwind-merge` (class merging), `server-only`, `pg`, `tsx` and `dotenv`.
+
+## Run it locally
+
+You need Node 20.11 or newer, pnpm 9 and Docker Desktop.
+
+```bash
+docker compose up -d          # PostgreSQL 17 on port 5437 (plus a novahill_test database)
+pnpm install
+cp .env.example .env          # then set AUTH_SECRET to a long random value
+pnpm prisma migrate dev       # create the tables
+pnpm db:seed                  # sample school, safe to run again
+pnpm dev                      # http://localhost:3000
+```
+
+Generate an `AUTH_SECRET` with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+### Seeded sign-ins (development only)
+
+| Who | Sign in at | Username | Password |
+| --- | --- | --- | --- |
+| Super Admin | `/staff/login` | `admin@novahill.example` | `Novahill!Dev2026` |
+| Principal | `/staff/login` | `principal@novahill.example` | `Novahill!Dev2026` |
+| Exams & Records Officer | `/staff/login` | `exams@novahill.example` | `Novahill!Dev2026` |
+| Admissions Officer | `/staff/login` | `admissions@novahill.example` | `Novahill!Dev2026` |
+| Communications Officer | `/staff/login` | `comms@novahill.example` | `Novahill!Dev2026` |
+| Teacher (Mathematics) | `/staff/login` | `k.adeyemi@novahill.example` | `Novahill!Dev2026` |
+| Student, JSS 1 Gold | `/portal/login` | `NHC/2026/0001` | `Student!2026` |
+
+The first student of each class has the student password. The seed refuses to run in production unless `SEED_STAFF_PASSWORD` and `SEED_STUDENT_PASSWORD` are set.
+
+The seed is a target-state seed. A second run writes nothing, and the fingerprint line it prints stays identical.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Development server |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm lint` / `pnpm typecheck` | Must pass before a commit |
+| `pnpm test` | All Vitest projects (unit, component, integration) |
+| `pnpm test:db:setup` | Migrate the `novahill_test` database for integration tests |
+| `pnpm test:e2e` | Playwright on port 3100 (`E2E_PORT` to change, `PW_CHANNEL=chrome` to use installed Chrome) |
+| `pnpm db:seed` | Seed or top up the sample school |
+| `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 62 routes; prints a VERDICT line |
+
+## How it is organised
+
+```
+prisma/                schema, migrations, seed
+src/app/(site)         public website
+src/app/(auth)         staff and student sign-in, password reset
+src/app/(portal)       student portal
+src/app/(admin)        staff back office
+src/app/api            route handlers: public/, auth/, admin/
+src/server             services: every permission check and audit entry happens here
+src/lib                env, db, CSRF, sessions, rate limits, RBAC, audit, validation, grading
+src/components         ui/ primitives, site/ shell, admin/ shell, forms/
+src/proxy.ts           CSP nonce, CSRF cookie and sign-in redirects (Next 16 "proxy")
+src/instrumentation.ts validates the environment at server start
+tests/                 unit, components, integration, e2e
+```
+
+Routes stay thin. Each one reads the body, calls a service and returns the result. The services check permissions again and write the audit trail inside the same transaction as the change.
+
+## Security
+
+- **Sessions.** Random opaque tokens; only their SHA-256 hash is stored. Staff and students use separate cookies (`HttpOnly`, `Secure` in production, `SameSite=Lax`), with sliding and absolute expiry.
+- **CSRF.** Every non-GET request needs a same-origin `Origin` (or `Referer`) and the double-submit cookie `ecom_csrf` echoed in `x-csrf-token`. The cookie name comes from `CLAUDE.md`.
+- **Lockout.** Five failed sign-ins lock the account for 15 minutes. The message is the same for real and unknown accounts, so it cannot reveal who has an account.
+- **Rate limits.** DB-backed counters protect sign-in, password reset, admissions, the status checker, the contact form and all staff and student writes. IP buckets apply when the platform supplies `x-forwarded-for` (Vercel does). Per-email and per-reference buckets always apply.
+- **RBAC.** 55 permissions across 6 built-in roles with authority levels. Nobody can grant a role or permission that outranks them, and the last Super Admin cannot be demoted. A teacher with `result.enter` may only edit the class and subject pairs they are assigned to.
+- **Audit log.** Append-only. It records actor, action, entity, a before/after field diff, IP and request id for every mutation, sign-in and export.
+- **Other protections.** Zod validation on every input, a nonce-based Content-Security-Policy, CSV exports neutralise spreadsheet formulas, and password-reset links are single-use JWTs that expire in 30 minutes.
+- **Startup checks.** The server refuses to start with an invalid environment, for example an `http://` APP_URL in production or a bcrypt cost below 12.
+
+## Performance
+
+Measured on the production build with gzipped client JavaScript per route, against the 170 KB budget in `CLAUDE.md`. Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from these figures.
+
+| Route type | Gzipped JavaScript | Budget |
+| --- | --- | --- |
+| Home, about, news, calendar | 160 KB | Within |
+| Admissions overview | 170 KB | Within |
+| Staff dashboard, lists, score sheet, roles | 161–167 KB | Within |
+| Apply, contact, staff sign-in | 175–180 KB | Over by 5–10 KB |
+| Classes & subjects (four dialog forms) | 192 KB | Over by 22 KB |
+
+- **Heavy code loads on demand.** Zod and the form schemas load when someone first validates a field. The search palette, mobile menu, dialogs, toaster and dashboard chart load on first use or when the browser is idle, pre-warmed on hover or focus.
+- **What is left over budget.** It is mostly React Hook Form, which the stack requires. Splitting each Classes & subjects dialog form into its own lazily loaded module would bring that page in.
+- **Server response times.** About 10–60 ms per page on a laptop.
+- **Repeat local runs.** End-to-end runs against localhost clear the loopback rate-limit counters first (`tests/e2e/global-setup.ts`). Otherwise repeated local runs hit the real "5 applications per hour" limit.
+
+## Deploying (Vercel + Neon)
+
+1. Create a Neon database and set `DATABASE_URL`.
+2. Set `APP_URL` to the https address, a fresh `AUTH_SECRET`, `MAIL_TRANSPORT=smtp` and the `SMTP_*` values, and optionally `SCHOOL_NOTIFY_EMAIL`.
+3. Run `pnpm prisma migrate deploy` against the production database.
+4. Deploy with `vercel --prod`.
+5. Seed only with `SEED_STAFF_PASSWORD` and `SEED_STUDENT_PASSWORD` set. Then sign in as the Super Admin, create real staff accounts and archive the sample ones.
+
+## Not included yet
+
+- **Entra ID single sign-on.** `CLAUDE.md` lists it as optional, and it is not built.
+- **Online fee payment.** Fees are published but cannot be paid online.
+- **Photo uploads and a gallery.** Pages use generated artwork in place of photos, so add real school photography before launch.
+- **Promotion and graduation tools.** Moving every student up a class at the end of a session is done one record at a time.

@@ -433,3 +433,36 @@ export const assessmentSlotSchema = z.object({
 
 export type AssessmentSlotInput = z.input<typeof assessmentSlotSchema>;
 export type AssessmentSlotOutput = z.output<typeof assessmentSlotSchema>;
+
+// ── Report-card remarks, ratings and attendance ─────────────────────────────
+
+const rating = z
+  .union([z.number().int().min(1).max(5), z.null()])
+  .optional()
+  .transform((value) => value ?? null);
+
+const days = z
+  .union([z.number().int().min(0, 'Days cannot be negative.').max(200), z.null()])
+  .optional()
+  .transform((value) => value ?? null);
+
+export const remarksRowSchema = z
+  .object({
+    studentId: uuid,
+    teacherRemark: optionalText(600),
+    principalRemark: optionalText(600),
+    ratings: z.record(z.string().max(24), rating).optional(),
+    daysOpened: days,
+    daysPresent: days,
+  })
+  .refine(
+    (row) =>
+      row.daysOpened === null || row.daysPresent === null || row.daysPresent <= row.daysOpened,
+    { path: ['daysPresent'], message: 'Days present cannot be more than days the school opened.' },
+  );
+
+export const remarksSheetSchema = z.object({
+  classId: uuid,
+  termId: uuid,
+  rows: z.array(remarksRowSchema).min(1).max(80),
+});

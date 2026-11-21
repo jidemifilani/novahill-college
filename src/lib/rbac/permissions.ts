@@ -78,6 +78,10 @@ export const PERMISSIONS = {
   'student.delete': { group: 'Students', description: 'Archive student records' },
   'student.reset_password': { group: 'Students', description: "Reset a student's portal password" },
   'student.export': { group: 'Students', description: 'Download the student register as CSV' },
+  'student.promote': {
+    group: 'Students',
+    description: 'Move every class up at the end of a session, and undo the last promotion',
+  },
   'guardian.manage': {
     group: 'Students',
     description: 'Invite parents to the parent portal and link them to their children',
@@ -109,6 +113,11 @@ export const PERMISSIONS = {
     description: 'Publish and withdraw term results for a class',
   },
   'result.export': { group: 'Results', description: 'Download score sheets as CSV' },
+  'report.comment': {
+    group: 'Results',
+    description:
+      'Write report-card remarks, ratings and attendance (form teachers for their class; the principal remark needs result.publish)',
+  },
 
   'fee.manage': { group: 'Fees', description: 'Edit the published fee schedule' },
   'invoice.read': {
@@ -238,6 +247,8 @@ const EXAMS_PERMISSIONS = [
   'result.enter_any',
   'result.publish',
   'result.export',
+  'report.comment',
+  'student.promote',
   'announcement.read',
   'announcement.create',
   'announcement.update',
@@ -282,6 +293,7 @@ const TEACHER_PERMISSIONS = [
   'academic.read',
   'result.read',
   'result.enter',
+  'report.comment',
   'announcement.read',
   'announcement.create',
 ] as const satisfies readonly PermissionKey[];

@@ -277,6 +277,78 @@ const seedInvoices = async (db: PrismaClient, { note }: SeedHelpers) => {
   }
 };
 
+// ── Report-card remarks ─────────────────────────────────────────────────────
+
+const TEACHER_REMARKS = [
+  'A steady, hard-working term. Keep asking questions in class.',
+  'Excellent effort and a positive attitude. Well done.',
+  'Good progress. More attention to homework will lift the grades further.',
+  'A thoughtful member of the class who helps others. Keep it up.',
+  'Capable of more. Aim to finish classwork on time next term.',
+  'Very good results and consistent effort across subjects.',
+];
+const PRINCIPAL_REMARKS = [
+  'A good report. Keep working steadily.',
+  'Well done. Aim even higher next term.',
+  'Promising. Focus on consistency.',
+];
+
+/** Remarks, ratings and attendance for every published term, so sample cards look complete. */
+const seedTermReports = async (db: PrismaClient, { note }: SeedHelpers) => {
+  const publications = await db.resultPublication.findMany({
+    select: { classId: true, termId: true },
+  });
+  let created = 0;
+  for (const publication of publications) {
+    const entries = await db.scoreEntry.findMany({
+      where: { classId: publication.classId, termId: publication.termId },
+      distinct: ['studentId'],
+      select: { studentId: true },
+      orderBy: { studentId: 'asc' },
+    });
+    const existing = new Set(
+      (
+        await db.termReport.findMany({
+          where: { classId: publication.classId, termId: publication.termId },
+          select: { studentId: true },
+        })
+      ).map((row) => row.studentId),
+    );
+    const rows = entries
+      .filter((entry) => !existing.has(entry.studentId))
+      .map((entry, index) => {
+        const seed = entry.studentId.charCodeAt(0) + entry.studentId.charCodeAt(1) + index;
+        const score = (offset: number) => 3 + ((seed + offset) % 3);
+        return {
+          studentId: entry.studentId,
+          termId: publication.termId,
+          classId: publication.classId,
+          teacherRemark: TEACHER_REMARKS[seed % TEACHER_REMARKS.length] ?? null,
+          principalRemark: PRINCIPAL_REMARKS[seed % PRINCIPAL_REMARKS.length] ?? null,
+          ratings: {
+            punctuality: score(0),
+            neatness: score(1),
+            politeness: score(2),
+            honesty: score(3),
+            teamwork: score(4),
+            leadership: score(5),
+            handwriting: score(6),
+            sports: score(7),
+            creativity: score(8),
+            fluency: score(9),
+          },
+          daysOpened: 62,
+          daysPresent: 62 - (seed % 7),
+        };
+      });
+    if (rows.length > 0) {
+      const result = await db.termReport.createMany({ data: rows, skipDuplicates: true });
+      created += result.count;
+    }
+  }
+  note('term reports', created);
+};
+
 // ── Run ─────────────────────────────────────────────────────────────────────
 
 export const EXTRA_FINGERPRINT_TABLES = [
@@ -286,6 +358,7 @@ export const EXTRA_FINGERPRINT_TABLES = [
   'invoices',
   'invoice_lines',
   'payments',
+  'term_reports',
 ];
 
 export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
@@ -293,4 +366,5 @@ export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
   await seedParents(db, helpers);
   await seedSlots(db, helpers);
   await seedInvoices(db, helpers);
+  await seedTermReports(db, helpers);
 };

@@ -45,6 +45,16 @@ export default async function StudentsPage({
         actions={
           <>
             {can(user, 'student.export') ? <ExportLink href="/api/admin/students/export" /> : null}
+            {can(user, 'student.promote') ? (
+              <Link href="/admin/students/promote" className={buttonClasses('secondary', 'sm')}>
+                End-of-session promotion
+              </Link>
+            ) : null}
+            {can(user, 'student.create') ? (
+              <Link href="/admin/students/import" className={buttonClasses('secondary', 'sm')}>
+                Import from spreadsheet
+              </Link>
+            ) : null}
             {can(user, 'student.create') ? (
               <Link href="/admin/students/new" className={buttonClasses('primary', 'sm')}>
                 <Plus aria-hidden size={16} strokeWidth={1.75} /> Add student

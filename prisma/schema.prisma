@@ -436,6 +436,7 @@ model Term {
   scores       ScoreEntry[]
   publications ResultPublication[]
   invoices     Invoice[]
+  termReports  TermReport[]
 
   @@unique([sessionId, name])
   @@map("terms")
@@ -536,6 +537,7 @@ model Student {
   scores      ScoreEntry[]
   guardians   GuardianStudent[]
   invoices    Invoice[]
+  termReports TermReport[]
 
   @@index([classId])
   @@index([lastName, firstName])
@@ -571,6 +573,45 @@ model ScoreEntry {
   @@unique([studentId, subjectId, termId])
   @@index([classId, termId, subjectId])
   @@map("score_entries")
+}
+
+/// The parts of a report card that are not scores: the form teacher's and
+/// principal's remarks, conduct and skills ratings, and attendance.
+model TermReport {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId       String   @db.Uuid
+  termId          String   @db.Uuid
+  classId         String   @db.Uuid
+  teacherRemark   String?  @db.VarChar(600)
+  principalRemark String?  @db.VarChar(600)
+  /// { punctuality: 4, neatness: 5, ... } on a 1 to 5 scale.
+  ratings         Json?
+  daysOpened      Int?     @db.SmallInt
+  daysPresent     Int?     @db.SmallInt
+  updatedById     String?  @db.Uuid
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term    Term    @relation(fields: [termId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, termId])
+  @@index([classId, termId])
+  @@map("term_reports")
+}
+
+/// One end-of-session promotion, with every move it made, so it can be undone.
+model PromotionBatch {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  label        String    @db.VarChar(80)
+  /// [{ studentId, fromClassId, toClassId, fromStatus, toStatus }]
+  moves        Json
+  createdById  String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  revertedAt   DateTime?
+  revertedById String?   @db.Uuid
+
+  @@map("promotion_batches")
 }
 
 /// Students only see a term's results once they are published for their class.

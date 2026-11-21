@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { ExportLink } from '@/components/admin/list-tools';
 import { AdminPageHeader } from '@/components/admin/page-header';
+import { buttonClasses } from '@/components/ui/button';
 import { Badge, Card } from '@/components/ui/surface';
 import { actorFromUser } from '@/lib/auth/actor';
 import { requireStaffPermission } from '@/lib/auth/guards';
@@ -60,6 +61,12 @@ export default async function ClassResultsPage({
         }
         actions={
           <>
+            <Link
+              href={`/admin/results/remarks?classId=${classId}&termId=${termId}`}
+              className={buttonClasses('secondary', 'sm')}
+            >
+              Remarks and ratings
+            </Link>
             {can(user, 'result.export') ? (
               <ExportLink
                 href={`/api/admin/results/export?classId=${classId}&termId=${termId}`}

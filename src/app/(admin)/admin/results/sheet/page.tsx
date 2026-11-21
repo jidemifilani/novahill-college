@@ -11,6 +11,7 @@ import { requireAnyStaffPermission } from '@/lib/auth/guards';
 import { isUuid } from '@/lib/ids';
 import { getScoreSheet } from '@/server/result-service';
 
+import { ScoreImport } from './score-import';
 import { ScoreSheet } from './score-sheet';
 
 export const metadata: Metadata = { title: 'Score sheet' };
@@ -47,14 +48,23 @@ export default async function ScoreSheetPage({
           </EmptyState>
         </Card>
       ) : (
-        <ScoreSheet
-          classId={sheet.classId}
-          subjectId={sheet.subjectId}
-          termId={sheet.termId}
-          rows={sheet.rows}
-          canEdit={sheet.canEdit}
-          published={sheet.published}
-        />
+        <>
+          {sheet.canEdit ? (
+            <ScoreImport
+              classId={sheet.classId}
+              subjectId={sheet.subjectId}
+              termId={sheet.termId}
+            />
+          ) : null}
+          <ScoreSheet
+            classId={sheet.classId}
+            subjectId={sheet.subjectId}
+            termId={sheet.termId}
+            rows={sheet.rows}
+            canEdit={sheet.canEdit}
+            published={sheet.published}
+          />
+        </>
       )}
     </>
   );

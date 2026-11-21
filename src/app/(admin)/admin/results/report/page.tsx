@@ -8,6 +8,7 @@ import { InlineAlert } from '@/components/ui/feedback';
 import { NotFoundError } from '@/lib/api/errors';
 import { requireStaffPermission } from '@/lib/auth/guards';
 import { isUuid } from '@/lib/ids';
+import { getReportExtras } from '@/server/report-service';
 import { getReportCard } from '@/server/result-service';
 import { getSchoolProfile } from '@/server/settings-service';
 
@@ -32,6 +33,8 @@ export default async function StaffReportPage({
   }
   const school = await getSchoolProfile();
 
+  const extras = await getReportExtras(studentId, termId);
+
   return (
     <>
       <AdminPageHeader
@@ -49,7 +52,7 @@ export default async function StaffReportPage({
           These results are provisional until the class is published.
         </InlineAlert>
       ) : null}
-      <ReportCardView report={report} schoolName={school.schoolName} />
+      <ReportCardView report={report} schoolName={school.schoolName} extras={extras} />
     </>
   );
 }

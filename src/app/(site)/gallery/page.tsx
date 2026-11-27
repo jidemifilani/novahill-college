@@ -1,0 +1,71 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { Images } from 'lucide-react';
+
+import { IntentLink } from '@/components/site/intent-link';
+import { EmptyState } from '@/components/ui/feedback';
+import { Card, Eyebrow, Section } from '@/components/ui/surface';
+import { imageQuality } from '@/lib/low-data';
+import { formatDateLong } from '@/lib/utils';
+import { listPublishedAlbums } from '@/server/gallery-service';
+import { isLiteRequest } from '@/server/low-data';
+
+export const metadata: Metadata = {
+  title: 'Gallery',
+  description: 'Photos from school life: sports, celebrations, trips and the classroom.',
+};
+
+export default async function GalleryPage() {
+  const [albums, lite] = await Promise.all([listPublishedAlbums(), isLiteRequest()]);
+  return (
+    <Section className="pt-14 pb-16 sm:pt-20">
+      <div className="rise-in mb-10 flex max-w-3xl flex-col gap-4">
+        <Eyebrow>Gallery</Eyebrow>
+        <h1 className="text-headline text-fg">School life in pictures</h1>
+        <p className="text-muted text-lg">
+          Sports days, prize-givings, trips and everyday moments. Every child shown has their
+          parents&apos; permission.
+        </p>
+      </div>
+      {albums.length === 0 ? (
+        <Card>
+          <EmptyState icon={Images} title="No albums yet">
+            Photos from our next event will appear here.
+          </EmptyState>
+        </Card>
+      ) : (
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {albums.map((album) => (
+            <li key={album.id}>
+              <IntentLink
+                href={`/gallery/${album.slug}`}
+                className="group focus-visible:ring-accent block h-full rounded-xl outline-none focus-visible:ring-2"
+              >
+                <Card className="press group-hover:border-line-strong flex h-full flex-col gap-3 overflow-hidden p-0 transition-colors">
+                  {album.cover ? (
+                    <Image
+                      src={`/files/${album.cover.fileId}`}
+                      alt={album.cover.altText}
+                      width={album.cover.width}
+                      height={album.cover.height}
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                      quality={imageQuality(lite)}
+                      className="aspect-[16/10] w-full object-cover"
+                    />
+                  ) : null}
+                  <div className="flex flex-col gap-1 px-5 pb-5">
+                    <h2 className="text-fg text-lg font-semibold">{album.title}</h2>
+                    <p className="text-muted text-sm">
+                      {album.eventDate ? `${formatDateLong(album.eventDate)} · ` : ''}
+                      {album.photoCount} photo{album.photoCount === 1 ? '' : 's'}
+                    </p>
+                  </div>
+                </Card>
+              </IntentLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}

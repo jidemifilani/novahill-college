@@ -3,9 +3,11 @@ import { Inter } from 'next/font/google';
 import { cookies } from 'next/headers';
 
 import { AmbientController } from '@/components/site/ambient-controller';
+import { OfflineSupport } from '@/components/site/offline-support';
 import { ToastProvider } from '@/components/ui/toast';
 import { serverEnv } from '@/lib/env';
 import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
 
 import './globals.css';
@@ -34,6 +36,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
     },
     description: `${school.schoolName} is a co-educational secondary school (JSS 1 to SSS 3) in Lagos. ${school.motto}.`,
     applicationName: school.schoolName,
+    // Installed-app look on iPhones; the manifest covers everything else.
+    appleWebApp: { capable: true, title: school.schoolName, statusBarStyle: 'black-translucent' },
     formatDetection: { telephone: false },
     openGraph: { type: 'website', siteName: school.schoolName, locale: 'en_NG' },
     twitter: { card: 'summary_large_image' },
@@ -59,12 +63,14 @@ export const viewport: Viewport = {
 
 const RootLayout = async ({ children }: { children: React.ReactNode }) => {
   const theme = themeAttribute((await cookies()).get(THEME_COOKIE)?.value);
+  const lite = await isLiteRequest();
 
   return (
     <html
       lang="en-NG"
       className={inter.variable}
       {...(theme ? { 'data-theme': theme } : {})}
+      {...(lite ? { 'data-lite': '' } : {})}
       suppressHydrationWarning
     >
       <body>
@@ -78,6 +84,7 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
         {children}
         <ToastProvider />
         <AmbientController />
+        <OfflineSupport />
       </body>
     </html>
   );

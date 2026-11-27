@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ArrowRight, Quote } from 'lucide-react';
 
 import { PageHero, SectionHeading } from '@/components/site/blocks';
+import { CampusTour } from '@/components/site/campus-tour';
 import { IntentLink } from '@/components/site/intent-link';
 import { buttonClasses } from '@/components/ui/button';
 import { HoloArt } from '@/components/ui/holo-art';
@@ -109,6 +110,8 @@ export default async function AboutPage() {
           ))}
         </ol>
       </Section>
+
+      <CampusTour className="mt-24" />
 
       <Section labelledBy="leaders-heading" className="mt-24">
         <SectionHeading id="leaders-heading" eyebrow="Leadership" title="The team you will meet" />

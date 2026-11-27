@@ -8,10 +8,12 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileSpreadsheet,
+  Images,
   LayoutDashboard,
   LockKeyhole,
   Mail,
   Megaphone,
+  MessageSquareQuote,
   Menu as MenuIcon,
   NotebookPen,
   Newspaper,
@@ -22,6 +24,7 @@ import {
   ShieldCheck,
   UserCog,
   Receipt,
+  Trophy,
   Users,
   Wallet,
   type LucideIcon,
@@ -69,6 +72,9 @@ const ICONS = {
   homework: NotebookPen,
   lessonNotes: BookOpenText,
   launch: Rocket,
+  gallery: Images,
+  testimonials: MessageSquareQuote,
+  examResults: Trophy,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

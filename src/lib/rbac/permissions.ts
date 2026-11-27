@@ -64,6 +64,18 @@ export const PERMISSIONS = {
   'event.create': { group: 'Website', description: 'Add calendar events' },
   'event.update': { group: 'Website', description: 'Edit calendar events' },
   'event.delete': { group: 'Website', description: 'Remove calendar events' },
+  'gallery.manage': {
+    group: 'Website',
+    description: 'Create photo albums, upload photos and publish them',
+  },
+  'testimonial.manage': {
+    group: 'Website',
+    description: 'Add and publish parent and alumni testimonials',
+  },
+  'exam_result.manage': {
+    group: 'Website',
+    description: 'Publish yearly WAEC, NECO and BECE results',
+  },
 
   'announcement.read': { group: 'Portal', description: 'View student portal announcements' },
   'announcement.create': {
@@ -271,6 +283,7 @@ const EXAMS_PERMISSIONS = [
   'student.promote',
   'attendance.manage',
   'timetable.manage',
+  'exam_result.manage',
   'announcement.read',
   'announcement.create',
   'announcement.update',
@@ -292,6 +305,8 @@ const COMMUNICATIONS_PERMISSIONS = [
   'event.create',
   'event.update',
   'event.delete',
+  'gallery.manage',
+  'testimonial.manage',
   'announcement.read',
   'announcement.create',
   'announcement.update',

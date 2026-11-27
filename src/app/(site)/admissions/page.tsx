@@ -3,6 +3,9 @@ import { ArrowRight, CheckCircle2, FileCheck2, Wallet } from 'lucide-react';
 
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
+import { CampusTour } from '@/components/site/campus-tour';
+import { Testimonials } from '@/components/site/testimonials';
+import { WhatsAppButton } from '@/components/site/whatsapp-button';
 import { buttonClasses } from '@/components/ui/button';
 import { Accordion } from '@/components/ui/disclosure';
 import { EmptyState, InlineAlert } from '@/components/ui/feedback';
@@ -94,6 +97,8 @@ export default async function AdmissionsPage() {
         </ol>
       </Section>
 
+      <CampusTour className="mt-24" />
+
       <Section labelledBy="dates-heading" className="mt-24">
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="flex flex-col gap-4">
@@ -178,6 +183,8 @@ export default async function AdmissionsPage() {
         )}
       </Section>
 
+      <Testimonials className="mt-24" title="Parents on choosing us" />
+
       <Section labelledBy="faq-heading" className="mt-24">
         <SectionHeading id="faq-heading" eyebrow="Questions" title="What parents ask us" />
         <div className="max-w-3xl">
@@ -186,6 +193,7 @@ export default async function AdmissionsPage() {
           />
         </div>
       </Section>
+      <WhatsAppButton />
     </>
   );
 }

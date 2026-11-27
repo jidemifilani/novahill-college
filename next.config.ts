@@ -12,10 +12,19 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  serverExternalPackages: ['@prisma/client', '@prisma/adapter-pg', 'pg', 'bcryptjs', 'nodemailer'],
+  serverExternalPackages: [
+    '@prisma/client',
+    '@prisma/adapter-pg',
+    'pg',
+    'bcryptjs',
+    'nodemailer',
+    'sharp',
+  ],
   typescript: {
     ignoreBuildErrors: false,
   },
+  // 50 serves low-data mode, 75 everyone else (src/lib/low-data.ts).
+  images: { qualities: [50, 75] },
   async headers() {
     return [
       {
@@ -34,6 +43,14 @@ const nextConfig: NextConfig = {
             value: 'max-age=63072000; includeSubDomains; preload',
           },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+        ],
+      },
+      {
+        // The browser must always check for a new service worker.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, max-age=0' },
+          { key: 'Service-Worker-Allowed', value: '/' },
         ],
       },
       {

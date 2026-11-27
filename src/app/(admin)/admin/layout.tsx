@@ -112,6 +112,27 @@ const NAV: NavDefinition[] = [
     any: ['event.read'],
   },
   {
+    href: '/admin/gallery',
+    label: 'Gallery',
+    icon: 'gallery',
+    section: 'Website',
+    any: ['gallery.manage'],
+  },
+  {
+    href: '/admin/exam-results',
+    label: 'Exam results',
+    icon: 'examResults',
+    section: 'Website',
+    any: ['exam_result.manage'],
+  },
+  {
+    href: '/admin/testimonials',
+    label: 'Testimonials',
+    icon: 'testimonials',
+    section: 'Website',
+    any: ['testimonial.manage'],
+  },
+  {
     href: '/admin/fees',
     label: 'Fee schedule',
     icon: 'fees',

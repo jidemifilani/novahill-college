@@ -243,7 +243,9 @@
   }
   /* Low-end devices and Save-Data: solid translucent fill instead of blur. */
   html[data-lowend] .glass,
-  html[data-lowend] .glass-strong {
+  html[data-lowend] .glass-strong,
+  html[data-lite] .glass,
+  html[data-lite] .glass-strong {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: color-mix(in oklab, var(--color-surface) 94%, transparent);
@@ -416,6 +418,14 @@ html[data-theme='light'] .ambient-backdrop::before {
 }
 
 /* Paused when the tab is hidden (set by the ambient controller). */
+/* Low-data mode (recommendation 45): no blurred backdrop, no drifting sheen. */
+html[data-lite] .ambient-backdrop {
+  display: none;
+}
+html[data-lite] .holo::before {
+  animation: none;
+}
+
 html[data-hidden] *,
 html[data-hidden] *::before,
 html[data-hidden] *::after {

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { api, toErrorMessage } from '@/lib/client/api';
+import { clearPrivateCache } from '@/lib/client/offline-cache';
 
 export const SignOutButton = ({
   endpoint,
@@ -22,6 +23,7 @@ export const SignOutButton = ({
     setBusy(true);
     try {
       const result = await api.post<{ redirectTo: string }>(endpoint);
+      await clearPrivateCache();
       router.replace(result.redirectTo);
       router.refresh();
     } catch (error) {

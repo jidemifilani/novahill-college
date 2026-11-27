@@ -94,7 +94,7 @@ const seedParents = async (db: PrismaClient, { note, hashPassword }: SeedHelpers
 
 // ── Operations settings ─────────────────────────────────────────────────────
 
-const seedOperations = async (db: PrismaClient, { note }: SeedHelpers) => {
+const seedOperations = async (db: PrismaClient, { note, isProduction }: SeedHelpers) => {
   const exists = await db.setting.findUnique({ where: { key: 'school.operations' } });
   if (exists) return;
   await db.setting.create({
@@ -111,7 +111,8 @@ const seedOperations = async (db: PrismaClient, { note }: SeedHelpers) => {
         bankName: 'Sample Bank Plc',
         bankAccountName: 'Novahill College Fees Account',
         bankAccountNumber: '0123456789',
-        whatsappNumber: '+234 803 000 0000',
+        // A sample number could belong to a real person: never on a live site.
+        whatsappNumber: isProduction ? '' : '+234 803 000 0000',
         tourVideoUrl: '',
         safeguardingLeadName: 'Mrs. Folake Adeyemi',
         safeguardingEmail: 'safeguarding@novahill.example',
@@ -588,6 +589,154 @@ const seedLessonNotes = async (db: PrismaClient, { note }: SeedHelpers) => {
   note('lesson notes', created);
 };
 
+// ── Gallery, testimonials and exam results (development only) ─────────────
+//
+// A live school must publish only real photos, real words with consent and
+// real results, so none of this is seeded in production.
+
+const SAMPLE_RESULTS = [
+  { year: 2025, exam: 'WAEC', candidates: 112, fiveCreditsWithCore: 101, distinctions: 38 },
+  { year: 2024, exam: 'WAEC', candidates: 104, fiveCreditsWithCore: 91, distinctions: 31 },
+  { year: 2023, exam: 'WAEC', candidates: 98, fiveCreditsWithCore: 83, distinctions: 24 },
+  { year: 2025, exam: 'NECO', candidates: 109, fiveCreditsWithCore: 97, distinctions: null },
+  { year: 2024, exam: 'NECO', candidates: 101, fiveCreditsWithCore: 88, distinctions: null },
+  { year: 2025, exam: 'BECE', candidates: 126, fiveCreditsWithCore: 121, distinctions: 47 },
+  { year: 2024, exam: 'BECE', candidates: 119, fiveCreditsWithCore: 112, distinctions: 40 },
+] as const;
+
+const SAMPLE_TESTIMONIALS = [
+  {
+    name: 'Mrs Funke A.',
+    role: 'Parent of an SSS 2 student',
+    quote:
+      'The weekly updates and the report card online mean I always know how my daughter is doing, even when I travel for work.',
+  },
+  {
+    name: 'Mr Emeka O.',
+    role: 'Parent of JSS 1 twins',
+    quote:
+      'Admission was clear from start to finish. We applied online, booked the assessment and paid the acceptance fee without a single trip to the bank.',
+  },
+  {
+    name: 'Tolu B.',
+    role: 'Class of 2023, now studying Medicine',
+    quote:
+      'My chemistry teacher stayed after school every Thursday before WAEC. That extra hour is the reason I got my A1.',
+  },
+];
+
+const SAMPLE_SCENES = [
+  { hue: 220, alt: 'Sample illustration standing in for a photo of the 100 metres final' },
+  { hue: 260, alt: 'Sample illustration standing in for a photo of the house relay teams' },
+  { hue: 84, alt: 'Sample illustration standing in for a photo of the gold-house cheering section' },
+  { hue: 150, alt: 'Sample illustration standing in for a photo of the long-jump pit' },
+  { hue: 25, alt: 'Sample illustration standing in for a photo of the prize table' },
+  { hue: 190, alt: 'Sample illustration standing in for a photo of the closing march past' },
+];
+
+/** A soft abstract picture, so the sample album is not empty and is never mistaken for real children. */
+const sceneSvg = (hue: number, index: number) => {
+  // hsl, not oklch: sharp's SVG renderer (librsvg) paints unknown colour syntax black.
+  const colour = (l: number, c: number, h: number) =>
+    `hsl(${Math.round(h) % 360} ${Math.round(Math.min(1, c * 4) * 100)}% ${Math.round(l * 100)}%)`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colour(0.32, 0.08, hue)}"/><stop offset="1" stop-color="${colour(0.18, 0.04, hue + 40)}"/></linearGradient></defs>
+<rect width="1600" height="1200" fill="url(#g)"/>
+<circle cx="${300 + index * 170}" cy="380" r="260" fill="${colour(0.72, 0.15, hue)}" opacity="0.35"/>
+<circle cx="${1250 - index * 90}" cy="760" r="340" fill="${colour(0.84, 0.12, 84)}" opacity="0.18"/>
+<path d="M0 980 C 400 880, 1200 1080, 1600 940 L1600 1200 L0 1200 Z" fill="${colour(0.45, 0.1, 150)}" opacity="0.55"/>
+<path d="M0 1040 C 500 960, 1100 1120, 1600 1010" stroke="${colour(0.95, 0.02, hue)}" stroke-width="10" fill="none" opacity="0.5"/>
+</svg>`;
+};
+
+const seedShowcase = async (db: PrismaClient, { note, isProduction }: SeedHelpers) => {
+  if (isProduction) return;
+
+  let results = 0;
+  for (const row of SAMPLE_RESULTS) {
+    const existing = await db.examResultSummary.findUnique({
+      where: { year_exam: { year: row.year, exam: row.exam } },
+    });
+    if (existing) continue;
+    await db.examResultSummary.create({
+      data: { ...row, note: row.year === 2025 && row.exam === 'WAEC' ? 'Best result in the school’s history (sample figure).' : null, isPublished: true },
+    });
+    results += 1;
+  }
+  note('exam results', results);
+
+  let testimonials = 0;
+  for (const [index, row] of SAMPLE_TESTIMONIALS.entries()) {
+    const existing = await db.testimonial.findFirst({ where: { name: row.name, deletedAt: null } });
+    if (existing) continue;
+    await db.testimonial.create({
+      data: { ...row, consentConfirmed: true, isPublished: true, sortOrder: index },
+    });
+    testimonials += 1;
+  }
+  note('testimonials', testimonials);
+
+  const slug = 'inter-house-sports-2026';
+  const album =
+    (await db.album.findUnique({ where: { slug } })) ??
+    (await db.album.create({
+      data: {
+        slug,
+        title: 'Inter-house sports 2026',
+        description:
+          'Sample album: the illustrations stand in for real photos, which the school uploads with parental consent.',
+        eventDate: new Date('2026-03-14T00:00:00Z'),
+        isPublished: true,
+      },
+    }));
+  if ((await db.photo.count({ where: { albumId: album.id } })) > 0) {
+    note('gallery photos', 0);
+    return;
+  }
+  const { default: sharp } = await import('sharp');
+  const { createHash } = await import('node:crypto');
+  let photos = 0;
+  let coverId: string | null = null;
+  for (const [index, scene] of SAMPLE_SCENES.entries()) {
+    const { data, info } = await sharp(Buffer.from(sceneSvg(scene.hue, index)))
+      .webp({ quality: 80 })
+      .toBuffer({ resolveWithObject: true });
+    const bytes = new Uint8Array(data);
+    const file = await db.storedFile.create({
+      data: {
+        ownerType: 'Photo',
+        ownerId: album.id,
+        purpose: 'gallery_photo',
+        fileName: `sample-${index + 1}.webp`,
+        contentType: 'image/webp',
+        sizeBytes: bytes.length,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+        data: bytes,
+        isPublic: true,
+        width: info.width,
+        height: info.height,
+      },
+      select: { id: true },
+    });
+    const photo = await db.photo.create({
+      data: {
+        albumId: album.id,
+        fileId: file.id,
+        altText: scene.alt,
+        caption: index === 0 ? 'Sample caption: the final of the senior boys’ 100 m.' : null,
+        sortOrder: index,
+        width: info.width,
+        height: info.height,
+        consentConfirmed: true,
+      },
+    });
+    coverId ??= photo.id;
+    photos += 1;
+  }
+  await db.album.update({ where: { id: album.id }, data: { coverPhotoId: coverId } });
+  note('gallery photos', photos);
+};
+
 // ── Run ─────────────────────────────────────────────────────────────────────
 
 export const EXTRA_FINGERPRINT_TABLES = [
@@ -601,6 +750,10 @@ export const EXTRA_FINGERPRINT_TABLES = [
   'timetable_slots',
   'homework',
   'lesson_notes',
+  'exam_results',
+  'testimonials',
+  'albums',
+  'photos',
 ];
 
 export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
@@ -613,4 +766,5 @@ export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
   await seedHomework(db, helpers);
   await seedAttendance(db, helpers);
   await seedLessonNotes(db, helpers);
+  await seedShowcase(db, helpers);
 };

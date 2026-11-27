@@ -68,6 +68,18 @@ export const PALETTE_ENTRIES: PaletteEntry[] = [
     keywords: 'clubs sports houses robotics music facilities boarding',
   },
   {
+    href: '/gallery',
+    label: 'Photo gallery',
+    hint: 'Sports days, trips and celebrations',
+    keywords: 'photos pictures gallery album sports day prize giving',
+  },
+  {
+    href: '/academics/results',
+    label: 'Exam results',
+    hint: 'WAEC, NECO and BECE year by year',
+    keywords: 'results waec neco bece wassce credits performance',
+  },
+  {
     href: '/about',
     label: 'About the school',
     hint: 'History, values, leadership',

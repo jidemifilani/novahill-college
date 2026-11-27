@@ -25,6 +25,12 @@ export default function StudentLifePage() {
               See what is coming up <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
             </IntentLink>
             <IntentLink
+              href="/gallery"
+              className="text-accent-text inline-flex min-h-11 items-center px-2 font-semibold underline-offset-4 hover:underline"
+            >
+              Browse the photo gallery
+            </IntentLink>
+            <IntentLink
               href="/news"
               className="text-accent-text inline-flex min-h-11 items-center px-2 font-semibold underline-offset-4 hover:underline"
             >

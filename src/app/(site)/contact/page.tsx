@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 
+import { WhatsAppButton } from '@/components/site/whatsapp-button';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { TOPIC_VALUES, type ContactInput } from '@/lib/validation/public';
 import { getSchoolProfile } from '@/server/settings-service';
@@ -100,6 +101,7 @@ export default async function ContactPage({
           </Card>
         </div>
       </div>
+      <WhatsAppButton topic="the school" />
     </Section>
   );
 }

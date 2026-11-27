@@ -27,6 +27,12 @@ export default function AcademicsPage() {
               Apply for admission <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
             </IntentLink>
             <IntentLink
+              href="/academics/results"
+              className="text-accent-text inline-flex min-h-11 items-center px-2 font-semibold underline-offset-4 hover:underline"
+            >
+              See our exam results
+            </IntentLink>
+            <IntentLink
               href="#assessment"
               className="text-accent-text inline-flex min-h-11 items-center px-2 font-semibold underline-offset-4 hover:underline"
             >

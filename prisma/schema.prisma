@@ -1109,6 +1109,86 @@ model Setting {
   @@map("settings")
 }
 
+/// A photo album on the public gallery, usually one event.
+model Album {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug         String    @unique @db.VarChar(180)
+  title        String    @db.VarChar(160)
+  description  String?   @db.VarChar(1000)
+  eventDate    DateTime? @db.Date
+  isPublished  Boolean   @default(false)
+  coverPhotoId String?   @db.Uuid
+  createdById  String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  photos Photo[]
+
+  @@index([isPublished, eventDate])
+  @@map("albums")
+}
+
+/// One gallery photo. The image itself is a public StoredFile, resized and
+/// stripped of location data on upload.
+model Photo {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  albumId          String   @db.Uuid
+  fileId           String   @unique @db.Uuid
+  /// Describes the picture for screen-reader users. Required.
+  altText          String   @db.VarChar(200)
+  caption          String?  @db.VarChar(300)
+  sortOrder        Int      @default(0)
+  width            Int
+  height           Int
+  /// The uploader confirmed parental consent for every child shown.
+  consentConfirmed Boolean
+  uploadedById     String?  @db.Uuid
+  createdAt        DateTime @default(now())
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId, sortOrder])
+  @@map("photos")
+}
+
+/// Published external exam results, year by year.
+model ExamResultSummary {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  year                Int      @db.SmallInt
+  /// WAEC, NECO or BECE.
+  exam                String   @db.VarChar(8)
+  candidates          Int
+  /// Candidates with five or more credits including English and Mathematics.
+  fiveCreditsWithCore Int
+  distinctions        Int?
+  note                String?  @db.VarChar(300)
+  isPublished         Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([year, exam])
+  @@map("exam_results")
+}
+
+/// A parent, student or alumni quote, published only with consent.
+model Testimonial {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quote            String    @db.VarChar(600)
+  name             String    @db.VarChar(120)
+  /// e.g. "Parent of an SSS 2 student" or "Class of 2019".
+  role             String    @db.VarChar(120)
+  consentConfirmed Boolean
+  isPublished      Boolean   @default(false)
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  @@index([isPublished, sortOrder])
+  @@map("testimonials")
+}
+
 /// Uploaded files, kept in Postgres so there is no second storage service to
 /// run or secure. Public files (gallery photos) are served with long cache
 /// headers; private ones (application documents, CVs) only to authorised

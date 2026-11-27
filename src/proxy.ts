@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { analyticsConfig } from '@/lib/analytics-config';
+
 /**
  * Request proxy (Next 16 renamed `middleware.ts` to `proxy.ts`).
  *
@@ -29,6 +31,9 @@ const CSRF_COOKIE = 'ecom_csrf';
 const startsWith = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 
+// Plausible posts page views to its own origin (src/lib/analytics-config.ts).
+const analytics = analyticsConfig(process.env.PLAUSIBLE_DOMAIN, process.env.PLAUSIBLE_SCRIPT_URL);
+
 const buildCsp = (nonce: string, isDev: boolean): string =>
   [
     "default-src 'self'",
@@ -38,8 +43,12 @@ const buildCsp = (nonce: string, isDev: boolean): string =>
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    `connect-src 'self'${analytics ? ` ${analytics.origin}` : ''}`,
     "media-src 'self'",
+    // The campus tour plays from YouTube's privacy-enhanced domain, only after a click.
+    "frame-src https://www.youtube-nocookie.com",
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -109,7 +118,7 @@ export const proxy = (request: NextRequest): NextResponse => {
 export const config = {
   matcher: [
     {
-      source: '/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml).*)',
+      source: '/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|app-icon|sw.js|manifest.webmanifest|robots.txt|sitemap.xml).*)',
       missing: [{ type: 'header', key: 'next-router-prefetch' }],
     },
   ],

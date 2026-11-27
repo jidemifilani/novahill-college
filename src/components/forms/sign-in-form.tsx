@@ -10,6 +10,7 @@ import { InlineAlert } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
 import { toast } from '@/components/ui/toast';
 import { api } from '@/lib/client/api';
+import { clearPrivateCache } from '@/lib/client/offline-cache';
 
 import { PasswordInput } from './password-field';
 import { useFormFeedback } from './use-form-feedback';
@@ -64,6 +65,7 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
         ENDPOINT[variant],
         body,
       );
+      await clearPrivateCache();
       // With two-factor sign-in the password is only the first step.
       if (!result.mfaRequired) toast.success('Signed in');
       router.replace(result.redirectTo);

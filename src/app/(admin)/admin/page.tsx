@@ -161,6 +161,49 @@ export default async function DashboardPage() {
           </Card>
         ) : null}
 
+        {data.admissions && data.admissions.funnel.length > 0 ? (
+          <Card
+            as="section"
+            aria-labelledby="funnel-heading"
+            className="md:col-span-2 xl:col-span-4"
+          >
+            <h2 id="funnel-heading" className="text-fg text-lg font-semibold">
+              Where families come from
+            </h2>
+            <p className="text-subtle mb-4 text-sm">
+              Last 12 months, by the answer to &quot;How did you hear about us?&quot;. Spend
+              marketing effort where offers turn into enrolments.
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[32rem] text-left text-sm">
+                <caption className="sr-only">Applications, offers and enrolments by source</caption>
+                <thead>
+                  <tr className="border-line text-subtle border-b text-xs tracking-wide uppercase">
+                    <th scope="col" className="py-2 pr-4 font-semibold">Source</th>
+                    <th scope="col" className="py-2 pr-4 text-right font-semibold">Applied</th>
+                    <th scope="col" className="py-2 pr-4 text-right font-semibold">Offered</th>
+                    <th scope="col" className="py-2 pr-4 text-right font-semibold">Enrolled</th>
+                    <th scope="col" className="py-2 text-right font-semibold">Enrolled of applied</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.admissions.funnel.map((row) => (
+                    <tr key={row.source} className="border-line border-b last:border-b-0">
+                      <th scope="row" className="text-fg py-2 pr-4 font-medium">{row.source}</th>
+                      <td className="text-fg py-2 pr-4 text-right tabular-nums">{row.applied}</td>
+                      <td className="text-fg py-2 pr-4 text-right tabular-nums">{row.offered}</td>
+                      <td className="text-fg py-2 pr-4 text-right tabular-nums">{row.admitted}</td>
+                      <td className="text-fg py-2 text-right font-semibold tabular-nums">
+                        {row.applied ? Math.round((row.admitted / row.applied) * 100) : 0}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        ) : null}
+
         {data.myAssignments.length > 0 ||
         (can(user, 'result.enter') && !can(user, 'result.enter_any')) ? (
           <Card

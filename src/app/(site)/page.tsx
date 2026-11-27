@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { EventRow, NewsCard, PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
 import { JsonLd } from '@/components/site/json-ld';
+import { Testimonials } from '@/components/site/testimonials';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { HoloArt } from '@/components/ui/holo-art';
@@ -259,6 +260,8 @@ export default async function HomePage() {
           ))}
         </div>
       </Section>
+
+      <Testimonials className="mt-24" />
 
       <Section className="mt-24">
         <Card

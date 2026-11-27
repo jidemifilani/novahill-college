@@ -25,7 +25,7 @@ export const getDashboard = async (actor: ServiceActor) => {
   const [admissions, messages, students, results, myAssignments] = await Promise.all([
     can(actor, 'application.read')
       ? (async () => {
-          const [open, rows, byStatus] = await Promise.all([
+          const [open, rows, byStatus, bySource] = await Promise.all([
             db.application.count({
               where: {
                 deletedAt: null,
@@ -41,7 +41,25 @@ export const getDashboard = async (actor: ServiceActor) => {
               where: { deletedAt: null },
               _count: { _all: true },
             }),
+            // Recommendation 46: which sources bring families who actually enrol.
+            db.application.groupBy({
+              by: ['howHeard', 'status'],
+              where: {
+                createdAt: { gte: new Date(now.getTime() - 365 * 86_400_000) },
+                deletedAt: null,
+              },
+              _count: { _all: true },
+            }),
           ]);
+          const funnel = new Map<string, { applied: number; offered: number; admitted: number }>();
+          for (const group of bySource) {
+            const source = group.howHeard?.trim() || 'Not said';
+            const entry = funnel.get(source) ?? { applied: 0, offered: 0, admitted: 0 };
+            entry.applied += group._count._all;
+            if (group.status === 'OFFERED' || group.status === 'ADMITTED') entry.offered += group._count._all;
+            if (group.status === 'ADMITTED') entry.admitted += group._count._all;
+            funnel.set(source, entry);
+          }
           const buckets = new Map<string, number>();
           for (let i = 0; i < MONTHS; i += 1) {
             buckets.set(
@@ -57,6 +75,9 @@ export const getDashboard = async (actor: ServiceActor) => {
             open,
             perMonth: [...buckets.entries()].map(([month, count]) => ({ month, count })),
             byStatus: byStatus.map((group) => ({ status: group.status, count: group._count._all })),
+            funnel: [...funnel.entries()]
+              .map(([source, counts]) => ({ source, ...counts }))
+              .sort((a, b) => b.applied - a.applied),
           };
         })()
       : Promise.resolve(null),

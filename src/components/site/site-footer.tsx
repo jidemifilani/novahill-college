@@ -5,8 +5,9 @@ import { PUBLIC_NAV } from '@/content/site';
 import type { SchoolProfile } from '@/server/settings-service';
 
 import { Crest } from './crest';
+import { LowDataToggle } from './low-data-toggle';
 
-export const SiteFooter = ({ school }: { school: SchoolProfile }) => (
+export const SiteFooter = ({ school, lite }: { school: SchoolProfile; lite: boolean }) => (
   <footer className="mx-auto mt-24 w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
     <div className="glass rounded-xl p-6 sm:p-8">
       <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -62,6 +63,8 @@ export const SiteFooter = ({ school }: { school: SchoolProfile }) => (
             {[
               { href: '/admissions/apply', label: 'Apply online' },
               { href: '/admissions/status', label: 'Check application status' },
+              { href: '/academics/results', label: 'Exam results' },
+              { href: '/gallery', label: 'Photo gallery' },
               { href: '/portal/login', label: 'Student portal' },
               { href: '/staff/login', label: 'Staff sign in' },
               { href: '/privacy', label: 'Privacy notice' },
@@ -78,7 +81,10 @@ export const SiteFooter = ({ school }: { school: SchoolProfile }) => (
           </ul>
         </div>
       </div>
-      <p className="border-line text-subtle mt-8 border-t pt-6 text-xs">
+      <div className="border-line mt-8 max-w-sm border-t pt-6">
+        <LowDataToggle initial={lite} />
+      </div>
+      <p className="border-line text-subtle mt-6 border-t pt-6 text-xs">
         © {new Date().getFullYear()} {school.schoolName}. Founded {school.foundedYear}. Sample
         website: names, figures and stories are illustrative.
       </p>

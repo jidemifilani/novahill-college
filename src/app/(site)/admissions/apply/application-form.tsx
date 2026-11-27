@@ -13,6 +13,7 @@ import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
 import { Checkbox, ErrorSummary, Field, Input, Select, Textarea } from '@/components/ui/form';
 import { Card } from '@/components/ui/surface';
 import { toast } from '@/components/ui/toast';
+import { trackGoal } from '@/lib/client/analytics';
 import { api } from '@/lib/client/api';
 import { CLASS_LEVEL_LABEL, CLASS_LEVELS, NIGERIAN_STATES, STREAM_LABEL } from '@/lib/labels';
 import type { ApplicationInput } from '@/lib/validation/public';
@@ -107,6 +108,7 @@ export const ApplicationForm = ({ session }: { session: string }) => {
     try {
       const result = await api.post<{ reference: string }>('/api/public/applications', values);
       toast.success('Application submitted', { description: `Reference ${result.reference}` });
+      trackGoal('Application submitted', { class: values.entryLevel });
       setReference(result.reference);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {

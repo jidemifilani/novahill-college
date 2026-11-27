@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
 import { ErrorSummary, Field, Input, Select, Textarea } from '@/components/ui/form';
 import { toast } from '@/components/ui/toast';
+import { trackGoal } from '@/lib/client/analytics';
 import { api } from '@/lib/client/api';
 import { MESSAGE_TOPIC_LABEL } from '@/lib/labels';
 import { TOPIC_VALUES } from '@/lib/validation/values';
@@ -51,6 +52,7 @@ export const ContactForm = ({ initialTopic }: { initialTopic: ContactInput['topi
     try {
       await api.post('/api/public/contact', values);
       toast.success('Message sent', { description: 'We reply within one working day.' });
+      trackGoal('Enquiry sent', { topic: values.topic });
       setSent(true);
       reset();
     } catch (error) {

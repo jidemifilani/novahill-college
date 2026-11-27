@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CalendarDays, History } from 'lucide-react';
+import { CalendarDays, CalendarPlus, History } from 'lucide-react';
 
 import { EventRow } from '@/components/site/blocks';
 import { EmptyState } from '@/components/ui/feedback';
@@ -8,6 +8,7 @@ import { pastEvents, upcomingEvents } from '@/server/content-service';
 import { getCurrentTerm } from '@/server/academic-service';
 import { TERM_LABEL } from '@/lib/labels';
 import { formatDateLong } from '@/lib/utils';
+import { serverEnv } from '@/lib/env';
 
 export const metadata: Metadata = {
   title: 'School calendar',
@@ -20,6 +21,12 @@ export default async function EventsPage() {
     pastEvents(6),
     getCurrentTerm(),
   ]);
+
+  // webcal:// opens the phone's calendar app with a subscribe prompt; the feed
+  // then refreshes itself, so families never miss a changed date.
+  const feed = `${serverEnv.APP_URL.replace(/\/$/, '')}/calendar.ics`;
+  const webcal = feed.replace(/^https?:/, 'webcal:');
+  const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
 
   return (
     <Section className="pt-14 sm:pt-20">
@@ -43,6 +50,34 @@ export default async function EventsPage() {
           </Card>
         ) : null}
       </div>
+
+      <Card className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <CalendarPlus aria-hidden size={24} strokeWidth={1.75} className="text-accent-text mt-0.5 shrink-0" />
+          <div>
+            <h2 className="text-fg font-semibold">Put these dates on your phone</h2>
+            <p className="text-muted text-sm">
+              Subscribe once and term dates, holidays and events update by themselves.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+          <a href={webcal} className="text-accent-text inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+            iPhone or Outlook
+          </a>
+          <a
+            href={google}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-accent-text inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+          >
+            Google Calendar
+          </a>
+          <a href="/calendar.ics" download className="text-accent-text inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+            Download (.ics)
+          </a>
+        </div>
+      </Card>
 
       <section aria-labelledby="upcoming-heading">
         <h2 id="upcoming-heading" className="text-title text-fg mb-4">

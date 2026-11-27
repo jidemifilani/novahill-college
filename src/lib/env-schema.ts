@@ -97,6 +97,12 @@ const serverEnvSchema = z
     // Search engines.
     GOOGLE_SITE_VERIFICATION: optionalString,
     BING_SITE_VERIFICATION: optionalString,
+
+    // Cookieless analytics (recommendation 47). Set the domain to turn it on;
+    // the script URL defaults to Plausible's cloud and may point at a
+    // self-hosted Plausible instead. No cookie banner is needed.
+    PLAUSIBLE_DOMAIN: optionalString,
+    PLAUSIBLE_SCRIPT_URL: z.url().startsWith('https://').optional(),
   })
   .superRefine((env, ctx) => {
     // bcrypt below 12 is only acceptable in the test suite (CLAUDE.md: cost >= 12).

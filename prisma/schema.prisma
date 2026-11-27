@@ -136,6 +136,20 @@ enum FeeFrequency {
   ONE_TIME
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum LessonNoteStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  RETURNED
+}
+
 enum InvoiceStatus {
   UNPAID
   PART_PAID
@@ -479,6 +493,9 @@ model Subject {
 
   assignments TeachingAssignment[]
   scores      ScoreEntry[]
+  timetable   TimetableSlot[]
+  homework    Homework[]
+  lessonNotes LessonNote[]
 
   @@map("subjects")
 }
@@ -531,13 +548,14 @@ model Student {
   updatedAt          DateTime      @updatedAt
   deletedAt          DateTime?
 
-  class       SchoolClass?      @relation(fields: [classId], references: [id], onDelete: SetNull)
-  application Application?      @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  class       SchoolClass?       @relation(fields: [classId], references: [id], onDelete: SetNull)
+  application Application?       @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   sessions    Session[]
   scores      ScoreEntry[]
   guardians   GuardianStudent[]
   invoices    Invoice[]
   termReports TermReport[]
+  attendance  AttendanceRecord[]
 
   @@index([classId])
   @@index([lastName, firstName])
@@ -598,6 +616,91 @@ model TermReport {
   @@unique([studentId, termId])
   @@index([classId, termId])
   @@map("term_reports")
+}
+
+/// One student's daily register mark, taken by the form teacher.
+model AttendanceRecord {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId  String           @db.Uuid
+  classId    String           @db.Uuid
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  note       String?          @db.VarChar(200)
+  markedById String?          @db.Uuid
+  /// Set once the family has been told about an absence.
+  notifiedAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, date])
+  @@index([classId, date])
+  @@map("attendance_records")
+}
+
+/// One period in a class's weekly timetable (Monday 1 to Friday 5).
+model TimetableSlot {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classId   String   @db.Uuid
+  dayOfWeek Int      @db.SmallInt
+  period    Int      @db.SmallInt
+  subjectId String?  @db.Uuid
+  teacherId String?  @db.Uuid
+  /// For non-teaching periods: "Assembly", "Break", "Clubs".
+  label     String?  @db.VarChar(40)
+  room      String?  @db.VarChar(40)
+  updatedAt DateTime @updatedAt
+
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@unique([classId, dayOfWeek, period])
+  @@map("timetable_slots")
+}
+
+/// Work set by a teacher for a class and subject they teach.
+model Homework {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classId      String    @db.Uuid
+  subjectId    String    @db.Uuid
+  title        String    @db.VarChar(160)
+  instructions String    @db.VarChar(4000)
+  dueAt        DateTime
+  setById      String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@index([classId, dueAt])
+  @@map("homework")
+}
+
+/// A teacher's weekly lesson note, reviewed by a head of department.
+model LessonNote {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  teacherId     String           @db.Uuid
+  subjectId     String           @db.Uuid
+  classLevel    ClassLevel
+  weekStarting  DateTime         @db.Date
+  topic         String           @db.VarChar(200)
+  objectives    String           @db.VarChar(2000)
+  content       String           @db.Text
+  resources     String?          @db.VarChar(1000)
+  status        LessonNoteStatus @default(DRAFT)
+  reviewerId    String?          @db.Uuid
+  reviewComment String?          @db.VarChar(1000)
+  submittedAt   DateTime?
+  reviewedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@index([status, weekStarting])
+  @@index([teacherId, weekStarting])
+  @@map("lesson_notes")
 }
 
 /// One end-of-session promotion, with every move it made, so it can be undone.

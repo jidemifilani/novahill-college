@@ -2,7 +2,10 @@
 
 import {
   BookMarked,
+  BookOpenText,
   CalendarDays,
+  CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   FileSpreadsheet,
   LayoutDashboard,
@@ -10,6 +13,7 @@ import {
   Mail,
   Megaphone,
   Menu as MenuIcon,
+  NotebookPen,
   Newspaper,
   Rocket,
   ScrollText,
@@ -60,6 +64,10 @@ const ICONS = {
   privacy: LockKeyhole,
   notifications: Send,
   billing: Receipt,
+  attendance: ClipboardCheck,
+  timetable: CalendarRange,
+  homework: NotebookPen,
+  lessonNotes: BookOpenText,
   launch: Rocket,
 } satisfies Record<string, LucideIcon>;
 

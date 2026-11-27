@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, BellRing, FileText, Pin, Wallet } from 'lucide-react';
+import { ArrowLeft, BellRing, CalendarRange, FileText, Pin, Wallet } from 'lucide-react';
 
 import { IntentLink } from '@/components/site/intent-link';
 import { EmptyState } from '@/components/ui/feedback';
@@ -11,6 +11,12 @@ import { isUuid } from '@/lib/ids';
 import { formatDate, paragraphs } from '@/lib/utils';
 import { listAnnouncementsForStudent } from '@/server/announcement-service';
 import { listChildrenForParent } from '@/server/parent-service';
+import { AttendanceSummary } from '@/components/teaching/attendance-summary';
+import { HomeworkList } from '@/components/teaching/homework-list';
+import { TERM_LABEL } from '@/lib/labels';
+import { getCurrentTerm } from '@/server/academic-service';
+import { attendanceSummary } from '@/server/attendance-service';
+import { listHomeworkForClass } from '@/server/homework-service';
 import { listPublishedTermsForStudent } from '@/server/result-service';
 
 export const metadata: Metadata = { title: 'Child overview' };
@@ -26,10 +32,15 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   const child = (await listChildrenForParent(guardian)).find((entry) => entry.id === id);
   if (!child) notFound();
 
-  const [terms, notices] = await Promise.all([
+  const [terms, notices, homework, current] = await Promise.all([
     listPublishedTermsForStudent(child.id),
     listAnnouncementsForStudent(child.classId, 10),
+    listHomeworkForClass(child.classId),
+    getCurrentTerm(),
   ]);
+  const attendance = current
+    ? await attendanceSummary(child.id, current.startsOn, current.endsOn)
+    : null;
 
   return (
     <div className="flex flex-col gap-10">
@@ -53,8 +64,28 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
           >
             <Wallet aria-hidden size={16} strokeWidth={1.75} /> Fees and receipts
           </IntentLink>
+          <IntentLink
+            href={`/parent/children/${child.id}/timetable`}
+            className="glass press text-fg inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold"
+          >
+            <CalendarRange aria-hidden size={16} strokeWidth={1.75} /> Timetable
+          </IntentLink>
         </nav>
       </div>
+
+      {attendance && current ? (
+        <AttendanceSummary
+          summary={attendance}
+          termLabel={`${TERM_LABEL[current.name]} ${current.session.name}`}
+        />
+      ) : null}
+
+      <section aria-labelledby="homework-heading" className="flex flex-col gap-4">
+        <h2 id="homework-heading" className="text-title text-fg">
+          Homework
+        </h2>
+        <HomeworkList items={homework} empty={`Nothing is due for ${child.firstName} right now.`} />
+      </section>
 
       <section aria-labelledby="reports-heading" className="flex flex-col gap-4">
         <h2 id="reports-heading" className="text-title text-fg">

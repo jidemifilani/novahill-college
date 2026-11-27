@@ -179,7 +179,7 @@ const STAFF: StaffSeed[] = [
     firstName: 'Kemi',
     lastName: 'Adeyemi',
     jobTitle: 'Head of Mathematics',
-    roles: ['teacher'],
+    roles: ['teacher', 'head_of_department'],
   },
   {
     email: 'f.ibrahim@novahill.example',
@@ -201,6 +201,13 @@ const STAFF: StaffSeed[] = [
     lastName: 'Okoro',
     jobTitle: 'Economics & Business Studies Teacher',
     roles: ['teacher'],
+  },
+  {
+    email: 'bursar@novahill.example',
+    firstName: 'Ngozi',
+    lastName: 'Eze',
+    jobTitle: 'Bursar',
+    roles: ['bursar'],
   },
 ];
 

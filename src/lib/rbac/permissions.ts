@@ -22,6 +22,7 @@ export type PermissionGroup =
   | 'Students'
   | 'Academics'
   | 'Results'
+  | 'Teaching'
   | 'Fees'
   | 'Staff access'
   | 'System';
@@ -119,6 +120,24 @@ export const PERMISSIONS = {
       'Write report-card remarks, ratings and attendance (form teachers for their class; the principal remark needs result.publish)',
   },
 
+  'attendance.mark': {
+    group: 'Teaching',
+    description: 'Take the daily register for your own form class',
+  },
+  'attendance.manage': {
+    group: 'Teaching',
+    description: "Take any class's register and see attendance across the school",
+  },
+  'timetable.manage': { group: 'Teaching', description: 'Build and change class timetables' },
+  'homework.manage': {
+    group: 'Teaching',
+    description: 'Set homework for the classes and subjects you teach',
+  },
+  'lesson_note.write': { group: 'Teaching', description: 'Write and submit weekly lesson notes' },
+  'lesson_note.review': {
+    group: 'Teaching',
+    description: 'Approve lesson notes, or return them with comments',
+  },
   'fee.manage': { group: 'Fees', description: 'Edit the published fee schedule' },
   'invoice.read': {
     group: 'Fees',
@@ -190,6 +209,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   'Students',
   'Academics',
   'Results',
+  'Teaching',
   'Fees',
   'Staff access',
   'System',
@@ -249,6 +269,8 @@ const EXAMS_PERMISSIONS = [
   'result.export',
   'report.comment',
   'student.promote',
+  'attendance.manage',
+  'timetable.manage',
   'announcement.read',
   'announcement.create',
   'announcement.update',
@@ -294,8 +316,16 @@ const TEACHER_PERMISSIONS = [
   'result.read',
   'result.enter',
   'report.comment',
+  'attendance.mark',
+  'homework.manage',
+  'lesson_note.write',
   'announcement.read',
   'announcement.create',
+] as const satisfies readonly PermissionKey[];
+
+const HEAD_OF_DEPARTMENT_PERMISSIONS = [
+  ...TEACHER_PERMISSIONS,
+  'lesson_note.review',
 ] as const satisfies readonly PermissionKey[];
 
 export const ROLE_PRESETS: readonly RolePreset[] = [
@@ -347,6 +377,14 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
     level: 40,
     isSystem: true,
     permissions: BURSAR_PERMISSIONS,
+  },
+  {
+    key: 'head_of_department',
+    name: 'Head of Department',
+    description: 'Teaches, and reviews the weekly lesson notes of their department.',
+    level: 45,
+    isSystem: true,
+    permissions: HEAD_OF_DEPARTMENT_PERMISSIONS,
   },
   {
     key: 'teacher',

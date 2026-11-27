@@ -9,6 +9,8 @@ import { TERM_LABEL } from '@/lib/labels';
 import { formatDate, paragraphs } from '@/lib/utils';
 import { getCurrentTerm } from '@/server/academic-service';
 import { listAnnouncementsForStudent } from '@/server/announcement-service';
+import { AttendanceSummary } from '@/components/teaching/attendance-summary';
+import { attendanceSummary } from '@/server/attendance-service';
 import { listPublishedTermsForStudent } from '@/server/result-service';
 
 export const metadata: Metadata = { title: 'Student portal', robots: { index: false } };
@@ -20,6 +22,9 @@ export default async function PortalHome() {
     listAnnouncementsForStudent(student.classId),
     getCurrentTerm(),
   ]);
+  const attendance = current
+    ? await attendanceSummary(student.id, current.startsOn, current.endsOn)
+    : null;
 
   return (
     <div className="flex flex-col gap-10">
@@ -33,6 +38,28 @@ export default async function PortalHome() {
           <span className="text-fg font-medium">{student.admissionNumber}</span>
         </p>
       </div>
+
+      <nav aria-label="Portal pages" className="flex flex-wrap gap-2">
+        {[
+          ['/portal/timetable', 'My timetable'],
+          ['/portal/homework', 'Homework'],
+        ].map(([href, label]) => (
+          <IntentLink
+            key={href}
+            href={href!}
+            className="glass press text-fg inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold"
+          >
+            {label}
+          </IntentLink>
+        ))}
+      </nav>
+
+      {attendance && current ? (
+        <AttendanceSummary
+          summary={attendance}
+          termLabel={`${TERM_LABEL[current.name]} ${current.session.name}`}
+        />
+      ) : null}
 
       <section aria-labelledby="results-heading" className="flex flex-col gap-4">
         <h2 id="results-heading" className="text-title text-fg">

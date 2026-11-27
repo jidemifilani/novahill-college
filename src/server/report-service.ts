@@ -14,6 +14,7 @@ import { assertCan, can } from '@/lib/rbac/guard';
 import { remarksSheetSchema } from '@/lib/validation/admin';
 import type { Prisma } from '@/generated/prisma/client';
 
+import { attendanceSummary } from './attendance-service';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
 /**
@@ -170,8 +171,13 @@ export const verificationUrl = (studentId: string, termId: string) =>
 export const getReportExtras = async (studentId: string, termId: string) => {
   const [report, term] = await Promise.all([
     db.termReport.findUnique({ where: { studentId_termId: { studentId, termId } } }),
-    db.term.findUnique({ where: { id: termId }, select: { startsOn: true } }),
+    db.term.findUnique({ where: { id: termId }, select: { startsOn: true, endsOn: true } }),
   ]);
+  // No days typed on the remarks sheet: count them from the daily register.
+  const register =
+    term && (report?.daysOpened ?? null) === null
+      ? await attendanceSummary(studentId, term.startsOn, term.endsOn)
+      : null;
   const next = term
     ? await db.term.findFirst({
         where: { startsOn: { gt: term.startsOn } },
@@ -190,8 +196,8 @@ export const getReportExtras = async (studentId: string, termId: string) => {
     teacherRemark: report?.teacherRemark ?? null,
     principalRemark: report?.principalRemark ?? null,
     ratings: (report?.ratings ?? {}) as Record<string, number | null>,
-    daysOpened: report?.daysOpened ?? null,
-    daysPresent: report?.daysPresent ?? null,
+    daysOpened: report?.daysOpened ?? (register?.days ? register.days : null),
+    daysPresent: report?.daysPresent ?? (register?.days ? register.present + register.late : null),
     nextTermBegins: next?.startsOn ?? null,
     verification: {
       url,

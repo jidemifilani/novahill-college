@@ -349,6 +349,245 @@ const seedTermReports = async (db: PrismaClient, { note }: SeedHelpers) => {
   note('term reports', created);
 };
 
+// ── Timetables ──────────────────────────────────────────────────────────────
+
+const DAYS = [1, 2, 3, 4, 5];
+const PERIOD_COUNT = 8;
+
+/**
+ * A full week for every class, clash-free: a teacher is never placed in two
+ * classes in the same period, so the timetable editor accepts every seeded
+ * week as it stands.
+ */
+const seedTimetables = async (db: PrismaClient, { note }: SeedHelpers) => {
+  if ((await db.timetableSlot.count()) > 0) return;
+  const classes = await db.schoolClass.findMany({ orderBy: [{ level: 'asc' }, { arm: 'asc' }] });
+  const subjects = await db.subject.findMany({ orderBy: [{ isCore: 'desc' }, { name: 'asc' }] });
+  const assignments = await db.teachingAssignment.findMany();
+  const busy = new Set<string>();
+  const rows: {
+    classId: string;
+    dayOfWeek: number;
+    period: number;
+    subjectId: string | null;
+    teacherId: string | null;
+    label: string | null;
+  }[] = [];
+
+  classes.forEach((schoolClass, classIndex) => {
+    const offered = subjects.filter(
+      (subject) =>
+        subject.levels.includes(schoolClass.level) &&
+        (subject.streams.length === 0 || subject.streams.includes(schoolClass.stream)),
+    );
+    // Core subjects twice a week or more, the rest at least once.
+    const rotation = [
+      ...offered.filter((s) => s.isCore),
+      ...offered.filter((s) => s.isCore),
+      ...offered,
+    ];
+    let cursor = classIndex * 3;
+    for (const day of DAYS) {
+      for (let period = 1; period <= PERIOD_COUNT; period += 1) {
+        if (day === 1 && period === 1) {
+          rows.push({
+            classId: schoolClass.id,
+            dayOfWeek: day,
+            period,
+            subjectId: null,
+            teacherId: null,
+            label: 'Assembly',
+          });
+          continue;
+        }
+        if (day === 5 && period === PERIOD_COUNT) {
+          rows.push({
+            classId: schoolClass.id,
+            dayOfWeek: day,
+            period,
+            subjectId: null,
+            teacherId: null,
+            label: 'Clubs and societies',
+          });
+          continue;
+        }
+        let placed = false;
+        for (let attempt = 0; attempt < rotation.length && !placed; attempt += 1) {
+          const subject = rotation[(cursor + attempt) % rotation.length];
+          if (!subject) continue;
+          const teacherId =
+            assignments.find((a) => a.classId === schoolClass.id && a.subjectId === subject.id)
+              ?.userId ?? null;
+          if (teacherId && busy.has(`${teacherId}:${day}:${period}`)) continue;
+          if (teacherId) busy.add(`${teacherId}:${day}:${period}`);
+          rows.push({
+            classId: schoolClass.id,
+            dayOfWeek: day,
+            period,
+            subjectId: subject.id,
+            teacherId,
+            label: null,
+          });
+          cursor += attempt + 1;
+          placed = true;
+        }
+        if (!placed) {
+          rows.push({
+            classId: schoolClass.id,
+            dayOfWeek: day,
+            period,
+            subjectId: null,
+            teacherId: null,
+            label: 'Private study',
+          });
+        }
+      }
+    }
+  });
+  const result = await db.timetableSlot.createMany({ data: rows, skipDuplicates: true });
+  note('timetable periods', result.count);
+};
+
+// ── Homework ────────────────────────────────────────────────────────────────
+
+const HOMEWORK = [
+  [
+    'Exercise 4B, questions 1 to 10',
+    'Show your working for every question. Bring your exercise book on the due date.',
+  ],
+  ['Read chapter 6 and summarise it', 'Write a one-page summary of the chapter in your own words.'],
+  [
+    'Practical write-up',
+    'Write up last week’s practical: aim, apparatus, method, results and conclusion.',
+  ],
+];
+
+const seedHomework = async (db: PrismaClient, { note }: SeedHelpers) => {
+  const assignments = await db.teachingAssignment.findMany({ orderBy: { createdAt: 'asc' } });
+  let created = 0;
+  for (const [index, assignment] of assignments.entries()) {
+    if (index % 2 === 1) continue;
+    const exists = await db.homework.findFirst({
+      where: { classId: assignment.classId, subjectId: assignment.subjectId },
+    });
+    if (exists) continue;
+    const [title, instructions] = HOMEWORK[index % HOMEWORK.length]!;
+    const due = new Date();
+    due.setUTCDate(due.getUTCDate() + 2 + (index % 6));
+    due.setUTCHours(7, 0, 0, 0);
+    await db.homework.create({
+      data: {
+        classId: assignment.classId,
+        subjectId: assignment.subjectId,
+        title: title!,
+        instructions: instructions!,
+        dueAt: due,
+        setById: assignment.userId,
+      },
+    });
+    created += 1;
+  }
+  note('homework', created);
+};
+
+// ── Attendance ──────────────────────────────────────────────────────────────
+
+/** The last ten school days of the current term, for every class. */
+const seedAttendance = async (db: PrismaClient, { note }: SeedHelpers) => {
+  const term = await db.term.findFirst({ where: { isCurrent: true } });
+  if (!term) return;
+  const days: Date[] = [];
+  const cursor = new Date();
+  cursor.setUTCHours(0, 0, 0, 0);
+  while (days.length < 10) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+    if (cursor < term.startsOn) break;
+    const weekday = cursor.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) days.push(new Date(cursor));
+  }
+  const students = await db.student.findMany({
+    where: { deletedAt: null, status: 'ACTIVE', classId: { not: null } },
+    select: { id: true, classId: true },
+    orderBy: { admissionNumber: 'asc' },
+  });
+  let created = 0;
+  for (const [dayIndex, date] of days.entries()) {
+    const rows = students.map((student, index) => {
+      const roll = (index * 7 + dayIndex * 13) % 40;
+      const status =
+        roll === 0 ? 'ABSENT' : roll === 1 ? 'LATE' : roll === 2 ? 'EXCUSED' : 'PRESENT';
+      return {
+        studentId: student.id,
+        classId: student.classId!,
+        date,
+        status: status as 'ABSENT' | 'LATE' | 'EXCUSED' | 'PRESENT',
+        notifiedAt: status === 'ABSENT' ? date : null,
+      };
+    });
+    const result = await db.attendanceRecord.createMany({ data: rows, skipDuplicates: true });
+    created += result.count;
+  }
+  note('attendance marks', created);
+};
+
+// ── Lesson notes ────────────────────────────────────────────────────────────
+
+const seedLessonNotes = async (db: PrismaClient, { note }: SeedHelpers) => {
+  if ((await db.lessonNote.count()) > 0) return;
+  const writers = await db.user.findMany({
+    where: { email: { in: ['f.ibrahim@novahill.example', 'o.nwosu@novahill.example'] } },
+    include: { teachingAssignments: { include: { subject: true, class: true }, take: 1 } },
+  });
+  const reviewer = await db.user.findUnique({ where: { email: 'k.adeyemi@novahill.example' } });
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  monday.setUTCHours(0, 0, 0, 0);
+  let created = 0;
+  for (const writer of writers) {
+    const assignment = writer.teachingAssignments[0];
+    if (!assignment) continue;
+    const plans = [
+      {
+        status: 'APPROVED' as const,
+        weeks: -1,
+        topic: `${assignment.subject.name}: revision of last week`,
+      },
+      {
+        status: 'SUBMITTED' as const,
+        weeks: 0,
+        topic: `${assignment.subject.name}: introduction to the new unit`,
+      },
+      { status: 'DRAFT' as const, weeks: 1, topic: `${assignment.subject.name}: guided practice` },
+    ];
+    for (const plan of plans) {
+      const week = new Date(monday);
+      week.setUTCDate(week.getUTCDate() + plan.weeks * 7);
+      await db.lessonNote.create({
+        data: {
+          teacherId: writer.id,
+          subjectId: assignment.subjectId,
+          classLevel: assignment.class.level,
+          weekStarting: week,
+          topic: plan.topic,
+          objectives:
+            'By the end of the lesson, students should be able to explain the key ideas and apply them to two worked examples.',
+          content:
+            'Introduction: recap the previous lesson with three quick questions.\n\nPresentation: explain the new idea step by step, with examples on the board.\n\nEvaluation: five short questions in pairs, then class discussion.\n\nAssignment: the exercise set on the class homework page.',
+          resources: 'Textbook, whiteboard, charts',
+          status: plan.status,
+          submittedAt: plan.status === 'DRAFT' ? null : week,
+          reviewerId: plan.status === 'APPROVED' ? (reviewer?.id ?? null) : null,
+          reviewedAt: plan.status === 'APPROVED' ? week : null,
+          reviewComment:
+            plan.status === 'APPROVED' ? 'Clear objectives and a good evaluation. Approved.' : null,
+        },
+      });
+      created += 1;
+    }
+  }
+  note('lesson notes', created);
+};
+
 // ── Run ─────────────────────────────────────────────────────────────────────
 
 export const EXTRA_FINGERPRINT_TABLES = [
@@ -359,6 +598,9 @@ export const EXTRA_FINGERPRINT_TABLES = [
   'invoice_lines',
   'payments',
   'term_reports',
+  'timetable_slots',
+  'homework',
+  'lesson_notes',
 ];
 
 export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
@@ -367,4 +609,8 @@ export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
   await seedSlots(db, helpers);
   await seedInvoices(db, helpers);
   await seedTermReports(db, helpers);
+  await seedTimetables(db, helpers);
+  await seedHomework(db, helpers);
+  await seedAttendance(db, helpers);
+  await seedLessonNotes(db, helpers);
 };

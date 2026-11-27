@@ -15,7 +15,7 @@ import {
 } from '@/lib/rbac/permissions';
 
 /** Permissions added after the first release, by the recommendation modules. */
-const MODULE_PERMISSION_COUNT = 9;
+const MODULE_PERMISSION_COUNT = 15;
 
 const principal = (permissions: PermissionKey[], level = 50, roleKeys = ['teacher']) => ({
   permissions,
@@ -30,7 +30,7 @@ describe('permission catalogue', () => {
   });
 
   it('uses resource.action keys', () => {
-    for (const key of ALL_PERMISSION_KEYS) expect(key).toMatch(/^[a-z]+\.[a-z_]+$/);
+    for (const key of ALL_PERMISSION_KEYS) expect(key).toMatch(/^[a-z_]+\.[a-z_]+$/);
   });
 
   it('only grants real permissions in every built-in role', () => {

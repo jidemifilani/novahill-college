@@ -1,44 +1,14 @@
 'use client';
 
-import * as AccordionPrimitive from '@radix-ui/react-accordion';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
 /** Accordion and tabs: component state changes animate in 200-280ms. */
 
-export const Accordion = ({
-  items,
-}: {
-  items: { id: string; question: string; answer: ReactNode }[];
-}) => (
-  <AccordionPrimitive.Root type="single" collapsible className="flex flex-col gap-3">
-    {items.map((item) => (
-      <AccordionPrimitive.Item
-        key={item.id}
-        value={item.id}
-        className="glass overflow-hidden rounded-lg"
-      >
-        <AccordionPrimitive.Header>
-          <AccordionPrimitive.Trigger className="group text-fg focus-visible:ring-accent flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset">
-            {item.question}
-            <ChevronDown
-              aria-hidden
-              size={20}
-              strokeWidth={1.75}
-              className="text-muted ease-out-expo shrink-0 transition-transform duration-250 group-data-[state=open]:rotate-180"
-            />
-          </AccordionPrimitive.Trigger>
-        </AccordionPrimitive.Header>
-        <AccordionPrimitive.Content className="text-muted px-5 pb-5 text-[0.9375rem] leading-relaxed data-[state=open]:animate-[rise-in_240ms_var(--ease-out-expo)]">
-          {item.answer}
-        </AccordionPrimitive.Content>
-      </AccordionPrimitive.Item>
-    ))}
-  </AccordionPrimitive.Root>
-);
+// The accordion lives in its own module (accordion.tsx); re-exported for existing imports.
+export { Accordion } from './accordion';
 
 export const Tabs = TabsPrimitive.Root;
 

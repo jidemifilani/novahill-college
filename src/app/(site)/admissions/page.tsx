@@ -7,7 +7,7 @@ import { CampusTour } from '@/components/site/campus-tour';
 import { Testimonials } from '@/components/site/testimonials';
 import { WhatsAppButton } from '@/components/site/whatsapp-button';
 import { buttonClasses } from '@/components/ui/button';
-import { Accordion } from '@/components/ui/disclosure';
+import { Accordion } from '@/components/ui/accordion';
 import { EmptyState, InlineAlert } from '@/components/ui/feedback';
 import { Badge, Card, Section } from '@/components/ui/surface';
 import { ADMISSION_FAQ, ADMISSION_REQUIREMENTS, ADMISSION_STEPS } from '@/content/site';
@@ -189,6 +189,7 @@ export default async function AdmissionsPage() {
         <SectionHeading id="faq-heading" eyebrow="Questions" title="What parents ask us" />
         <div className="max-w-3xl">
           <Accordion
+            name="admission-faq"
             items={ADMISSION_FAQ.map((item) => ({ ...item, answer: <p>{item.answer}</p> }))}
           />
         </div>

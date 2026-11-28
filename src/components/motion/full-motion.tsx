@@ -1,14 +1,26 @@
 'use client';
 
-import { LazyMotion } from 'motion/react';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
+
+import { DURATION, EASE_OUT_EXPO } from '@/lib/motion';
 
 const loadMax = () => import('./features-max').then((module) => module.default);
 
 /**
- * Adds drag and layout animation to its children. Kept out of the site-wide
- * provider so ordinary pages never download it (CLAUDE.md section 8).
+ * Motion (motion.dev) for the components that need physics: the photo
+ * lightbox, the menu sheet and the staff photo grid. Each of those loads only
+ * when used, so no ordinary page downloads Motion's React runtime.
+ *
+ *  - LazyMotion loads drag and layout features on demand; `strict` stops
+ *    anyone importing the full `motion` component (use `m` from motion/react-m).
+ *  - reducedMotion="user" drops movement for people who ask their device for
+ *    less motion, keeping only opacity fades (CLAUDE.md section 2.5).
  */
 export const FullMotion = ({ children }: { children: ReactNode }) => (
-  <LazyMotion features={loadMax}>{children}</LazyMotion>
+  <MotionConfig reducedMotion="user" transition={{ duration: DURATION.state, ease: EASE_OUT_EXPO }}>
+    <LazyMotion features={loadMax} strict>
+      {children}
+    </LazyMotion>
+  </MotionConfig>
 );

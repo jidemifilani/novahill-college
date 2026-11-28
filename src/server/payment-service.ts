@@ -43,6 +43,7 @@ import {
   findStudentForPin,
   getResultPinSettings,
   isResultReleased,
+  sendFeesPaidPin,
 } from './result-pin-service';
 import { getSchoolProfile } from './settings-service';
 
@@ -418,7 +419,9 @@ export const confirmPayment = async (
       },
     });
     if (moved.count !== 1) return null;
-    if (payment.invoiceId) await applyPaymentToInvoice(tx, payment.invoiceId, payment.amountKobo);
+    const freePin = payment.invoiceId
+      ? (await applyPaymentToInvoice(tx, payment.invoiceId, payment.amountKobo)).freePin
+      : null;
     if (payment.applicationId && payment.purpose === 'APPLICATION_FEE') {
       await tx.application.update({
         where: { id: payment.applicationId },
@@ -463,9 +466,12 @@ export const confirmPayment = async (
       },
       tx,
     );
-    return { receiptNumber, pin };
+    return { receiptNumber, pin, freePin };
   });
   if (!applied) return 'success';
+  if (applied.freePin) {
+    await sendFeesPaidPin(applied.freePin, { name: payment.payerName, email: payment.payerEmail });
+  }
 
   const callbackUrl = appUrl(`/pay/callback?reference=${encodeURIComponent(reference)}`);
   if (applied.pin && payment.studentId && payment.termId) {
@@ -532,8 +538,9 @@ export const getPaymentForCallback = async (reference: string) =>
       invoice: {
         select: {
           number: true,
+          status: true,
           student: { select: { id: true, firstName: true, lastName: true } },
-          term: { select: { name: true, session: { select: { name: true } } } },
+          term: { select: { id: true, name: true, session: { select: { name: true } } } },
         },
       },
       application: { select: { reference: true, firstName: true, lastName: true } },

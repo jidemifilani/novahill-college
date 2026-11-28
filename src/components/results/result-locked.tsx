@@ -13,10 +13,13 @@ import { formatNaira } from '@/lib/money';
 export const ResultLocked = ({
   priceNaira,
   maxUses,
+  freeWithFullFees,
   pay,
 }: {
   priceNaira: number;
   maxUses: number;
+  /** The school gives the PIN free once the term's fees are paid in full. */
+  freeWithFullFees: boolean;
   /** Parent portal: the child and term to buy for. Student portal: left out. */
   pay?: { studentId: string; termId: string; providers: PayOption[] };
 }) => {
@@ -36,6 +39,23 @@ export const ResultLocked = ({
             here and in the {pay ? 'student' : 'parent'} portal, and the PIN works {maxUses}{' '}
             {maxUses === 1 ? 'time' : 'times'} on the public result checker.
           </p>
+          {freeWithFullFees ? (
+            <p className="text-fg">
+              The PIN is free once this term&apos;s school fees are paid in full.
+              {pay ? (
+                <>
+                  {' '}
+                  <Link
+                    href={`/parent/children/${pay.studentId}/fees`}
+                    className="text-accent-text underline underline-offset-2"
+                  >
+                    See the fees
+                  </Link>
+                  .
+                </>
+              ) : null}
+            </p>
+          ) : null}
         </div>
       </div>
       {pay ? (

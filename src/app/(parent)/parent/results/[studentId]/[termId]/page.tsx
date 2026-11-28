@@ -67,6 +67,7 @@ export default async function ParentReportPage({
         <ResultLocked
           priceNaira={access.settings.priceNaira}
           maxUses={access.settings.maxUses}
+          freeWithFullFees={access.settings.freeWithFullFees}
           pay={{ studentId, termId, providers }}
         />
       )}

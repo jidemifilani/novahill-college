@@ -16,6 +16,7 @@ import { assertCan } from '@/lib/rbac/guard';
 import type { ClientInfo } from '@/lib/request';
 import {
   formatPin,
+  feesPaidPinsSchema,
   issueResultPinSchema,
   resultCheckSchema,
   resultPinSettingsSchema,
@@ -25,6 +26,7 @@ import {
 import type { ResultPinSource } from '@/generated/prisma/enums';
 
 import { nextResultPinSerial } from './counter';
+import { notify } from './notifications';
 import { listPublishedTermsForStudent } from './result-service';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
@@ -44,6 +46,7 @@ export const DEFAULT_RESULT_PIN_SETTINGS: ResultPinSettings = {
   required: false,
   priceNaira: 1000,
   maxUses: 5,
+  freeWithFullFees: false,
 };
 
 const PIN_HASH = 'result-pin';
@@ -166,28 +169,175 @@ export const isResultReleased = async (studentId: string, termId: string) =>
 /**
  * Whether a portal may show this report card. With PINs switched off every
  * published result is open; with them on, a term opens once it has a PIN
- * (bought online, or issued by the school) that has not been cancelled.
+ * (bought online, issued by the school, or free with fees) that has not been
+ * cancelled, or, when the school gives PINs with fees, once the term's
+ * invoice is paid in full.
  */
 export const resultAccessFor = async (studentId: string, termId: string) => {
   const settings = await getResultPinSettings();
   if (!settings.required) return { open: true as const, settings };
-  const pin = await db.resultPin.findFirst({
-    where: { studentId, termId, revokedAt: null },
-    select: { id: true },
-  });
-  return { open: pin !== null, settings };
+  const [pin, paid] = await Promise.all([
+    db.resultPin.findFirst({
+      where: { studentId, termId, revokedAt: null },
+      select: { id: true },
+    }),
+    settings.freeWithFullFees
+      ? db.invoice.findFirst({
+          where: { studentId, termId, status: 'PAID' },
+          select: { id: true },
+        })
+      : null,
+  ]);
+  return { open: pin !== null || paid !== null, settings };
 };
 
-/** Which of a student's terms are open in the portal (for the term list badges). */
-export const openTermIdsFor = async (studentId: string): Promise<Set<string> | 'all'> => {
+// ── Free with fees ──────────────────────────────────────────────────────────
+
+const termLabelOf = (term: { name: keyof typeof TERM_LABEL; session: { name: string } }) =>
+  `${TERM_LABEL[term.name]}, ${term.session.name}`;
+
+/**
+ * Called in the same transaction that marks an invoice paid in full: when the
+ * school gives PINs with fees, the student gets one for that term (unless
+ * they already have one). Returns the new PIN for the email, or null.
+ */
+export const grantPinForPaidFees = async (
+  tx: DbClient,
+  invoice: { studentId: string; termId: string; number: string },
+) => {
   const settings = await getResultPinSettings();
-  if (!settings.required) return 'all';
-  const pins = await db.resultPin.findMany({
-    where: { studentId, revokedAt: null },
-    select: { termId: true },
-    distinct: ['termId'],
+  if (!settings.freeWithFullFees) return null;
+  const existing = await tx.resultPin.findFirst({
+    where: { studentId: invoice.studentId, termId: invoice.termId, revokedAt: null },
+    select: { id: true },
   });
-  return new Set(pins.map((pin) => pin.termId));
+  if (existing) return null;
+  const pin = await createResultPin(tx, {
+    studentId: invoice.studentId,
+    termId: invoice.termId,
+    source: 'FEES_PAID',
+    maxUses: settings.maxUses,
+  });
+  await recordAudit(
+    {
+      actor: { userId: null, label: 'Fees paid in full', type: 'SYSTEM' },
+      action: 'PIN_ISSUED',
+      entityType: 'ResultPin',
+      entityId: pin.id,
+      entityLabel: `${pin.serial} ${invoice.number}`,
+      after: { freeWithFees: true, uses: pin.maxUses },
+    },
+    tx,
+  );
+  return { ...pin, studentId: invoice.studentId, termId: invoice.termId };
+};
+
+const appUrl = (path: string) => `${serverEnv.APP_URL.replace(/\/$/, '')}${path}`;
+
+/** Emails (and texts, when a phone is known) a free PIN to the family. */
+export const sendFeesPaidPin = async (
+  pin: { pin: string; serial: string; maxUses: number; studentId: string; termId: string },
+  to?: { name: string; email: string | null },
+) => {
+  const [student, term] = await Promise.all([
+    db.student.findUnique({
+      where: { id: pin.studentId },
+      select: {
+        firstName: true,
+        lastName: true,
+        admissionNumber: true,
+        guardianName: true,
+        guardianEmail: true,
+        guardianPhone: true,
+      },
+    }),
+    db.term.findUnique({
+      where: { id: pin.termId },
+      select: { name: true, session: { select: { name: true } } },
+    }),
+  ]);
+  if (!student || !term) return;
+  const name = to?.name ?? student.guardianName;
+  await notify(
+    { name, email: to?.email ?? student.guardianEmail, phone: student.guardianPhone },
+    'result_pin_fees',
+    {
+      guardian: name,
+      student: `${student.firstName} ${student.lastName}`,
+      admissionNumber: student.admissionNumber,
+      term: termLabelOf(term),
+      pin: pin.pin,
+      serial: pin.serial,
+      uses: String(pin.maxUses),
+      url: appUrl('/results/check'),
+    },
+    { subject: { type: 'ResultPin', id: pin.serial } },
+  );
+};
+
+/**
+ * For families who paid in full before the school switched free PINs on:
+ * a PIN for every fully paid invoice of the term that has none yet.
+ */
+export const issueFeesPaidPins = async (actor: ServiceActor, input: unknown) => {
+  assertCan(actor, 'result_pin.manage');
+  const { termId } = parseWith(feesPaidPinsSchema, input);
+  const settings = await getResultPinSettings();
+  if (!settings.freeWithFullFees) {
+    throw new PreconditionFailedError(
+      'Switch on "Free PIN when the term\'s fees are paid in full" first.',
+    );
+  }
+  const term = await db.term.findUnique({
+    where: { id: termId },
+    select: { name: true, session: { select: { name: true } } },
+  });
+  if (!term) throw new ValidationError([{ path: 'termId', message: 'Choose a term.' }]);
+  const invoices = await db.invoice.findMany({
+    where: {
+      termId,
+      status: 'PAID',
+      student: { deletedAt: null, resultPins: { none: { termId, revokedAt: null } } },
+    },
+    select: { number: true, studentId: true, termId: true },
+  });
+  const created: NonNullable<Awaited<ReturnType<typeof grantPinForPaidFees>>>[] = [];
+  // In batches, so one very large term never holds a single long transaction.
+  for (let index = 0; index < invoices.length; index += 50) {
+    const batch = invoices.slice(index, index + 50);
+    const pins = await db.$transaction(
+      async (tx) => {
+        const made = [];
+        for (const invoice of batch) {
+          const pin = await grantPinForPaidFees(tx, invoice);
+          if (pin) made.push(pin);
+        }
+        return made;
+      },
+      { timeout: 60_000 },
+    );
+    created.push(...pins);
+  }
+  await recordAudit({
+    actor: auditActorFor(actor),
+    action: 'PIN_ISSUED',
+    entityType: 'ResultPin',
+    entityLabel: `${created.length} free PINs, ${termLabelOf(term)}`,
+    after: { term: termLabelOf(term), count: created.length },
+    ...auditContextFor(actor),
+  });
+  for (const pin of created) await sendFeesPaidPin(pin);
+  return { issued: created.length, term: termLabelOf(term) };
+};
+
+/** The free PIN a fee payment produced, for the receipt page (the reference is unguessable). */
+export const feesPaidPinFor = async (studentId: string, termId: string) => {
+  const pin = await db.resultPin.findFirst({
+    where: { studentId, termId, source: 'FEES_PAID', revokedAt: null },
+    orderBy: { createdAt: 'desc' },
+    select: { serial: true, pinSealed: true, maxUses: true, useCount: true },
+  });
+  return pin ? { ...pin, value: revealPin(pin.pinSealed) } : null;
 };
 
 const normaliseName = (value: string) =>

@@ -20,6 +20,7 @@ export type TemplateKey =
   | 'fee_reminder'
   | 'payment_received'
   | 'result_pin'
+  | 'result_pin_fees'
   | 'test_message';
 
 export type RenderedMessage = {
@@ -48,6 +49,8 @@ export const WHATSAPP_TEMPLATE_BODIES: Record<Exclude<TemplateKey, 'test_message
     'Dear {{1}}, {{2}} received your payment of {{3}} for {{4}}. Receipt {{5}}: {{6}}',
   result_pin:
     'Dear {{1}}, thank you for your payment to {{2}}. The result PIN for {{3}}, {{4}}, is {{5}}. Check the result at {{6}}',
+  result_pin_fees:
+    'Dear {{1}}, thank you for paying the school fees for {{3}} in full. {{2}} gives you the {{4}} result PIN free: {{5}}. Check the result at {{6}} once it is released.',
 };
 
 const templates: Record<TemplateKey, (p: Params) => RenderedMessage> = {
@@ -192,6 +195,32 @@ const templates: Record<TemplateKey, (p: Params) => RenderedMessage> = {
     sms: `${p.school}: result PIN for ${p.student} (${p.term}) is ${p.pin}. Check at ${p.url}`,
     whatsapp: {
       name: 'nhc_result_pin',
+      params: [
+        p.guardian ?? '',
+        p.school ?? '',
+        p.student ?? '',
+        p.term ?? '',
+        p.pin ?? '',
+        p.url ?? '',
+      ],
+    },
+  }),
+  result_pin_fees: (p) => ({
+    email: {
+      subject: `Free result PIN for ${p.student}: ${p.term}`,
+      lines: [
+        `Dear ${p.guardian},`,
+        `Thank you for paying ${p.student}'s school fees for ${p.term} in full. As fees are fully paid, the result PIN for this term is free.`,
+        `Result PIN: ${p.pin}`,
+        `Serial number: ${p.serial}. Admission number: ${p.admissionNumber}.`,
+        `Once the results are released, enter the admission number, the term and this PIN at ${p.url}. The PIN works ${p.uses} times, and the report card also opens in the student and parent portals.`,
+        'Keep the PIN private: anyone with it and the admission number can see the result.',
+      ],
+      action: { url: p.url ?? '', label: 'Open the result checker' },
+    },
+    sms: `${p.school}: fees paid in full, thank you. ${p.student}'s ${p.term} result PIN: ${p.pin}. Check at ${p.url}`,
+    whatsapp: {
+      name: 'nhc_result_pin_fees',
       params: [
         p.guardian ?? '',
         p.school ?? '',

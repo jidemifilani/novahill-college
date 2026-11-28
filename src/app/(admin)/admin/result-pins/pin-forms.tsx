@@ -41,6 +41,7 @@ export const PinSettingsForm = ({ initial }: { initial: ResultPinSettings }) => 
   const [required, setRequired] = useState(initial.required);
   const [price, setPrice] = useState(String(initial.priceNaira));
   const [maxUses, setMaxUses] = useState(String(initial.maxUses));
+  const [freeWithFullFees, setFreeWithFullFees] = useState(initial.freeWithFullFees);
   const { busy, error, fields, run } = useSubmit();
 
   const submit = (event: FormEvent) => {
@@ -50,6 +51,7 @@ export const PinSettingsForm = ({ initial }: { initial: ResultPinSettings }) => 
         required,
         priceNaira: toWhole(price),
         maxUses: toWhole(maxUses),
+        freeWithFullFees,
       });
       toast.success('Result PIN settings saved');
       router.refresh();
@@ -69,6 +71,13 @@ export const PinSettingsForm = ({ initial }: { initial: ResultPinSettings }) => 
         onCheckedChange={setRequired}
         label="Report cards need a result PIN"
         description="When on, a published report card opens in the student and parent portals only once a PIN has been bought or issued for that term. When off, portals show published results freely; the public result checker always needs a PIN."
+      />
+      <Switch
+        id="pins-free-with-fees"
+        checked={freeWithFullFees}
+        onCheckedChange={setFreeWithFullFees}
+        label="Free PIN when the term's fees are paid in full"
+        description="The moment a term's invoice is fully paid (online or recorded at the bursary), the student gets that term's PIN at no cost, emailed to the family, and the report card opens in the portals. Families who have not paid in full can still buy a PIN."
       />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
@@ -246,5 +255,57 @@ export const RevokePinButton = ({ id, serial }: { id: string; serial: string }) 
         </div>
       </form>
     </Dialog>
+  );
+};
+
+/** PINs for families who paid in full before free PINs were switched on. */
+export const FeesPaidPinsButton = ({ terms }: { terms: { id: string; label: string }[] }) => {
+  const router = useRouter();
+  const [termId, setTermId] = useState(terms[0]?.id ?? '');
+  const { busy, error, fields, run } = useSubmit();
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void run(async () => {
+      const result = await api.post<{ issued: number; term: string }>(
+        '/api/admin/result-pins/fees-paid',
+        { termId },
+      );
+      toast.success(
+        result.issued === 0
+          ? `Every fully paid student already has a ${result.term} PIN`
+          : `${result.issued} free ${result.issued === 1 ? 'PIN' : 'PINs'} sent for ${result.term}`,
+      );
+      router.refresh();
+    });
+  };
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+      {error ? (
+        <InlineAlert tone="danger" title="PINs not sent">
+          {error}
+        </InlineAlert>
+      ) : null}
+      <Field
+        id="fees-paid-term"
+        label="Term"
+        hint="Students whose invoice for this term is paid in full and who have no PIN yet"
+        error={fields.termId}
+      >
+        <Select value={termId} onChange={(event) => setTermId(event.target.value)}>
+          {terms.map((term) => (
+            <option key={term.id} value={term.id}>
+              {term.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <div>
+        <Button type="submit" variant="secondary" loading={busy} disabled={terms.length === 0}>
+          <KeyRound aria-hidden size={16} strokeWidth={1.75} /> Send free PINs
+        </Button>
+      </div>
+    </form>
   );
 };

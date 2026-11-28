@@ -38,7 +38,11 @@ export const resultPinSettingsSchema = z.object({
     .int('Use a whole number.')
     .min(1, 'A PIN must work at least once.')
     .max(20, 'Allow 20 uses or fewer.'),
+  /** A free PIN for every student whose school fees for the term are paid in full. */
+  freeWithFullFees: z.boolean().default(false),
 });
+
+export const feesPaidPinsSchema = z.object({ termId: uuid });
 
 export const resultPinPurchaseSchema = z.object({
   admissionNumber,

@@ -10,7 +10,7 @@ import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { TERM_LABEL } from '@/lib/labels';
 import { METHOD_LABEL, PURPOSE_LABEL } from '@/server/billing-service';
 import { confirmPayment, getPaymentForCallback } from '@/server/payment-service';
-import { revealPin } from '@/server/result-pin-service';
+import { feesPaidPinFor, revealPin } from '@/server/result-pin-service';
 import { getSchoolProfile } from '@/server/settings-service';
 
 export const metadata: Metadata = { title: 'Payment', robots: { index: false } };
@@ -49,7 +49,9 @@ export default async function PaymentCallbackPage({
   const pin =
     payment?.resultPin && !payment.resultPin.revokedAt
       ? { ...payment.resultPin, value: revealPin(payment.resultPin.pinSealed) }
-      : null;
+      : payment?.status === 'SUCCESS' && payment.invoice?.status === 'PAID'
+        ? await feesPaidPinFor(payment.invoice.student.id, payment.invoice.term.id)
+        : null;
 
   const details = pinFor
     ? [

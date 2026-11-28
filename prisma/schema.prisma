@@ -184,10 +184,12 @@ enum PaymentPurpose {
   RESULT_PIN
 }
 
-/// How a result PIN came about: bought online, or issued by staff (cash, scholarship).
+/// How a result PIN came about: bought online, issued by staff (cash,
+/// scholarship), or given free because the term's school fees were paid in full.
 enum ResultPinSource {
   PURCHASED
   ISSUED
+  FEES_PAID
 }
 
 enum BackupKind {

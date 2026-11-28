@@ -60,7 +60,11 @@ export default async function ReportPage({ params }: { params: Promise<{ termId:
       {extras ? (
         <ReportCardView report={report} schoolName={school.schoolName} extras={extras} />
       ) : (
-        <ResultLocked priceNaira={access.settings.priceNaira} maxUses={access.settings.maxUses} />
+        <ResultLocked
+          priceNaira={access.settings.priceNaira}
+          maxUses={access.settings.maxUses}
+          freeWithFullFees={access.settings.freeWithFullFees}
+        />
       )}
     </div>
   );

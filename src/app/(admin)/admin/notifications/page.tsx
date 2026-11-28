@@ -32,6 +32,7 @@ const TEMPLATE_LABEL: Record<string, string> = {
   fee_reminder: 'Fee reminder',
   payment_received: 'Payment received',
   result_pin: 'Result PIN',
+  result_pin_fees: 'Free result PIN (fees paid)',
   test_message: 'Test message',
 };
 const MODE_LABEL: Record<string, string> = {

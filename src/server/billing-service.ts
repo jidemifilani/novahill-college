@@ -21,6 +21,7 @@ import type { ClassLevel, FeeGroup, InvoiceStatus } from '@/generated/prisma/enu
 import { nextInvoiceNumber, nextReceiptNumber } from './counter';
 import { notifyMany, type NotifyJob } from './notifications';
 import { assertParentOf } from './parent-service';
+import { grantPinForPaidFees, sendFeesPaidPin } from './result-pin-service';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
 /**
@@ -271,12 +272,16 @@ export const applyPaymentToInvoice = async (
   const invoice = await tx.invoice.update({
     where: { id: invoiceId },
     data: { paidKobo: { increment: amountKobo } },
-    select: { totalKobo: true, paidKobo: true },
+    select: { totalKobo: true, paidKobo: true, studentId: true, termId: true, number: true },
   });
-  await tx.invoice.update({
-    where: { id: invoiceId },
-    data: { status: statusFor(invoice.totalKobo, invoice.paidKobo) },
-  });
+  const status = statusFor(invoice.totalKobo, invoice.paidKobo);
+  await tx.invoice.update({ where: { id: invoiceId }, data: { status } });
+  // Paid in full: a free result PIN, when the school gives them with fees.
+  const freePin =
+    status === 'PAID' && invoice.paidKobo - amountKobo < invoice.totalKobo
+      ? await grantPinForPaidFees(tx, invoice)
+      : null;
+  return { status, freePin };
 };
 
 export const recordManualPayment = async (actor: ServiceActor, input: unknown) => {
@@ -321,7 +326,7 @@ export const recordManualPayment = async (actor: ServiceActor, input: unknown) =
         note: data.note ?? null,
       },
     });
-    await applyPaymentToInvoice(tx, invoice.id, amountKobo);
+    const { freePin } = await applyPaymentToInvoice(tx, invoice.id, amountKobo);
     await recordAudit(
       {
         actor: auditActorFor(actor),
@@ -338,9 +343,10 @@ export const recordManualPayment = async (actor: ServiceActor, input: unknown) =
       },
       tx,
     );
-    return created;
+    return { created, freePin };
   });
-  return payment;
+  if (payment.freePin) await sendFeesPaidPin(payment.freePin);
+  return payment.created;
 };
 
 // ── Receipts ────────────────────────────────────────────────────────────────

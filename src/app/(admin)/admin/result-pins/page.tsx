@@ -15,7 +15,13 @@ import { formatDateTime } from '@/lib/utils';
 import { listTerms, termLabel } from '@/server/academic-service';
 import { getResultPinSettings, listResultPins } from '@/server/result-pin-service';
 
-import { IssuePinForm, PinSettingsForm, RevokePinButton } from './pin-forms';
+import { FeesPaidPinsButton, IssuePinForm, PinSettingsForm, RevokePinButton } from './pin-forms';
+
+const SOURCE_BADGE = {
+  PURCHASED: { tone: 'accent', label: 'Bought online' },
+  ISSUED: { tone: 'neutral', label: 'Issued' },
+  FEES_PAID: { tone: 'success', label: 'Free, fees paid' },
+} as const;
 
 export const metadata: Metadata = { title: 'Result PINs' };
 
@@ -76,6 +82,22 @@ export default async function ResultPinsPage({
         </Card>
       </div>
 
+      {settings.freeWithFullFees ? (
+        <Card className="mb-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fg text-lg font-semibold">Free PINs for fees paid in full</h2>
+            <p className="text-muted text-sm">
+              New full payments get their PIN automatically. For families who paid in full before
+              this was switched on, send their PINs here; anyone who already has a PIN for the term
+              is skipped.
+            </p>
+          </div>
+          <FeesPaidPinsButton
+            terms={terms.map((term) => ({ id: term.id, label: termLabel(term) }))}
+          />
+        </Card>
+      ) : null}
+
       <Card className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Stat label="PINs sold online" value={String(list.soldCount)} />
         <Stat label="Taken online" value={formatNaira(list.soldKobo)} />
@@ -133,11 +155,10 @@ export default async function ResultPinsPage({
                   </Td>
                   <Td className="whitespace-nowrap">{row.term}</Td>
                   <Td>
-                    {row.source === 'PURCHASED' ? (
-                      <Badge tone="accent">Online{row.receipt ? `, ${row.receipt}` : ''}</Badge>
-                    ) : (
-                      <Badge tone="neutral">Issued</Badge>
-                    )}
+                    <Badge tone={SOURCE_BADGE[row.source].tone}>
+                      {SOURCE_BADGE[row.source].label}
+                      {row.receipt ? `, ${row.receipt}` : ''}
+                    </Badge>
                   </Td>
                   <Td className="whitespace-nowrap tabular-nums">
                     {row.revoked ? <Badge tone="danger">Cancelled</Badge> : row.uses}

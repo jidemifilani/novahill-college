@@ -8,14 +8,18 @@ import {
 } from '@/lib/api/errors';
 import type { CurrentGuardian } from '@/lib/auth/current-user';
 import { db } from '@/lib/db';
+import { issueInvoices, recordManualPayment } from '@/server/billing-service';
 import { simulateCheckout } from '@/server/payments/gateway';
 import {
   confirmPayment,
   getPaymentForCallback,
+  startFeePayment,
   startParentResultPinPurchase,
   startResultPinPurchase,
 } from '@/server/payment-service';
 import {
+  feesPaidPinFor,
+  issueFeesPaidPins,
   issueResultPin,
   openResultPass,
   redeemResultPin,
@@ -262,5 +266,122 @@ describe('result PINs', () => {
     const fx = await setup();
     await updateResultPinSettings(fx.actor, { required: false, priceNaira: 1500, maxUses: 2 });
     expect((await resultAccessFor(fx.ada.id, fx.term.id)).open).toBe(true);
+  });
+});
+
+describe('free result PINs for school fees paid in full', () => {
+  beforeEach(async () => {
+    sent.length = 0;
+    await resetDatabase();
+  });
+
+  const feesSetup = async (freeWithFullFees: boolean) => {
+    const fx = await setup();
+    await updateResultPinSettings(fx.actor, {
+      required: true,
+      priceNaira: 1500,
+      maxUses: 3,
+      freeWithFullFees,
+    });
+    const { actor: bursar } = await createStaff('bursar');
+    await db.feeItem.create({
+      data: {
+        label: 'Tuition',
+        group: 'ALL',
+        amountKobo: 40_000_00,
+        frequency: 'PER_TERM',
+        sortOrder: 1,
+      },
+    });
+    await issueInvoices(bursar, { termId: fx.term.id, classId: '', dueDate: '2026-09-30' });
+    const invoice = await db.invoice.findFirstOrThrow({ where: { studentId: fx.ada.id } });
+    await db.student.update({
+      where: { id: fx.ada.id },
+      data: { guardianEmail: 'ada.home@example.com' },
+    });
+    const pay = (amountNaira: number) =>
+      recordManualPayment(bursar, {
+        invoiceId: invoice.id,
+        amountNaira,
+        method: 'CASH',
+        providerReference: '',
+        paidOn: '2026-09-20',
+        note: '',
+      });
+    return { ...fx, bursar, invoice, pay };
+  };
+
+  it('gives the PIN the moment the invoice is paid in full, and emails it', async () => {
+    const fx = await feesSetup(true);
+    await fx.pay(25_000);
+    expect(await db.resultPin.count()).toBe(0);
+    expect((await resultAccessFor(fx.ada.id, fx.term.id)).open).toBe(false);
+
+    await fx.pay(15_000);
+    const pin = await db.resultPin.findFirstOrThrow();
+    expect(pin).toMatchObject({ source: 'FEES_PAID', studentId: fx.ada.id, maxUses: 3 });
+    expect((await resultAccessFor(fx.ada.id, fx.term.id)).open).toBe(true);
+    const shown = await feesPaidPinFor(fx.ada.id, fx.term.id);
+    expect(shown?.value).toMatch(/^\d{4}-\d{4}-\d{4}$/);
+    expect(
+      sent.some(
+        (mail) => mail.to === 'ada.home@example.com' && mail.text.includes(shown?.value ?? '-'),
+      ),
+    ).toBe(true);
+
+    // It works on the public checker like a bought PIN.
+    const opened = await redeemResultPin(
+      { admissionNumber: fx.ada.admissionNumber, termId: fx.term.id, pin: shown?.value ?? '' },
+      client(),
+    );
+    expect(opened.usesLeft).toBe(2);
+  });
+
+  it('gives a free PIN for an online fee payment too', async () => {
+    const fx = await feesSetup(true);
+    const guardian = await db.guardian.create({
+      data: { email: 'dad@example.com', firstName: 'Dad', lastName: 'Test', status: 'ACTIVE' },
+    });
+    const { reference } = await startFeePayment(
+      {
+        id: guardian.id,
+        email: guardian.email,
+        firstName: 'Dad',
+        lastName: 'Test',
+        fullName: 'Dad Test',
+        phone: null,
+        preferredChannel: 'EMAIL',
+        sessionId: 'test',
+        childIds: [fx.ada.id],
+      },
+      { invoiceId: fx.invoice.id },
+    );
+    simulateCheckout(reference, fx.invoice.totalKobo, true);
+    expect(await confirmPayment(reference, 'callback')).toBe('success');
+    expect(await db.resultPin.count({ where: { source: 'FEES_PAID' } })).toBe(1);
+    expect(
+      sent.some((mail) => mail.to === 'dad@example.com' && /Result PIN: \d{4}-/.test(mail.text)),
+    ).toBe(true);
+  });
+
+  it('gives nothing while the option is off, and catches up when it is switched on', async () => {
+    const fx = await feesSetup(false);
+    await fx.pay(40_000);
+    expect(await db.resultPin.count()).toBe(0);
+    await expect(issueFeesPaidPins(fx.actor, { termId: fx.term.id })).rejects.toBeInstanceOf(
+      PreconditionFailedError,
+    );
+
+    await updateResultPinSettings(fx.actor, {
+      required: true,
+      priceNaira: 1500,
+      maxUses: 3,
+      freeWithFullFees: true,
+    });
+    // The portal opens straight away; the catch-up sends the PIN for the checker.
+    expect((await resultAccessFor(fx.ada.id, fx.term.id)).open).toBe(true);
+    expect((await issueFeesPaidPins(fx.actor, { termId: fx.term.id })).issued).toBe(1);
+    expect((await issueFeesPaidPins(fx.actor, { termId: fx.term.id })).issued).toBe(0);
+    expect(await db.resultPin.count({ where: { source: 'FEES_PAID' } })).toBe(1);
   });
 });

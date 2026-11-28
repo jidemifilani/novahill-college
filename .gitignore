@@ -33,5 +33,5 @@ blob-report
 !.vscode/extensions.json
 
 # database backups (personal data: never commit)
-backups
+/backups
 scripts/.*.tmp.mjs

@@ -2,8 +2,12 @@
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { animate, useMotionValue, useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useEffect, useRef, type ReactNode } from 'react';
 
+import { FullMotion } from '@/components/motion/full-motion';
+import { SWIPE } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 import { Button } from './button';
@@ -118,29 +122,71 @@ export const Sheet = ({
   children: ReactNode;
 }) => {
   const focusReturn = useFocusReturn();
+  // Drag to dismiss (CLAUDE.md section 2.4): the sheet follows the finger,
+  // then a flick or a drag past 80 px slides it away at the finger's speed;
+  // anything less springs it back. The close button and Escape still work.
+  const x = useMotionValue(0);
+  const reduceMotion = useReducedMotion();
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) x.set(0);
+  }, [open, x]);
+
+  const settle = (dismiss: boolean, velocity: number) => {
+    if (!dismiss) {
+      void animate(x, 0, { type: 'spring', stiffness: 420, damping: 38, velocity });
+      return;
+    }
+    if (reduceMotion) {
+      onOpenChange(false);
+      return;
+    }
+    const width = panel.current?.offsetWidth ?? 352;
+    void animate(x, width, { type: 'spring', bounce: 0, duration: 0.3, velocity }).then(() =>
+      onOpenChange(false),
+    );
+  };
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={overlayClasses} />
-        <DialogPrimitive.Content
-          {...focusReturn}
-          className="glass-strong fixed inset-y-0 right-0 z-50 flex w-[min(22rem,100vw)] flex-col gap-4 overflow-y-auto p-5 outline-none data-[state=open]:animate-[sheet-in_280ms_var(--ease-out-expo)]"
-        >
-          <div className="flex items-center justify-between">
-            <DialogPrimitive.Title className="text-fg text-lg font-semibold">
-              {title}
-            </DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">
-              Navigation
-            </DialogPrimitive.Description>
-            <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon" aria-label="Close menu">
-                <X aria-hidden size={20} strokeWidth={1.75} />
-              </Button>
-            </DialogPrimitive.Close>
-          </div>
-          {children}
-        </DialogPrimitive.Content>
+        <FullMotion>
+          <DialogPrimitive.Content {...focusReturn} asChild>
+            <m.div
+              ref={panel}
+              drag="x"
+              dragDirectionLock
+              dragConstraints={{ left: 0 }}
+              dragElastic={{ left: 0, right: 1 }}
+              dragMomentum={false}
+              onDragEnd={(_, info) =>
+                settle(
+                  info.offset.x >= SWIPE.distance || info.velocity.x >= SWIPE.velocity,
+                  info.velocity.x,
+                )
+              }
+              style={{ x }}
+              className="glass-strong fixed inset-y-0 right-0 z-50 flex w-[min(22rem,100vw)] flex-col gap-4 overflow-y-auto p-5 outline-none data-[state=open]:animate-[sheet-in_280ms_var(--ease-out-expo)]"
+            >
+              <div className="flex items-center justify-between">
+                <DialogPrimitive.Title className="text-fg text-lg font-semibold">
+                  {title}
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description className="sr-only">
+                  Navigation
+                </DialogPrimitive.Description>
+                <DialogPrimitive.Close asChild>
+                  <Button variant="ghost" size="icon" aria-label="Close menu">
+                    <X aria-hidden size={20} strokeWidth={1.75} />
+                  </Button>
+                </DialogPrimitive.Close>
+              </div>
+              {children}
+            </m.div>
+          </DialogPrimitive.Content>
+        </FullMotion>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

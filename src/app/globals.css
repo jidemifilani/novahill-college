@@ -418,9 +418,37 @@ html[data-theme='light'] .ambient-backdrop::before {
 }
 
 /* Paused when the tab is hidden (set by the ambient controller). */
+/* Holographic hover ripple (components/motion/hover-sheen.tsx). */
+.hover-sheen {
+  background: radial-gradient(
+    260px circle at var(--sheen-x, -400px) var(--sheen-y, -400px),
+    color-mix(in oklab, var(--color-accent) 16%, transparent),
+    transparent 70%
+  );
+}
+
+/* The current-page highlight in the menus morphs from the old link to the
+   new one with the route's view transition: no JavaScript involved. */
+::view-transition-group(site-nav-pill),
+::view-transition-group(admin-nav-pill) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
 /* Low-data mode (recommendation 45): no blurred backdrop, no drifting sheen. */
 html[data-lite] .ambient-backdrop {
   display: none;
+}
+/* ...and no scroll reveals: content is simply there (Motion's inline styles lose to !important). */
+html[data-lite] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 html[data-lite] .holo::before {
   animation: none;

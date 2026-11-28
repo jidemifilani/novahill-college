@@ -105,12 +105,20 @@ const NavList = ({ items, onNavigate }: { items: AdminNavItem[]; onNavigate?: ()
                       onClick={onNavigate}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'nav-weight press focus-visible:ring-accent flex min-h-11 items-center gap-3 rounded-md px-3 text-sm outline-none focus-visible:ring-2',
-                        active
-                          ? 'bg-accent-soft text-fg'
-                          : 'text-muted hover:bg-glass-strong hover:text-fg',
+                        'nav-weight press focus-visible:ring-accent relative isolate flex min-h-11 items-center gap-3 rounded-md px-3 text-sm outline-none focus-visible:ring-2',
+                        active ? 'text-fg' : 'text-muted hover:bg-glass-strong hover:text-fg',
                       )}
                     >
+                      {active ? (
+                        <span
+                          aria-hidden
+                          className={cn(
+                            'bg-accent-soft absolute inset-0 -z-10 rounded-md',
+                            // Only the always-visible rail morphs; the phone sheet does not.
+                            !onNavigate && '[view-transition-name:admin-nav-pill]',
+                          )}
+                        />
+                      ) : null}
                       <Icon
                         aria-hidden
                         size={20}

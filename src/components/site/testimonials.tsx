@@ -1,5 +1,6 @@
 import { Quote } from 'lucide-react';
 
+import { RevealGroup, RevealItem } from '@/components/motion/reveal';
 import { SectionHeading } from '@/components/site/blocks';
 import { Card, Section } from '@/components/ui/surface';
 import { listPublishedTestimonials } from '@/server/showcase-service';
@@ -22,9 +23,9 @@ export const Testimonials = async ({
   return (
     <Section labelledBy="testimonials-heading" className={className}>
       <SectionHeading id="testimonials-heading" eyebrow="In their words" title={title} />
-      <ul className="grid gap-4 md:grid-cols-3">
+      <RevealGroup className="grid gap-4 md:grid-cols-3">
         {rows.map((row) => (
-          <li key={row.id}>
+          <RevealItem key={row.id}>
             <Card className="flex h-full flex-col gap-4">
               <Quote aria-hidden size={24} strokeWidth={1.75} className="text-accent-text" />
               <figure className="flex flex-1 flex-col justify-between gap-4">
@@ -35,9 +36,9 @@ export const Testimonials = async ({
                 </figcaption>
               </figure>
             </Card>
-          </li>
+          </RevealItem>
         ))}
-      </ul>
+      </RevealGroup>
     </Section>
   );
 };

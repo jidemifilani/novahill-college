@@ -18,27 +18,38 @@ import { IntentLink } from './intent-link';
 const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
 
-/** Desktop links: weight morphs 500 -> 600 on hover, focus and the current page. */
+/**
+ * Desktop links: weight morphs 500 -> 600 on hover, focus and the current
+ * page, and the highlight slides from the old page's link to the new one,
+ * so the eye follows where it went.
+ */
 export const DesktopNav = () => {
   const pathname = usePathname();
   return (
     <ul className="hidden items-center gap-1 lg:flex">
-      {PUBLIC_NAV.map((item) => (
-        <li key={item.href}>
-          <IntentLink
-            href={item.href}
-            aria-current={isActive(pathname, item.href) ? 'page' : undefined}
-            className={cn(
-              'nav-weight focus-visible:ring-accent inline-flex min-h-11 items-center rounded-md px-3 text-[0.9375rem] outline-none focus-visible:ring-2',
-              isActive(pathname, item.href)
-                ? 'text-fg bg-glass-strong'
-                : 'text-muted hover:text-fg',
-            )}
-          >
-            {item.label}
-          </IntentLink>
-        </li>
-      ))}
+      {PUBLIC_NAV.map((item) => {
+        const active = isActive(pathname, item.href);
+        return (
+          <li key={item.href}>
+            <IntentLink
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'nav-weight focus-visible:ring-accent relative isolate inline-flex min-h-11 items-center rounded-md px-3 text-[0.9375rem] outline-none focus-visible:ring-2',
+                active ? 'text-fg' : 'text-muted hover:text-fg',
+              )}
+            >
+              {active ? (
+                <span
+                  aria-hidden
+                  className="bg-glass-strong absolute inset-0 -z-10 rounded-md [view-transition-name:site-nav-pill]"
+                />
+              ) : null}
+              {item.label}
+            </IntentLink>
+          </li>
+        );
+      })}
     </ul>
   );
 };

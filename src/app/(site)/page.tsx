@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+import { RevealGroup, RevealItem } from '@/components/motion/reveal';
 import { EventRow, NewsCard, PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
 import { JsonLd } from '@/components/site/json-ld';
@@ -212,13 +213,13 @@ export default async function HomePage() {
             </EmptyState>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-3">
+          <RevealGroup as="div" className="grid gap-4 md:grid-cols-3">
             {news.map((post) => (
-              <div key={post.id} className="relative">
+              <RevealItem as="div" key={post.id} className="relative">
                 <NewsCard post={post} />
-              </div>
+              </RevealItem>
             ))}
-          </div>
+          </RevealGroup>
         )}
       </Section>
 
@@ -250,15 +251,17 @@ export default async function HomePage() {
 
       <Section labelledBy="values-heading" className="mt-24">
         <SectionHeading id="values-heading" eyebrow="Our motto" title={school.motto} />
-        <div className="grid gap-4 md:grid-cols-3">
+        <RevealGroup as="div" className="grid gap-4 md:grid-cols-3">
           {VALUES.map((value, index) => (
-            <Card key={value.title} className="flex flex-col gap-2">
-              <Badge tone={index === 1 ? 'gold' : 'accent'}>0{index + 1}</Badge>
-              <h3 className="text-fg text-lg font-semibold">{value.title}</h3>
-              <p className="text-muted text-[0.9375rem]">{value.body}</p>
-            </Card>
+            <RevealItem as="div" key={value.title}>
+              <Card className="flex h-full flex-col gap-2">
+                <Badge tone={index === 1 ? 'gold' : 'accent'}>0{index + 1}</Badge>
+                <h3 className="text-fg text-lg font-semibold">{value.title}</h3>
+                <p className="text-muted text-[0.9375rem]">{value.body}</p>
+              </Card>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </Section>
 
       <Testimonials className="mt-24" />

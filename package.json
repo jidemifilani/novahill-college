@@ -28,6 +28,7 @@
     "test:components": "vitest run --project components",
     "test:integration": "vitest run --project integration",
     "test:db:setup": "node scripts/setup-test-db.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
     "verify": "pnpm typecheck && pnpm lint && pnpm test",

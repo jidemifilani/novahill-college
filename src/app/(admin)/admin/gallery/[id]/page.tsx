@@ -5,6 +5,7 @@ import { ExternalLink, Images } from 'lucide-react';
 
 import { ApiAction } from '@/components/admin/api-action';
 import { AdminPageHeader } from '@/components/admin/page-header';
+import { AnimatedItem, AnimatedList } from '@/components/motion/animated-list';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Card } from '@/components/ui/surface';
@@ -87,9 +88,9 @@ export default async function EditAlbumPage({ params }: { params: Promise<{ id: 
               </EmptyState>
             </Card>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <AnimatedList className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {album.photos.map((photo, index) => (
-                <li key={photo.id}>
+                <AnimatedItem key={photo.id}>
                   <PhotoCard
                     photo={{
                       id: photo.id,
@@ -102,9 +103,9 @@ export default async function EditAlbumPage({ params }: { params: Promise<{ id: 
                     position={index + 1}
                     isCover={album.coverPhotoId === photo.id}
                   />
-                </li>
+                </AnimatedItem>
               ))}
-            </ul>
+            </AnimatedList>
           )}
         </section>
       </div>

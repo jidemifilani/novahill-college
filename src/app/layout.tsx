@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
+import { MotionProvider } from '@/components/motion/motion-provider';
 import { AmbientController } from '@/components/site/ambient-controller';
 import { OfflineSupport } from '@/components/site/offline-support';
 import { ToastProvider } from '@/components/ui/toast';
@@ -64,6 +65,7 @@ export const viewport: Viewport = {
 const RootLayout = async ({ children }: { children: React.ReactNode }) => {
   const theme = themeAttribute((await cookies()).get(THEME_COOKIE)?.value);
   const lite = await isLiteRequest();
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
     <html
@@ -80,8 +82,12 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
         >
           Skip to main content
         </a>
+        {/* Without JavaScript, scroll-reveal content is simply shown. */}
+        <noscript>
+          <style>{'[data-reveal]{opacity:1!important;transform:none!important}'}</style>
+        </noscript>
         <div className="ambient-backdrop" aria-hidden />
-        {children}
+        <MotionProvider nonce={nonce}>{children}</MotionProvider>
         <ToastProvider />
         <AmbientController />
         <OfflineSupport />

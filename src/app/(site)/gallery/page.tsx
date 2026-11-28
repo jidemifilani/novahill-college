@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { Images } from 'lucide-react';
 
+import { HoverSheen } from '@/components/motion/hover-sheen';
 import { IntentLink } from '@/components/site/intent-link';
 import { EmptyState } from '@/components/ui/feedback';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
@@ -41,7 +42,8 @@ export default async function GalleryPage() {
                 href={`/gallery/${album.slug}`}
                 className="group focus-visible:ring-accent block h-full rounded-xl outline-none focus-visible:ring-2"
               >
-                <Card className="press group-hover:border-line-strong flex h-full flex-col gap-3 overflow-hidden p-0 transition-colors">
+                <Card className="press group-hover:border-line-strong relative isolate flex h-full flex-col gap-3 overflow-hidden p-0 transition-colors">
+                  <HoverSheen />
                   {album.cover ? (
                     <Image
                       src={`/files/${album.cover.fileId}`}

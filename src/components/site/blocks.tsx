@@ -1,6 +1,7 @@
 import { CalendarDays, Clock, MapPin } from 'lucide-react';
 import { ViewTransition, type ReactNode } from 'react';
 
+import { HoverSheen } from '@/components/motion/hover-sheen';
 import { Badge, Card, Eyebrow } from '@/components/ui/surface';
 import { HoloArt } from '@/components/ui/holo-art';
 import { EVENT_CATEGORY_LABEL, NEWS_CATEGORY_LABEL } from '@/lib/labels';
@@ -69,8 +70,9 @@ export const NewsCard = ({ post, large = false }: { post: NewsCardData; large?: 
   <Card
     as="article"
     padded={false}
-    className={cn('group relative flex flex-col overflow-hidden', large && 'md:col-span-2')}
+    className={cn('group relative isolate flex flex-col overflow-hidden', large && 'md:col-span-2')}
   >
+    <HoverSheen />
     <ViewTransition name={`news-cover-${post.slug}`} share="morph" default="none">
       <div className={cn('relative overflow-hidden', large ? 'aspect-[16/8]' : 'aspect-[16/9]')}>
         <HoloArt

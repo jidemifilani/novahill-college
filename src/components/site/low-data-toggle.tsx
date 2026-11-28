@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { Switch } from '@/components/ui/form';
+import { Switch } from '@/components/ui/switch';
 import { LITE_COOKIE } from '@/lib/low-data';
 
 /**

@@ -43,6 +43,7 @@ export default async function PortalHome() {
         {[
           ['/portal/timetable', 'My timetable'],
           ['/portal/homework', 'Homework'],
+          ['/portal/clubs', 'Clubs'],
         ].map(([href, label]) => (
           <IntentLink
             key={href}

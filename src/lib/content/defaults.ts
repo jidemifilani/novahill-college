@@ -497,4 +497,24 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
         'If a child is in immediate danger, call the police on 112 now. Do not wait for a reply to this form.',
     },
   },
+  transport: {
+    intro: {
+      eyebrow: 'School bus',
+      title: 'Getting to school safely',
+      body: 'Our buses run every school day on fixed routes across Lekki, Ajah, Victoria Island and Ikoyi. Each bus has a trained driver and a bus attendant, and parents can see their child\u2019s stop in the parent portal.',
+    },
+    rules: {
+      title: 'How the bus service works',
+      items: [
+        'Students wait at their stop five minutes before the pick-up time; the bus waits at most two minutes.',
+        'The bus attendant checks every student on and off the bus against the rider list.',
+        'In the afternoon, younger students are handed only to an adult on the pickup list, unless a parent has agreed otherwise in writing.',
+        'Seats are paid for by the term, with the school fees. There are no refunds for days not used.',
+      ],
+    },
+    booking: {
+      title: 'Booking a seat',
+      body: 'Ask the bursary for a seat on the route nearest your home. Seats are limited and go to current riders first, then in the order requests arrive.',
+    },
+  },
 };

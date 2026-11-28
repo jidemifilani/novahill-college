@@ -60,3 +60,13 @@ export const ALUMNI_OFFER_VALUES = [
 ] as const;
 export const REPORTER_ROLE_VALUES = ['PARENT', 'STUDENT', 'STAFF', 'OTHER'] as const;
 export const CONCERN_STATUS_VALUES = ['NEW', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CLOSED'] as const;
+
+// Clubs meet on school days and Saturdays.
+export const WEEKDAY_VALUES = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;

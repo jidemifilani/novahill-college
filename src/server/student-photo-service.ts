@@ -23,7 +23,7 @@ import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 export const PHOTO_PURPOSE = 'student_photo';
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
-const encodePassport = async (input: Uint8Array) => {
+export const encodePassport = async (input: Uint8Array) => {
   const data = await sharp(input, { failOn: 'error' })
     .rotate()
     .resize({ width: 600, height: 800, fit: 'cover', position: 'attention' })

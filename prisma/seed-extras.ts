@@ -925,6 +925,178 @@ const seedCommunity = async (db: PrismaClient, { note, isProduction }: SeedHelpe
   note('sample alumni', alumni);
 };
 
+// ── School bus and clubs (development only) ───────────────────────────────
+
+const SAMPLE_ROUTES = [
+  {
+    code: 'R1',
+    name: 'Lekki Phase 1 to Ajah (sample)',
+    description: 'Along the Lekki-Epe Expressway.',
+    morningDeparts: '06:20',
+    afternoonDeparts: '14:20',
+    feePerTermKobo: 85_000_00,
+    seats: 30,
+    driverName: 'Mr Sunday Eze',
+    driverPhone: '0803 000 1101',
+    sortOrder: 1,
+    stops: [
+      {
+        name: 'Ajah under-bridge',
+        landmark: 'By the bus terminal',
+        pickupTime: '06:20',
+        dropoffTime: '15:25',
+      },
+      {
+        name: 'Abraham Adesanya roundabout',
+        landmark: null,
+        pickupTime: '06:35',
+        dropoffTime: '15:10',
+      },
+      {
+        name: 'Chevron roundabout',
+        landmark: 'Opposite the filling station',
+        pickupTime: '06:50',
+        dropoffTime: '14:55',
+      },
+      {
+        name: 'Lekki Phase 1 gate',
+        landmark: 'Admiralty Way entrance',
+        pickupTime: '07:05',
+        dropoffTime: '14:40',
+      },
+    ],
+  },
+  {
+    code: 'R2',
+    name: 'Ikoyi and Victoria Island (sample)',
+    description: null,
+    morningDeparts: '06:40',
+    afternoonDeparts: '14:20',
+    feePerTermKobo: 75_000_00,
+    seats: 18,
+    driverName: 'Mrs Grace Udo',
+    driverPhone: '0803 000 1102',
+    sortOrder: 2,
+    stops: [
+      {
+        name: 'Falomo roundabout',
+        landmark: 'By the shopping centre',
+        pickupTime: '06:40',
+        dropoffTime: '15:00',
+      },
+      { name: 'Adeola Odeku Street', landmark: null, pickupTime: '06:55', dropoffTime: '14:45' },
+    ],
+  },
+];
+
+const SAMPLE_CLUBS = [
+  {
+    name: 'Debate and Literary Society',
+    description: 'Weekly debates, public speaking and the inter-school debate competition.',
+    meetingDay: 'Thursday',
+    meetingTime: '2:30 to 3:30 pm',
+    venue: 'School hall',
+    patronName: 'Mrs Okafor',
+    levels: [],
+    capacity: 40,
+  },
+  {
+    name: 'JETS Club',
+    description:
+      'Junior Engineers, Technicians and Scientists: build projects for the state science fair.',
+    meetingDay: 'Tuesday',
+    meetingTime: '2:30 to 4:00 pm',
+    venue: 'Physics laboratory',
+    patronName: 'Mr Adeyemi',
+    levels: ['JSS2', 'JSS3', 'SSS1', 'SSS2'],
+    capacity: 30,
+  },
+  {
+    name: 'Coding Club',
+    description: 'Learn to build websites and games, from Scratch to Python.',
+    meetingDay: 'Wednesday',
+    meetingTime: '2:30 to 3:30 pm',
+    venue: 'ICT suite',
+    patronName: 'Mr Bello',
+    levels: [],
+    capacity: 24,
+  },
+  {
+    name: 'Press Club',
+    description: 'Write, photograph and edit the termly school magazine.',
+    meetingDay: 'Friday',
+    meetingTime: '1:30 to 2:30 pm',
+    venue: 'Library',
+    patronName: 'Miss Adebayo',
+    levels: [],
+    capacity: null,
+  },
+  {
+    name: 'Drama Club',
+    description: 'Rehearse and stage the end-of-year play, including a Yoruba folk tale.',
+    meetingDay: 'Monday',
+    meetingTime: '2:30 to 4:00 pm',
+    venue: 'School hall',
+    patronName: 'Mrs Nwachukwu',
+    levels: [],
+    capacity: 35,
+  },
+  {
+    name: 'Chess Club',
+    description: 'From the first moves to tournament play.',
+    meetingDay: 'Thursday',
+    meetingTime: '2:30 to 3:30 pm',
+    venue: 'Room 12',
+    patronName: null,
+    levels: ['JSS1', 'JSS2', 'JSS3'],
+    capacity: 20,
+  },
+] as const;
+
+const seedTransportAndClubs = async (db: PrismaClient, { note, isProduction }: SeedHelpers) => {
+  if (isProduction) return;
+  const riders = await db.student.findMany({
+    where: { deletedAt: null, status: 'ACTIVE' },
+    orderBy: { admissionNumber: 'asc' },
+    take: 14,
+    select: { id: true },
+  });
+
+  let routes = 0;
+  for (const { stops, ...route } of SAMPLE_ROUTES) {
+    if (await db.busRoute.findUnique({ where: { code: route.code } })) continue;
+    const created = await db.busRoute.create({
+      data: {
+        ...route,
+        stops: { create: stops.map((stop, index) => ({ ...stop, sortOrder: index })) },
+      },
+      include: { stops: { orderBy: { sortOrder: 'asc' } } },
+    });
+    // A few riders on each new route, spread over its stops.
+    const share = route.code === 'R1' ? riders.slice(0, 9) : riders.slice(9, 14);
+    for (const [index, rider] of share.entries()) {
+      const stop = created.stops[index % created.stops.length];
+      if (stop) await db.student.update({ where: { id: rider.id }, data: { busStopId: stop.id } });
+    }
+    routes += 1;
+  }
+  note('sample bus routes', routes);
+
+  let clubs = 0;
+  for (const [index, club] of SAMPLE_CLUBS.entries()) {
+    if (await db.club.findUnique({ where: { name: club.name } })) continue;
+    const created = await db.club.create({
+      data: { ...club, levels: [...club.levels], sortOrder: index, isOpen: true, isActive: true },
+    });
+    const members = riders.filter((_, position) => position % SAMPLE_CLUBS.length === index);
+    for (const member of members) {
+      await db.clubMembership.create({ data: { clubId: created.id, studentId: member.id } });
+    }
+    clubs += 1;
+  }
+  note('sample clubs', clubs);
+};
+
 export const EXTRA_FINGERPRINT_TABLES = [
   'guardians',
   'guardian_students',
@@ -940,6 +1112,10 @@ export const EXTRA_FINGERPRINT_TABLES = [
   'testimonials',
   'job_postings',
   'alumni_profiles',
+  'bus_routes',
+  'bus_stops',
+  'clubs',
+  'club_memberships',
   'albums',
   'photos',
 ];
@@ -956,4 +1132,5 @@ export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
   await seedLessonNotes(db, helpers);
   await seedShowcase(db, helpers);
   await seedCommunity(db, helpers);
+  await seedTransportAndClubs(db, helpers);
 };

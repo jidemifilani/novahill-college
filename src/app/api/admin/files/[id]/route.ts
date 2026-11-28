@@ -10,6 +10,7 @@ import { fileResponseHeaders } from '@/server/storage-service';
 const OWNER_PERMISSION: Partial<Record<string, PermissionKey>> = {
   Application: 'application.read',
   JobApplication: 'career.manage',
+  PickupContact: 'pickup.check',
 };
 
 /** Private uploads, for staff whose role covers what the file belongs to. */

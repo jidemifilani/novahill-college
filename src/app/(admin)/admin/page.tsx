@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowRight, ClipboardList, FileSpreadsheet, Inbox, Mail, Users } from 'lucide-react';
 
@@ -8,7 +9,7 @@ import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Card, Stat } from '@/components/ui/surface';
 import { actorFromUser } from '@/lib/auth/actor';
-import { requireStaffPermission } from '@/lib/auth/guards';
+import { requireStaffPage, requireStaffPermission } from '@/lib/auth/guards';
 import { APPLICATION_STATUS_LABEL, TERM_LABEL } from '@/lib/labels';
 import { can } from '@/lib/rbac/guard';
 import { formatNumber } from '@/lib/utils';
@@ -28,6 +29,9 @@ const PIPELINE: ApplicationStatus[] = [
 ];
 
 export default async function DashboardPage() {
+  // Gate staff have one job: send them straight to it.
+  const signedIn = await requireStaffPage();
+  if (!can(signedIn, 'dashboard.view') && can(signedIn, 'pickup.check')) redirect('/admin/pickup');
   const user = await requireStaffPermission('dashboard.view');
   const data = await getDashboard(actorFromUser(user));
   const statusCounts = new Map(
@@ -179,17 +183,29 @@ export default async function DashboardPage() {
                 <caption className="sr-only">Applications, offers and enrolments by source</caption>
                 <thead>
                   <tr className="border-line text-subtle border-b text-xs tracking-wide uppercase">
-                    <th scope="col" className="py-2 pr-4 font-semibold">Source</th>
-                    <th scope="col" className="py-2 pr-4 text-right font-semibold">Applied</th>
-                    <th scope="col" className="py-2 pr-4 text-right font-semibold">Offered</th>
-                    <th scope="col" className="py-2 pr-4 text-right font-semibold">Enrolled</th>
-                    <th scope="col" className="py-2 text-right font-semibold">Enrolled of applied</th>
+                    <th scope="col" className="py-2 pr-4 font-semibold">
+                      Source
+                    </th>
+                    <th scope="col" className="py-2 pr-4 text-right font-semibold">
+                      Applied
+                    </th>
+                    <th scope="col" className="py-2 pr-4 text-right font-semibold">
+                      Offered
+                    </th>
+                    <th scope="col" className="py-2 pr-4 text-right font-semibold">
+                      Enrolled
+                    </th>
+                    <th scope="col" className="py-2 text-right font-semibold">
+                      Enrolled of applied
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.admissions.funnel.map((row) => (
                     <tr key={row.source} className="border-line border-b last:border-b-0">
-                      <th scope="row" className="text-fg py-2 pr-4 font-medium">{row.source}</th>
+                      <th scope="row" className="text-fg py-2 pr-4 font-medium">
+                        {row.source}
+                      </th>
                       <td className="text-fg py-2 pr-4 text-right tabular-nums">{row.applied}</td>
                       <td className="text-fg py-2 pr-4 text-right tabular-nums">{row.offered}</td>
                       <td className="text-fg py-2 pr-4 text-right tabular-nums">{row.admitted}</td>

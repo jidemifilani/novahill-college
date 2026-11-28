@@ -24,6 +24,7 @@ export type PermissionGroup =
   | 'Results'
   | 'Teaching'
   | 'Fees'
+  | 'Operations'
   | 'Staff access'
   | 'System';
 
@@ -219,6 +220,22 @@ export const PERMISSIONS = {
     group: 'System',
     description: 'See what the data-retention clean-up will remove and run it',
   },
+  'transport.manage': {
+    group: 'Operations',
+    description: 'Publish school bus routes, stops and fees, and assign students to stops',
+  },
+  'pickup.check': {
+    group: 'Operations',
+    description: 'Look up who may collect a student at the gate (each look-up is logged)',
+  },
+  'pickup.manage': {
+    group: 'Operations',
+    description: "Add or remove the adults allowed to collect a student, on a parent's behalf",
+  },
+  'club.manage': {
+    group: 'Operations',
+    description: 'Create clubs and societies, open or close sign-up, and see member lists',
+  },
   'backup.manage': {
     group: 'System',
     description:
@@ -253,6 +270,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   'Results',
   'Teaching',
   'Fees',
+  'Operations',
   'Staff access',
   'System',
 ];
@@ -318,6 +336,9 @@ const EXAMS_PERMISSIONS = [
   'result_pin.manage',
   'student.promote',
   'attendance.manage',
+  'club.manage',
+  'pickup.check',
+  'pickup.manage',
   'timetable.manage',
   'exam_result.manage',
   'announcement.read',
@@ -360,6 +381,7 @@ const BURSAR_PERMISSIONS = [
   'invoice.issue',
   'payment.record',
   'result_pin.manage',
+  'transport.manage',
   'notification.read',
 ] as const satisfies readonly PermissionKey[];
 
@@ -375,7 +397,12 @@ const TEACHER_PERMISSIONS = [
   'lesson_note.write',
   'announcement.read',
   'announcement.create',
+  // Class teachers often release children at the end of the day.
+  'pickup.check',
 ] as const satisfies readonly PermissionKey[];
+
+// Gate and security staff: the pickup list and nothing else.
+const GATE_PERMISSIONS = ['pickup.check'] as const satisfies readonly PermissionKey[];
 
 const HEAD_OF_DEPARTMENT_PERMISSIONS = [
   ...TEACHER_PERMISSIONS,
@@ -439,6 +466,14 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
     level: 45,
     isSystem: true,
     permissions: HEAD_OF_DEPARTMENT_PERMISSIONS,
+  },
+  {
+    key: 'gate_security',
+    name: 'Gate & Security',
+    description: 'Checks who may collect each student at dismissal. Sees nothing else.',
+    level: 60,
+    isSystem: true,
+    permissions: GATE_PERMISSIONS,
   },
   {
     key: 'teacher',

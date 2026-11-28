@@ -572,6 +572,8 @@ model Student {
   medicalNotes       String?       @db.VarChar(600)
   /// Passport photograph: a private StoredFile, only ever served to staff.
   photoFileId        String?       @db.Uuid
+  /// The school bus stop the student uses, if any.
+  busStopId          String?       @db.Uuid
   /// When and why the student left (graduated, transferred, withdrawn).
   leftOn             DateTime?     @db.Date
   leavingNote        String?       @db.VarChar(300)
@@ -587,17 +589,20 @@ model Student {
   updatedAt          DateTime      @updatedAt
   deletedAt          DateTime?
 
-  class        SchoolClass?          @relation(fields: [classId], references: [id], onDelete: SetNull)
-  application  Application?          @relation(fields: [applicationId], references: [id], onDelete: SetNull)
-  sessions     Session[]
-  scores       ScoreEntry[]
-  guardians    GuardianStudent[]
-  invoices     Invoice[]
-  termReports  TermReport[]
-  attendance   AttendanceRecord[]
-  classHistory StudentClassHistory[]
-  resultPins   ResultPin[]
-  payments     Payment[]
+  class           SchoolClass?          @relation(fields: [classId], references: [id], onDelete: SetNull)
+  application     Application?          @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  sessions        Session[]
+  scores          ScoreEntry[]
+  guardians       GuardianStudent[]
+  invoices        Invoice[]
+  termReports     TermReport[]
+  attendance      AttendanceRecord[]
+  classHistory    StudentClassHistory[]
+  resultPins      ResultPin[]
+  payments        Payment[]
+  busStop         BusStop?              @relation(fields: [busStopId], references: [id], onDelete: SetNull)
+  pickupContacts  PickupContact[]
+  clubMemberships ClubMembership[]
 
   @@index([classId])
   @@index([lastName, firstName])
@@ -1522,4 +1527,110 @@ model SafeguardingConcern {
 
   @@index([status, createdAt])
   @@map("safeguarding_concerns")
+}
+
+// ── Transport, pickup and clubs (recommendations 54, 55, 57) ───────────────
+
+/// A school bus route, published on /transport. Driver details are staff-only.
+model BusRoute {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Short code painted on the bus, e.g. R1.
+  code             String   @unique @db.VarChar(16)
+  name             String   @db.VarChar(120)
+  description      String?  @db.VarChar(500)
+  /// "06:30": when the bus leaves its first stop in the morning.
+  morningDeparts   String   @db.VarChar(5)
+  /// "14:15": when it leaves school in the afternoon.
+  afternoonDeparts String   @db.VarChar(5)
+  feePerTermKobo   Int
+  seats            Int      @db.SmallInt
+  driverName       String?  @db.VarChar(120)
+  driverPhone      String?  @db.VarChar(32)
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  stops BusStop[]
+
+  @@map("bus_routes")
+}
+
+model BusStop {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  routeId     String  @db.Uuid
+  name        String  @db.VarChar(120)
+  landmark    String? @db.VarChar(200)
+  /// "06:45" morning pick-up, "15:05" afternoon drop-off.
+  pickupTime  String  @db.VarChar(5)
+  dropoffTime String  @db.VarChar(5)
+  sortOrder   Int     @default(0)
+
+  route  BusRoute  @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  riders Student[]
+
+  @@index([routeId, sortOrder])
+  @@map("bus_stops")
+}
+
+/// An adult a parent allows to collect their child, checked at the gate.
+model PickupContact {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId         String    @db.Uuid
+  fullName          String    @db.VarChar(160)
+  relationship      String    @db.VarChar(60)
+  phone             String    @db.VarChar(32)
+  /// Private StoredFile, shown to gate staff to recognise the person.
+  photoFileId       String?   @db.Uuid
+  /// e.g. "Will show a driver's licence".
+  idNote            String?   @db.VarChar(160)
+  validUntil        DateTime? @db.Date
+  addedByGuardianId String?   @db.Uuid
+  addedByUserId     String?   @db.Uuid
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("pickup_contacts")
+}
+
+/// A club or society students can join from the portal.
+model Club {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String       @unique @db.VarChar(120)
+  description String       @db.VarChar(600)
+  meetingDay  String       @db.VarChar(20)
+  meetingTime String       @db.VarChar(40)
+  venue       String?      @db.VarChar(80)
+  patronName  String?      @db.VarChar(120)
+  /// Empty means every class level may join.
+  levels      ClassLevel[]
+  capacity    Int?         @db.SmallInt
+  /// Sign-up open in the portal.
+  isOpen      Boolean      @default(true)
+  isActive    Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  memberships ClubMembership[]
+
+  @@map("clubs")
+}
+
+model ClubMembership {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clubId    String   @db.Uuid
+  studentId String   @db.Uuid
+  joinedAt  DateTime @default(now())
+
+  club    Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, studentId])
+  @@index([studentId])
+  @@map("club_memberships")
 }

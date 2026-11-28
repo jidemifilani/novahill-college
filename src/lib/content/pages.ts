@@ -473,6 +473,37 @@ export const CONTENT_PAGES = {
       },
     },
   },
+
+  transport: {
+    title: 'School bus page',
+    path: '/transport',
+    description:
+      'The text around the bus routes. Routes, stops, times and fees are managed under School bus.',
+    sections: {
+      intro: {
+        title: 'Top of the page',
+        fields: {
+          eyebrow: text('Small label above the heading', 40, { optional: true }),
+          title: text('Heading', 120),
+          body: textarea('Text under the heading', 500),
+        },
+      },
+      rules: {
+        title: 'How the bus service works',
+        fields: {
+          title: text('Heading', 120),
+          items: tags('Points', 'point', 10, 240),
+        },
+      },
+      booking: {
+        title: 'Booking a seat',
+        fields: {
+          title: text('Heading', 120),
+          body: textarea('Text', 400),
+        },
+      },
+    },
+  },
 } as const satisfies Record<string, PageDef>;
 
 export type ContentPageKey = keyof typeof CONTENT_PAGES;

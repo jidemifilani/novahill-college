@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, BellRing, CalendarRange, FileText, Pin, Wallet } from 'lucide-react';
+import { ArrowLeft, BellRing, CalendarRange, FileText, Pin, UserCheck, Wallet } from 'lucide-react';
 
 import { IntentLink } from '@/components/site/intent-link';
 import { EmptyState } from '@/components/ui/feedback';
@@ -69,6 +69,12 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
             className="glass press text-fg inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold"
           >
             <CalendarRange aria-hidden size={16} strokeWidth={1.75} /> Timetable
+          </IntentLink>
+          <IntentLink
+            href={`/parent/children/${child.id}/pickup`}
+            className="glass press text-fg inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold"
+          >
+            <UserCheck aria-hidden size={16} strokeWidth={1.75} /> Pickup list
           </IntentLink>
         </nav>
       </div>

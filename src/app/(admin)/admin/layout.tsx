@@ -55,6 +55,13 @@ const NAV: NavDefinition[] = [
     any: ['student.read'],
   },
   {
+    href: '/admin/pickup',
+    label: 'Pickup check',
+    icon: 'pickup',
+    section: 'People',
+    any: ['pickup.check'],
+  },
+  {
     href: '/admin/safeguarding',
     label: 'Safeguarding',
     icon: 'safeguarding',
@@ -222,6 +229,20 @@ const NAV: NavDefinition[] = [
     icon: 'settings',
     section: 'Administration',
     any: ['setting.read'],
+  },
+  {
+    href: '/admin/transport',
+    label: 'School bus',
+    icon: 'transport',
+    section: 'Administration',
+    any: ['transport.manage'],
+  },
+  {
+    href: '/admin/clubs',
+    label: 'Clubs',
+    icon: 'clubs',
+    section: 'Teaching',
+    any: ['club.manage'],
   },
   {
     href: '/admin/careers',

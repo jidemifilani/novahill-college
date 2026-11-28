@@ -170,6 +170,13 @@ enum PaymentMethod {
   POS
 }
 
+/// Which online gateway took an ONLINE payment.
+enum PaymentProvider {
+  PAYSTACK
+  FLUTTERWAVE
+  SIMULATOR
+}
+
 enum PaymentPurpose {
   SCHOOL_FEES
   APPLICATION_FEE
@@ -1062,30 +1069,32 @@ model InvoiceLine {
 
 /// Money received or expected: online (Paystack) or recorded by the bursar.
 model Payment {
-  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Our reference, also sent to Paystack. Unguessable.
-  reference         String         @unique @db.VarChar(64)
+  reference         String           @unique @db.VarChar(64)
   /// e.g. RCT-2627-00042, assigned when the money is confirmed.
-  receiptNumber     String?        @unique @db.VarChar(24)
+  receiptNumber     String?          @unique @db.VarChar(24)
   purpose           PaymentPurpose
   method            PaymentMethod
-  status            PaymentStatus  @default(PENDING)
+  /// ONLINE payments only: the gateway it went through, so it is verified there.
+  provider          PaymentProvider?
+  status            PaymentStatus    @default(PENDING)
   /// Integer kobo.
   amountKobo        Int
-  invoiceId         String?        @db.Uuid
-  applicationId     String?        @db.Uuid
-  payerName         String         @db.VarChar(160)
-  payerEmail        String?        @db.VarChar(255)
+  invoiceId         String?          @db.Uuid
+  applicationId     String?          @db.Uuid
+  payerName         String           @db.VarChar(160)
+  payerEmail        String?          @db.VarChar(255)
   /// The gateway's own transaction id, or the bank/POS reference for manual entries.
-  providerReference String?        @db.VarChar(120)
+  providerReference String?          @db.VarChar(120)
   /// card, bank_transfer, ussd... as reported by the gateway.
-  channel           String?        @db.VarChar(32)
-  failureReason     String?        @db.VarChar(300)
+  channel           String?          @db.VarChar(32)
+  failureReason     String?          @db.VarChar(300)
   paidAt            DateTime?
-  recordedById      String?        @db.Uuid
-  note              String?        @db.VarChar(300)
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  recordedById      String?          @db.Uuid
+  note              String?          @db.VarChar(300)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
   invoice     Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)

@@ -22,10 +22,11 @@ export const metadata: Metadata = { title: 'Payment', robots: { index: false } }
 export default async function PaymentCallbackPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reference?: string; trxref?: string }>;
+  searchParams: Promise<{ reference?: string; trxref?: string; tx_ref?: string }>;
 }) {
   const query = await searchParams;
-  const reference = query.reference ?? query.trxref ?? '';
+  // Paystack returns ?reference= (and trxref), Flutterwave ?tx_ref=; both are our reference.
+  const reference = query.reference ?? query.trxref ?? query.tx_ref ?? '';
   const outcome = reference.length >= 10 ? await confirmPayment(reference, 'callback') : 'unknown';
   const [payment, school] = await Promise.all([
     outcome === 'unknown' ? null : getPaymentForCallback(reference),

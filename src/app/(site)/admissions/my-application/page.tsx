@@ -11,7 +11,7 @@ import { APPLICATION_STATUS_LABEL } from '@/lib/labels';
 import { formatNaira } from '@/lib/money';
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { DOCUMENT_PURPOSES, getApplicantOverview } from '@/server/applicant-service';
-import { onlinePaymentsEnabled } from '@/server/payments/gateway';
+import { checkoutOptions } from '@/server/payment-service';
 
 import {
   AcceptOfferButton,
@@ -50,7 +50,8 @@ export default async function MyApplicationPage() {
   }
 
   const { application, fee, acceptance } = overview;
-  const online = onlinePaymentsEnabled();
+  const providers = await checkoutOptions();
+  const online = providers.length > 0;
   const documentLabel = (purpose: string) =>
     DOCUMENT_PURPOSES[purpose as keyof typeof DOCUMENT_PURPOSES] ?? 'Document';
 
@@ -91,6 +92,7 @@ export default async function MyApplicationPage() {
                     <PayButton
                       endpoint="/api/public/applicant/pay"
                       body={{ purpose: 'ACCEPTANCE_FEE' }}
+                      providers={providers}
                     >
                       Accept and pay {formatNaira(acceptance.kobo)}
                     </PayButton>
@@ -119,6 +121,7 @@ export default async function MyApplicationPage() {
                     <PayButton
                       endpoint="/api/public/applicant/pay"
                       body={{ purpose: 'APPLICATION_FEE' }}
+                      providers={providers}
                     >
                       Pay {formatNaira(fee.kobo)} online
                     </PayButton>

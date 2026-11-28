@@ -102,6 +102,14 @@ Routes stay thin. Each one reads the body, calls a service and returns the resul
 - **Other protections.** Zod validation on every input, a nonce-based Content-Security-Policy, CSV exports neutralise spreadsheet formulas, and password-reset links are single-use JWTs that expire in 30 minutes.
 - **Startup checks.** The server refuses to start with an invalid environment, for example an `http://` APP_URL in production or a bcrypt cost below 12.
 
+## Online payments
+
+- **Providers.** Paystack and Flutterwave, through their hosted checkout pages. Parents pay fees from the parent portal; applicants pay the application and acceptance fees from their application page. With both providers switched on, the payer chooses.
+- **Setting up.** Sign in as the Super Admin and open **Online payments**. Paste each provider's keys (test keys first), switch it on, press **Test connection**, and copy the webhook URL shown into the provider's dashboard. Flutterwave also needs a webhook secret hash: make one up, and enter the same value in both places. Saving asks for your password.
+- **How keys are kept.** Secret keys and the hash are encrypted in the database with a key derived from `AUTH_SECRET`, never sent back to the browser (only the last four characters are shown), left out of the audit log, and every change emails the security contact. Rotating `AUTH_SECRET` makes saved keys unreadable, so enter them again afterwards.
+- **How money is confirmed.** Never on the browser's word: the return page and the webhooks both ask the provider to verify the transaction, and the amount and currency must match exactly. Each payment remembers its provider, so switching one off never strands a payment in progress.
+- **Development.** With no provider switched on, a built-in test checkout stands in (never in production). Environment variables (`PAYSTACK_SECRET_KEY`, `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_SECRET_HASH`) still work as a fallback, and `PAYMENTS_PROVIDER=off` switches online payment off entirely.
+
 ## Photos and slideshows
 
 - **Where they are.** Website photos live in `src/assets/photos/` and are catalogued in `src/content/photo-credits.ts` (alt text, author, licence, source) and `src/content/photos.ts` (the image imports). Every one is credited on `/credits`; a unit test fails if a photo has no credit or an unsuitable licence.
@@ -137,5 +145,4 @@ Measured on the production build with gzipped client JavaScript per route, again
 ## Not included yet
 
 - **Entra ID single sign-on.** `CLAUDE.md` lists it as optional, and it is not built.
-- **Online fee payment.** Fees are published but cannot be paid online.
 - **Promotion and graduation tools.** Moving every student up a class at the end of a session is done one record at a time.

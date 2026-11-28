@@ -14,7 +14,7 @@ import { formatDate } from '@/lib/utils';
 import { METHOD_LABEL, listInvoicesForParent } from '@/server/billing-service';
 import { getOperations } from '@/server/operations-service';
 import { listChildrenForParent } from '@/server/parent-service';
-import { onlinePaymentsEnabled } from '@/server/payments/gateway';
+import { checkoutOptions } from '@/server/payment-service';
 
 export const metadata: Metadata = { title: 'Fees' };
 
@@ -30,14 +30,15 @@ export default async function ChildFeesPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const guardian = await requireParentOfPage(id);
-  const [children, invoices, ops] = await Promise.all([
+  const [children, invoices, ops, providers] = await Promise.all([
     listChildrenForParent(guardian),
     listInvoicesForParent(guardian, id),
     getOperations(),
+    checkoutOptions(),
   ]);
   const child = children.find((entry) => entry.id === id);
   if (!child) notFound();
-  const online = onlinePaymentsEnabled();
+  const online = providers.length > 0;
   const outstanding = invoices.reduce(
     (sum, invoice) => sum + Math.max(0, invoice.totalKobo - invoice.paidKobo),
     0,
@@ -133,11 +134,16 @@ export default async function ChildFeesPage({ params }: { params: Promise<{ id: 
                   </table>
                   {balance > 0 && online ? (
                     <div>
-                      <PayButton endpoint="/api/parent/payments" body={{ invoiceId: invoice.id }}>
+                      <PayButton
+                        endpoint="/api/parent/payments"
+                        body={{ invoiceId: invoice.id }}
+                        providers={providers}
+                      >
                         Pay {formatNaira(balance)} online
                       </PayButton>
                       <p className="text-subtle mt-2 text-xs">
-                        Card, bank transfer or USSD through Paystack.
+                        Card, bank transfer or USSD through{' '}
+                        {providers.map((provider) => provider.label).join(' or ')}.
                       </p>
                     </div>
                   ) : null}

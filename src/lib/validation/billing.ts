@@ -41,6 +41,8 @@ export const feePaymentSchema = z.object({
     .min(1000, 'The smallest online payment is ₦1,000, or the full balance if it is less.')
     .max(50_000_000)
     .optional(),
+  /** Which enabled provider to pay through; the first one when left out. */
+  provider: z.enum(['paystack', 'flutterwave', 'simulator']).optional(),
 });
 
 export const remindersSchema = z.object({ termId: uuid, classId: optionalClass });

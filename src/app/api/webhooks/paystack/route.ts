@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { logger } from '@/lib/logger';
 import { reportError } from '@/lib/monitoring/error-reporter';
 import { confirmPayment } from '@/server/payment-service';
-import { gatewayName, verifyPaystackSignature } from '@/server/payments/gateway';
+import { verifyPaystackSignature } from '@/server/payments/gateway';
+import { findProvider } from '@/server/payments/settings';
 
 /**
  * Paystack server-to-server notifications. No CSRF token here: the request
@@ -12,11 +13,12 @@ import { gatewayName, verifyPaystackSignature } from '@/server/payments/gateway'
  * replayed event cannot apply money twice.
  */
 export const POST = async (request: NextRequest) => {
-  if (gatewayName() !== 'paystack') return new NextResponse(null, { status: 404 });
+  const paystack = await findProvider('paystack');
+  if (!paystack) return new NextResponse(null, { status: 404 });
   const raw = await request.text();
   if (
     raw.length > 100_000 ||
-    !verifyPaystackSignature(raw, request.headers.get('x-paystack-signature'))
+    !verifyPaystackSignature(raw, request.headers.get('x-paystack-signature'), paystack.secretKey)
   ) {
     logger.warn('Paystack webhook with a bad signature was ignored');
     return new NextResponse(null, { status: 401 });

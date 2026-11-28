@@ -91,8 +91,12 @@ const serverEnvSchema = z
     // Online payments. "simulator" is a local stand-in for Paystack that
     // never moves money; it is refused in production. Unset: simulator
     // outside production, off in production until Paystack is configured.
-    PAYMENTS_PROVIDER: z.enum(['paystack', 'simulator', 'off']).optional(),
+    // Keys entered on the dashboard (Online payments) take priority; these are
+    // a fallback for deployments that keep keys in the environment.
+    PAYMENTS_PROVIDER: z.enum(['paystack', 'flutterwave', 'simulator', 'off']).optional(),
     PAYSTACK_SECRET_KEY: optionalString,
+    FLUTTERWAVE_SECRET_KEY: optionalString,
+    FLUTTERWAVE_SECRET_HASH: optionalString,
 
     // Search engines.
     GOOGLE_SITE_VERIFICATION: optionalString,
@@ -149,13 +153,6 @@ const serverEnvSchema = z
         code: 'custom',
         path: ['TERMII_API_KEY'],
         message: 'SMS_TRANSPORT=termii needs TERMII_API_KEY and TERMII_SENDER_ID',
-      });
-    }
-    if (env.PAYMENTS_PROVIDER === 'paystack' && !env.PAYSTACK_SECRET_KEY) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['PAYSTACK_SECRET_KEY'],
-        message: 'PAYMENTS_PROVIDER=paystack needs PAYSTACK_SECRET_KEY',
       });
     }
     if (env.NODE_ENV === 'production' && env.PAYMENTS_PROVIDER === 'simulator') {

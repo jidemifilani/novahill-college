@@ -5,7 +5,7 @@ import { isProduction, mfaEnforced, serverEnv } from '@/lib/env';
 import { assertCan } from '@/lib/rbac/guard';
 
 import { channelStatus } from './notifications';
-import { gatewayName } from './payments/gateway';
+import { checkoutProviders } from './payments/settings';
 import { DEFAULT_OPERATIONS, getOperations } from './operations-service';
 import { DEFAULT_SCHOOL_PROFILE, getSchoolProfile } from './settings-service';
 import type { ServiceActor } from './types';
@@ -188,18 +188,28 @@ const checks: CheckFn[] = [
     };
   },
   async () => {
-    const name = gatewayName();
+    const providers = await checkoutProviders();
+    const live = providers.filter(
+      (provider) => provider.name !== 'simulator' && provider.mode === 'live',
+    );
+    const test = providers.filter(
+      (provider) => provider.name !== 'simulator' && provider.mode === 'test',
+    );
+    const names = (list: typeof providers) => list.map((provider) => provider.label).join(' and ');
     return {
       id: 'payments',
       title: 'Parents can pay online',
-      status: name === 'paystack' ? 'ok' : 'warn',
+      status: live.length > 0 && test.length === 0 ? 'ok' : 'warn',
       detail:
-        name === 'paystack'
-          ? 'Paystack is live. Check that the webhook URL is set in the Paystack dashboard.'
-          : name === 'simulator'
-            ? 'The payment simulator is active: checkout works, but no money moves.'
-            : 'Online payment is switched off. Families can only pay by transfer or at the bursary.',
-      fix: 'Set PAYMENTS_PROVIDER=paystack and PAYSTACK_SECRET_KEY, and set the webhook URL to {APP_URL}/api/webhooks/paystack in the Paystack dashboard.',
+        live.length > 0
+          ? `${names(live)} ${live.length === 1 ? 'is' : 'are'} live.${test.length > 0 ? ` ${names(test)} still ${test.length === 1 ? 'uses' : 'use'} test keys.` : ''} Check that each webhook URL is set in the provider's dashboard.`
+          : test.length > 0
+            ? `${names(test)} ${test.length === 1 ? 'is' : 'are'} on with test keys: checkout works, but no real money moves.`
+            : providers.some((provider) => provider.name === 'simulator')
+              ? 'The payment simulator is active: checkout works, but no money moves.'
+              : 'Online payment is switched off. Families can only pay by transfer or at the bursary.',
+      fix: "Under Online payments, enter live keys for Paystack or Flutterwave (or both) and switch them on, then copy each webhook URL into the provider's dashboard.",
+      href: '/admin/payments',
     };
   },
 ];

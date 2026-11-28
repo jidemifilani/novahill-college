@@ -10,7 +10,7 @@ import { Section } from '@/components/ui/surface';
 import { currentApplicantId } from '@/lib/auth/applicant-access';
 import { formatNaira } from '@/lib/money';
 import { getOfferLetter } from '@/server/applicant-service';
-import { onlinePaymentsEnabled } from '@/server/payments/gateway';
+import { checkoutOptions } from '@/server/payment-service';
 
 import { AcceptOfferButton } from '../applicant-actions';
 
@@ -23,6 +23,7 @@ export default async function OfferLetterPage() {
   if (!letter) notFound();
   const open = letter.application.status === 'OFFERED' && !letter.application.offerAcceptedAt;
   const feeKobo = letter.ops.acceptanceFeeNaira * 100;
+  const providers = await checkoutOptions();
 
   return (
     <Section className="max-w-3xl pt-14 pb-16 sm:pt-20">
@@ -38,10 +39,11 @@ export default async function OfferLetterPage() {
           <PrintButton />
           {open ? (
             feeKobo > 0 ? (
-              onlinePaymentsEnabled() ? (
+              providers.length > 0 ? (
                 <PayButton
                   endpoint="/api/public/applicant/pay"
                   body={{ purpose: 'ACCEPTANCE_FEE' }}
+                  providers={providers}
                 >
                   Accept and pay {formatNaira(feeKobo)}
                 </PayButton>

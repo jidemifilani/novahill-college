@@ -13,9 +13,15 @@ import { parseWith } from '@/lib/api/validate';
 import { recordAudit } from '@/lib/audit';
 import type { CurrentGuardian } from '@/lib/auth/current-user';
 import { db } from '@/lib/db';
-import { serverEnv } from '@/lib/env';
+import { isProduction, serverEnv } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { formatNaira } from '@/lib/money';
+import {
+  PROVIDER_ENUM,
+  PROVIDER_LABEL,
+  providerFromEnum,
+  type ProviderName,
+} from '@/lib/payments/providers';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { feePaymentSchema } from '@/lib/validation/billing';
 import type { PaymentPurpose } from '@/generated/prisma/enums';
@@ -27,7 +33,9 @@ import { notify } from './notifications';
 import { acceptanceFeeKobo, applicationFeeKobo, getOperations } from './operations-service';
 import { assertParentOf } from './parent-service';
 import { alertSecurityEvent } from './security-alerts';
-import { GatewayError, gateway, onlinePaymentsEnabled } from './payments/gateway';
+import { GatewayError, gatewayFor } from './payments/gateway';
+import { checkoutProviders, findProvider, type ResolvedProvider } from './payments/settings';
+import { getSchoolProfile } from './settings-service';
 
 /**
  * Online payments (recommendations 21 and 22): school fees from the parent
@@ -38,15 +46,38 @@ const appUrl = (path: string) => `${serverEnv.APP_URL.replace(/\/$/, '')}${path}
 
 const newReference = () => `NHC-${randomBytes(12).toString('hex')}`;
 
-const assertOnline = () => {
-  if (!onlinePaymentsEnabled()) {
+/** What the pay buttons offer: every provider switched on, in order. */
+export const checkoutOptions = async () =>
+  (await checkoutProviders()).map(({ name, label, mode }) => ({ name, label, mode }));
+
+export type CheckoutOption = Awaited<ReturnType<typeof checkoutOptions>>[number];
+
+/** The provider the payer asked for (it must be switched on), or the first one. */
+const pickProvider = async (requested?: ProviderName): Promise<ResolvedProvider> => {
+  const providers = await checkoutProviders();
+  if (providers.length === 0) {
     throw new PreconditionFailedError(
       'Online payment is not available yet. Please pay by bank transfer or at the bursary.',
     );
   }
+  if (!requested) return providers[0] as ResolvedProvider;
+  const chosen = providers.find((provider) => provider.name === requested);
+  if (!chosen) {
+    throw new ValidationError([
+      {
+        path: 'provider',
+        message: `${PROVIDER_LABEL[requested]} is not available. Choose another way to pay.`,
+      },
+    ]);
+  }
+  return chosen;
 };
 
+/** Payments started before providers were recorded: the gateway of the day. */
+const legacyProvider = (): ProviderName => (isProduction ? 'paystack' : 'simulator');
+
 const begin = async (input: {
+  provider: ResolvedProvider;
   purpose: PaymentPurpose;
   amountKobo: number;
   invoiceId?: string;
@@ -61,6 +92,7 @@ const begin = async (input: {
       reference,
       purpose: input.purpose,
       method: 'ONLINE',
+      provider: PROVIDER_ENUM[input.provider.name],
       status: 'PENDING',
       amountKobo: input.amountKobo,
       invoiceId: input.invoiceId ?? null,
@@ -70,10 +102,13 @@ const begin = async (input: {
     },
   });
   try {
-    const { authorizationUrl } = await gateway().initialize({
+    const school = await getSchoolProfile();
+    const { authorizationUrl } = await gatewayFor(input.provider).initialize({
       reference,
       amountKobo: input.amountKobo,
       email: input.payerEmail,
+      name: input.payerName,
+      title: school.schoolName,
       callbackUrl: appUrl('/pay/callback'),
       metadata: { purpose: input.purpose, ...input.metadata },
     });
@@ -83,7 +118,10 @@ const begin = async (input: {
       where: { reference },
       data: { status: 'FAILED', failureReason: 'Could not start checkout' },
     });
-    logger.error('Payment gateway refused to start checkout', { error });
+    logger.error('Payment gateway refused to start checkout', {
+      error,
+      provider: input.provider.name,
+    });
     throw new AppError(
       'INTERNAL_ERROR',
       502,
@@ -96,8 +134,8 @@ const begin = async (input: {
 
 /** A parent pays all or part of a child's invoice. */
 export const startFeePayment = async (guardian: CurrentGuardian, input: unknown) => {
-  assertOnline();
   const data = parseWith(feePaymentSchema, input);
+  const provider = await pickProvider(data.provider);
   await enforceRateLimit('payment-init', guardian.id);
   const invoice = await db.invoice.findUnique({
     where: { id: data.invoiceId },
@@ -116,6 +154,7 @@ export const startFeePayment = async (guardian: CurrentGuardian, input: unknown)
     ]);
   }
   return begin({
+    provider,
     purpose: 'SCHOOL_FEES',
     amountKobo,
     invoiceId: invoice.id,
@@ -133,8 +172,9 @@ export const startFeePayment = async (guardian: CurrentGuardian, input: unknown)
 export const startApplicantPayment = async (
   applicationId: string,
   purpose: 'APPLICATION_FEE' | 'ACCEPTANCE_FEE',
+  requested?: ProviderName,
 ) => {
-  assertOnline();
+  const provider = await pickProvider(requested);
   await enforceRateLimit('payment-init', applicationId);
   const [application, ops] = await Promise.all([
     db.application.findFirst({ where: { id: applicationId, deletedAt: null } }),
@@ -157,6 +197,7 @@ export const startApplicantPayment = async (
       throw new ConflictError('This offer has already been accepted.');
   }
   return begin({
+    provider,
     purpose,
     amountKobo,
     applicationId: application.id,
@@ -220,7 +261,16 @@ export const confirmPayment = async (
   if (payment.status === 'SUCCESS') return 'success';
   if (payment.status === 'FAILED') return 'failed';
 
-  const result = await gateway().verify(reference);
+  const providerName = payment.provider ? providerFromEnum(payment.provider) : legacyProvider();
+  const provider = await findProvider(providerName);
+  if (!provider) {
+    // Its keys were removed while the payment was open; the webhook or a
+    // later visit confirms it once they are back.
+    logger.warn('Cannot verify a payment: its provider has no keys', { reference, providerName });
+    return 'pending';
+  }
+  const label = provider.label;
+  const result = await gatewayFor(provider).verify(reference);
   if (result.status === 'pending') return 'pending';
 
   if (result.status === 'failed') {
@@ -231,7 +281,7 @@ export const confirmPayment = async (
     await recordAudit({
       actor: {
         userId: null,
-        label: source === 'webhook' ? 'Paystack' : payment.payerName,
+        label: source === 'webhook' ? label : payment.payerName,
         type: 'SYSTEM',
       },
       action: 'PAYMENT_FAILED',
@@ -253,7 +303,7 @@ export const confirmPayment = async (
       { label: 'payment check', ipAddress: undefined },
       {
         title: `payment amount mismatch on ${reference}`,
-        detail: `Expected ${formatNaira(payment.amountKobo)} NGN, the gateway reported ${result.amountKobo} ${result.currency}. The payment was not applied. Check it in the Paystack dashboard.`,
+        detail: `Expected ${formatNaira(payment.amountKobo)} NGN, the gateway reported ${result.amountKobo} ${result.currency}. The payment was not applied. Check it in the ${label} dashboard.`,
       },
     );
     return 'failed';
@@ -290,14 +340,19 @@ export const confirmPayment = async (
       {
         actor: {
           userId: null,
-          label: source === 'webhook' ? 'Paystack' : payment.payerName,
+          label: source === 'webhook' ? label : payment.payerName,
           type: 'SYSTEM',
         },
         action: 'PAYMENT_RECEIVED',
         entityType: 'Payment',
         entityId: payment.id,
         entityLabel: `${receiptNumber} ${PURPOSE_LABEL[payment.purpose]}`,
-        after: { amount: formatNaira(payment.amountKobo), channel: result.channel, source },
+        after: {
+          amount: formatNaira(payment.amountKobo),
+          channel: result.channel,
+          provider: label,
+          source,
+        },
       },
       tx,
     );

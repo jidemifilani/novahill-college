@@ -147,6 +147,13 @@ const NAV: NavDefinition[] = [
     any: ['invoice.read'],
   },
   {
+    href: '/admin/payments',
+    label: 'Online payments',
+    icon: 'payments',
+    section: 'Money',
+    any: ['payment.configure'],
+  },
+  {
     href: '/admin/staff',
     label: 'Staff accounts',
     icon: 'staff',

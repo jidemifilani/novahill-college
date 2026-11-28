@@ -198,6 +198,10 @@ export const PERMISSIONS = {
     group: 'System',
     description: 'See what the data-retention clean-up will remove and run it',
   },
+  'payment.configure': {
+    group: 'Fees',
+    description: 'Switch online payment providers on or off and enter their API keys',
+  },
 } as const satisfies Record<string, PermissionDefinition>;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -241,8 +245,13 @@ export type RolePreset = {
   readonly permissions: readonly PermissionKey[] | 'all';
 };
 
+// Payment keys decide where the school's money goes: Super Admin only.
 const PRINCIPAL_PERMISSIONS = ALL_PERMISSION_KEYS.filter(
-  (key) => key !== 'role.create' && key !== 'role.update' && key !== 'role.delete',
+  (key) =>
+    key !== 'role.create' &&
+    key !== 'role.update' &&
+    key !== 'role.delete' &&
+    key !== 'payment.configure',
 );
 
 const ADMISSIONS_PERMISSIONS = [

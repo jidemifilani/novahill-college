@@ -7,6 +7,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
+  CreditCard,
   FileSpreadsheet,
   Images,
   LayoutDashboard,
@@ -75,6 +76,7 @@ const ICONS = {
   gallery: Images,
   testimonials: MessageSquareQuote,
   examResults: Trophy,
+  payments: CreditCard,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

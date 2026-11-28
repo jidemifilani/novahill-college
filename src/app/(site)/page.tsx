@@ -10,25 +10,38 @@ import {
 import Link from 'next/link';
 
 import { RevealGroup, RevealItem } from '@/components/motion/reveal';
-import { EventRow, NewsCard, PageHero, SectionHeading } from '@/components/site/blocks';
+import { EventRow, NewsCard, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
+import { HomeGallery } from '@/components/site/home-gallery';
 import { JsonLd } from '@/components/site/json-ld';
+import { PhotoSlider } from '@/components/site/photo-slider';
+import { buildSlides } from '@/components/site/photo-slides';
 import { Testimonials } from '@/components/site/testimonials';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
-import { HoloArt } from '@/components/ui/holo-art';
-import { Badge, Card, Section, Stat } from '@/components/ui/surface';
+import { Badge, Card, Eyebrow, Section, Stat } from '@/components/ui/surface';
+import type { PhotoKey } from '@/content/photos';
 import { VALUES } from '@/content/site';
 import { serverEnv } from '@/lib/env';
 import { formatNumber } from '@/lib/utils';
 import { latestNews, upcomingEvents } from '@/server/content-service';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
 
+const HERO_SLIDES: { key: PhotoKey; caption: string }[] = [
+  { key: 'sports-senior-100m', caption: 'Inter-house sports day' },
+  { key: 'class-physics', caption: 'Physics with the senior science class' },
+  { key: 'lab-science', caption: 'Practical work in the science laboratory' },
+  { key: 'culture-dance-troupe', caption: 'Cultural day on the sports field' },
+  { key: 'ict-library-computers', caption: 'An ICT practical in the library' },
+];
+
 export default async function HomePage() {
-  const [school, news, events] = await Promise.all([
+  const [school, news, events, lite] = await Promise.all([
     getSchoolProfile(),
     latestNews(3),
     upcomingEvents(4),
+    isLiteRequest(),
   ]);
   const ratio =
     school.teacherCount > 0 ? Math.round(school.studentCount / school.teacherCount) : null;
@@ -62,46 +75,52 @@ export default async function HomePage() {
         }}
       />
       <PrefetchNext href="/admissions/apply" />
-      <PageHero
-        eyebrow={
-          school.admissionsOpen
-            ? `Admissions open for ${school.admissionsSession}`
-            : 'Secondary school · JSS 1 to SSS 3'
-        }
-        title="Where curious minds grow into confident leaders"
-        actions={
-          <>
-            <IntentLink href="/admissions/apply" className={buttonClasses('primary', 'lg')}>
-              Apply for admission <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
-            </IntentLink>
-            <IntentLink
-              href="/contact?topic=VISIT"
-              className="text-accent-text inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold underline-offset-4 hover:underline"
-            >
-              Book a school tour
-            </IntentLink>
-          </>
-        }
-        aside={
-          <Card holo padded={false} className="relative overflow-hidden rounded-xl">
-            <div className="aspect-[4/3]">
-              <HoloArt seed={`${school.schoolName}-hero`} density={22} />
+      <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+        <PhotoSlider
+          label="School life in pictures"
+          variant="hero"
+          lite={lite}
+          slides={buildSlides(HERO_SLIDES, {
+            sizes: '(min-width: 1280px) 1216px, 100vw',
+            lite,
+            priority: true,
+          })}
+        >
+          <div className="relative z-10 flex h-full min-h-[inherit] items-end p-3 pt-56 pb-20 sm:p-6 sm:pt-48 sm:pb-24 lg:items-center lg:p-10">
+            <div className="glass-strong bg-canvas/90 rise-in flex max-w-xl flex-col gap-4 rounded-xl p-6 sm:p-8">
+              <Eyebrow>
+                {school.admissionsOpen
+                  ? `Admissions open for ${school.admissionsSession}`
+                  : 'Secondary school · JSS 1 to SSS 3'}
+              </Eyebrow>
+              <h1 className="text-fg text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] leading-[1.06] font-bold tracking-tight">
+                Where curious minds grow into confident leaders
+              </h1>
+              <p className="text-muted text-lg leading-relaxed">
+                {school.schoolName} is a co-educational day secondary school in Lagos. For over{' '}
+                {new Date().getFullYear() - school.foundedYear} years we have paired strong Nigerian
+                curriculum teaching with science, technology and the arts.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <IntentLink href="/admissions/apply" className={buttonClasses('primary', 'lg')}>
+                  Apply for admission <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
+                </IntentLink>
+                <IntentLink
+                  href="/contact?topic=VISIT"
+                  className="text-accent-text inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold underline-offset-4 hover:underline"
+                >
+                  Book a school tour
+                </IntentLink>
+              </div>
+              <div className="border-line grid grid-cols-3 gap-3 border-t pt-4">
+                <Stat label="WAEC credits" value={`${school.waecCreditRate}%`} />
+                <Stat label="Students" value={formatNumber(school.studentCount)} />
+                <Stat label="Per teacher" value={ratio ? `1:${ratio}` : '-'} />
+              </div>
             </div>
-            <div className="glass-strong bg-canvas/85 absolute right-4 bottom-4 left-4 grid grid-cols-3 gap-3 rounded-lg p-4">
-              <Stat label="WAEC credits" value={`${school.waecCreditRate}%`} />
-              <Stat label="Students" value={formatNumber(school.studentCount)} />
-              <Stat label="Per teacher" value={ratio ? `1:${ratio}` : '-'} />
-            </div>
-          </Card>
-        }
-      >
-        <p>
-          {school.schoolName} is a co-educational day secondary school in Lagos. For over{' '}
-          {new Date().getFullYear() - school.foundedYear} years we have paired strong Nigerian
-          curriculum teaching with science, technology and the arts, so students leave ready for
-          university and for life.
-        </p>
-      </PageHero>
+          </div>
+        </PhotoSlider>
+      </div>
 
       <Section labelledBy="why-heading" className="mt-10">
         <SectionHeading
@@ -222,6 +241,8 @@ export default async function HomePage() {
           </RevealGroup>
         )}
       </Section>
+
+      <HomeGallery lite={lite} className="mt-24" />
 
       <Section labelledBy="calendar-heading" className="mt-24">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">

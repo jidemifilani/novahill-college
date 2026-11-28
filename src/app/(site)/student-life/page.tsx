@@ -3,17 +3,20 @@ import { ArrowRight, Building2, Shield, Sparkles } from 'lucide-react';
 
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink } from '@/components/site/intent-link';
+import { PhotoSlider } from '@/components/site/photo-slider';
+import { buildSlides } from '@/components/site/photo-slides';
 import { buttonClasses } from '@/components/ui/button';
-import { HoloArt } from '@/components/ui/holo-art';
 import { Card, Section } from '@/components/ui/surface';
 import { CLUBS, FACILITIES, HOUSES } from '@/content/site';
+import { isLiteRequest } from '@/server/low-data';
 
 export const metadata: Metadata = {
   title: 'Student life',
   description: 'Clubs, houses, sport and the facilities students use every day.',
 };
 
-export default function StudentLifePage() {
+export default async function StudentLifePage() {
+  const lite = await isLiteRequest();
   return (
     <>
       <PageHero
@@ -39,11 +42,20 @@ export default function StudentLifePage() {
           </>
         }
         aside={
-          <Card holo padded={false} className="overflow-hidden rounded-xl">
-            <div className="aspect-[4/3]">
-              <HoloArt seed="student-life" density={20} />
-            </div>
-          </Card>
+          <PhotoSlider
+            label="Sport and culture"
+            lite={lite}
+            slides={buildSlides(
+              [
+                { key: 'sports-tug-of-war', caption: 'Tug of war on sports day' },
+                { key: 'culture-dancers', caption: 'Cultural day dancers' },
+                { key: 'sports-relay', caption: 'The house relay' },
+                { key: 'prize-trophies', caption: 'Trophies for the winning houses' },
+                { key: 'sports-march-past', caption: 'Rehearsing the march past' },
+              ],
+              { sizes: '(min-width: 1024px) 40vw, 100vw', lite, priority: true },
+            )}
+          />
         }
       >
         <p>

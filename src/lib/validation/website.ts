@@ -20,6 +20,7 @@ export const albumSchema = z.object({
 export const photoUpdateSchema = z.object({
   altText: requiredText('a description of the photo', 200, 5),
   caption: optionalText(300),
+  credit: optionalText(200),
   sortOrder: z.number().int().min(0).max(10_000).optional(),
 });
 

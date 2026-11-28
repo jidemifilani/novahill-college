@@ -407,6 +407,24 @@ html[data-theme='light'] .ambient-backdrop::before {
   animation: rise-in 420ms var(--ease-out-expo) both;
 }
 
+/* Photo slideshow: the showing photo drifts closer over its 6.5 s (transform only). */
+@keyframes slide-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+.slide-zoom {
+  animation: slide-zoom 9s linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-zoom {
+    animation: none;
+  }
+}
+
 @keyframes check-draw {
   from {
     stroke-dashoffset: 24;

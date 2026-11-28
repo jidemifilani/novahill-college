@@ -4,11 +4,13 @@ import { ArrowRight, Quote } from 'lucide-react';
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { CampusTour } from '@/components/site/campus-tour';
 import { IntentLink } from '@/components/site/intent-link';
+import { PhotoSlider } from '@/components/site/photo-slider';
+import { buildSlides } from '@/components/site/photo-slides';
 import { buttonClasses } from '@/components/ui/button';
-import { HoloArt } from '@/components/ui/holo-art';
 import { Badge, Card, Section } from '@/components/ui/surface';
 import { LEADERSHIP, MILESTONES, VALUES } from '@/content/site';
 import { initials } from '@/lib/utils';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
 
 export const metadata: Metadata = {
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const school = await getSchoolProfile();
+  const [school, lite] = await Promise.all([getSchoolProfile(), isLiteRequest()]);
 
   return (
     <>
@@ -38,11 +40,20 @@ export default async function AboutPage() {
           </>
         }
         aside={
-          <Card holo padded={false} className="overflow-hidden rounded-xl">
-            <div className="aspect-[4/3]">
-              <HoloArt seed="about-novahill" density={18} />
-            </div>
-          </Card>
+          <PhotoSlider
+            label="Around the school"
+            lite={lite}
+            slides={buildSlides(
+              [
+                { key: 'campus-field', caption: 'The school field and classroom blocks' },
+                { key: 'assembly', caption: 'Morning assembly' },
+                { key: 'school-hall', caption: 'A visiting speaker in the school hall' },
+                { key: 'library-study-room', caption: 'The quiet study room' },
+                { key: 'campus-buildings', caption: 'Across the playing field' },
+              ],
+              { sizes: '(min-width: 1024px) 40vw, 100vw', lite, priority: true },
+            )}
+          />
         }
       >
         <p>

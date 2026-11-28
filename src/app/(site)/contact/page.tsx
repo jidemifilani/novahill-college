@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 
+import { PhotoFrame } from '@/components/site/photo-slides';
 import { WhatsAppButton } from '@/components/site/whatsapp-button';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { TOPIC_VALUES, type ContactInput } from '@/lib/validation/public';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
 
 import { ContactForm } from './contact-form';
@@ -18,7 +20,11 @@ export default async function ContactPage({
 }: {
   searchParams: Promise<{ topic?: string }>;
 }) {
-  const [school, params] = await Promise.all([getSchoolProfile(), searchParams]);
+  const [school, params, lite] = await Promise.all([
+    getSchoolProfile(),
+    searchParams,
+    isLiteRequest(),
+  ]);
   const topic = (TOPIC_VALUES as readonly string[]).includes(params.topic ?? '')
     ? (params.topic as ContactInput['topic'])
     : 'GENERAL';
@@ -41,6 +47,13 @@ export default async function ContactPage({
           <ContactForm initialTopic={topic} />
         </Card>
         <div className="flex flex-col gap-4">
+          <PhotoFrame
+            photoKey="campus-buildings"
+            caption="The campus from the playing field"
+            sizes="(min-width: 1024px) 33vw, 100vw"
+            lite={lite}
+            className="aspect-[16/10]"
+          />
           <Card holo className="flex flex-col gap-4">
             <h2 className="text-fg text-lg font-semibold">Visit or call</h2>
             <ul className="text-muted flex flex-col gap-3 text-[0.9375rem]">

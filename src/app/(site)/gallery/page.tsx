@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { Images } from 'lucide-react';
 
 import { HoverSheen } from '@/components/motion/hover-sheen';
 import { IntentLink } from '@/components/site/intent-link';
 import { EmptyState } from '@/components/ui/feedback';
+import { ServerImage } from '@/components/ui/server-image';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { imageQuality } from '@/lib/low-data';
 import { formatDateLong } from '@/lib/utils';
@@ -24,8 +24,7 @@ export default async function GalleryPage() {
         <Eyebrow>Gallery</Eyebrow>
         <h1 className="text-headline text-fg">School life in pictures</h1>
         <p className="text-muted text-lg">
-          Sports days, prize-givings, trips and everyday moments. Every child shown has their
-          parents&apos; permission.
+          Sports days, prize-givings, cultural days and everyday moments in the classroom.
         </p>
       </div>
       {albums.length === 0 ? (
@@ -42,10 +41,13 @@ export default async function GalleryPage() {
                 href={`/gallery/${album.slug}`}
                 className="group focus-visible:ring-accent block h-full rounded-xl outline-none focus-visible:ring-2"
               >
-                <Card className="press group-hover:border-line-strong relative isolate flex h-full flex-col gap-3 overflow-hidden p-0 transition-colors">
+                <Card
+                  padded={false}
+                  className="press group-hover:border-line-strong relative isolate flex h-full flex-col gap-3 overflow-hidden transition-colors"
+                >
                   <HoverSheen />
                   {album.cover ? (
-                    <Image
+                    <ServerImage
                       src={`/files/${album.cover.fileId}`}
                       alt={album.cover.altText}
                       width={album.cover.width}

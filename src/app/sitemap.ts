@@ -17,6 +17,7 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: 'weekly' 
   { path: '/events', priority: 0.6, changeFrequency: 'weekly' },
   { path: '/academics/results', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/gallery', priority: 0.5, changeFrequency: 'weekly' },
+  { path: '/credits', priority: 0.1, changeFrequency: 'monthly' },
   { path: '/contact', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },
 ];

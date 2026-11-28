@@ -65,6 +65,7 @@ export const SiteFooter = ({ school, lite }: { school: SchoolProfile; lite: bool
               { href: '/admissions/status', label: 'Check application status' },
               { href: '/academics/results', label: 'Exam results' },
               { href: '/gallery', label: 'Photo gallery' },
+              { href: '/credits', label: 'Photo credits' },
               { href: '/portal/login', label: 'Student portal' },
               { href: '/staff/login', label: 'Staff sign in' },
               { href: '/privacy', label: 'Privacy notice' },

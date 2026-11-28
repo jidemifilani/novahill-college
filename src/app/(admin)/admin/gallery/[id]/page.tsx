@@ -97,6 +97,7 @@ export default async function EditAlbumPage({ params }: { params: Promise<{ id: 
                       fileId: photo.fileId,
                       altText: photo.altText,
                       caption: photo.caption,
+                      credit: photo.credit,
                       width: photo.width,
                       height: photo.height,
                     }}

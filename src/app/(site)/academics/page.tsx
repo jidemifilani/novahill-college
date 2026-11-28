@@ -3,10 +3,14 @@ import { ArrowRight, BookOpen, Calculator, FlaskConical, Landmark, Scale } from 
 
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink } from '@/components/site/intent-link';
+import { PhotoSlider } from '@/components/site/photo-slider';
+import { buildSlides, PhotoFrame } from '@/components/site/photo-slides';
 import { buttonClasses } from '@/components/ui/button';
 import { Badge, Card, Section } from '@/components/ui/surface';
 import { JUNIOR_SUBJECTS, STREAMS } from '@/content/site';
+import type { PhotoKey } from '@/content/photos';
 import { GRADE_SCALE, SCORE_LIMITS } from '@/lib/grading';
+import { isLiteRequest } from '@/server/low-data';
 
 export const metadata: Metadata = {
   title: 'Academics',
@@ -14,11 +18,33 @@ export const metadata: Metadata = {
 };
 
 const STREAM_ICON = { SCIENCE: FlaskConical, COMMERCIAL: Calculator, HUMANITIES: Scale } as const;
+const STREAM_PHOTO: Record<'SCIENCE' | 'COMMERCIAL' | 'HUMANITIES', PhotoKey> = {
+  SCIENCE: 'lab-practical',
+  COMMERCIAL: 'class-whiteboard',
+  HUMANITIES: 'class-map-of-nigeria',
+};
 
-export default function AcademicsPage() {
+export default async function AcademicsPage() {
+  const lite = await isLiteRequest();
   return (
     <>
       <PageHero
+        aside={
+          <PhotoSlider
+            label="Learning at the school"
+            lite={lite}
+            slides={buildSlides(
+              [
+                { key: 'class-physics', caption: 'Physics with the senior science class' },
+                { key: 'lab-science', caption: 'The science laboratory' },
+                { key: 'ict-laptops', caption: 'Coding in the ICT suite' },
+                { key: 'library-stacks', caption: 'The library' },
+                { key: 'class-seated', caption: 'A junior class at work' },
+              ],
+              { sizes: '(min-width: 1024px) 40vw, 100vw', lite, priority: true },
+            )}
+          />
+        }
         eyebrow="Academics"
         title="A broad start, then a clear path"
         actions={
@@ -89,21 +115,29 @@ export default function AcademicsPage() {
           {STREAMS.map((stream) => {
             const Icon = STREAM_ICON[stream.key];
             return (
-              <Card key={stream.key} className="flex flex-col gap-4">
-                <span className="bg-accent-soft text-accent-text grid size-11 place-items-center rounded-md">
-                  <Icon aria-hidden size={24} strokeWidth={1.75} />
-                </span>
-                <div>
-                  <h3 className="text-title text-fg">{stream.name}</h3>
-                  <p className="text-muted mt-1">{stream.summary}</p>
+              <Card key={stream.key} padded={false} className="flex flex-col overflow-hidden">
+                <PhotoFrame
+                  photoKey={STREAM_PHOTO[stream.key]}
+                  sizes="(min-width: 768px) 33vw, 100vw"
+                  lite={lite}
+                  className="aspect-[16/10] rounded-none"
+                />
+                <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+                  <span className="bg-accent-soft text-accent-text grid size-11 place-items-center rounded-md">
+                    <Icon aria-hidden size={24} strokeWidth={1.75} />
+                  </span>
+                  <div>
+                    <h3 className="text-title text-fg">{stream.name}</h3>
+                    <p className="text-muted mt-1">{stream.summary}</p>
+                  </div>
+                  <ul className="flex flex-wrap gap-2">
+                    {stream.subjects.map((subject) => (
+                      <li key={subject}>
+                        <Badge tone="neutral">{subject}</Badge>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="flex flex-wrap gap-2">
-                  {stream.subjects.map((subject) => (
-                    <li key={subject}>
-                      <Badge tone="neutral">{subject}</Badge>
-                    </li>
-                  ))}
-                </ul>
               </Card>
             );
           })}

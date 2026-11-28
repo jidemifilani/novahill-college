@@ -23,7 +23,7 @@ const OFFLINE_URL = '/offline';
 
 const PUBLIC_PAGES = [
   /^\/$/,
-  /^\/(about|academics|admissions|student-life|news|events|contact|gallery|privacy)(\/|$)/,
+  /^\/(about|academics|admissions|student-life|news|events|contact|gallery|credits|privacy)(\/|$)/,
 ];
 const PRIVATE_PAGES = [
   /^\/portal\/results\/[^/]+$/,

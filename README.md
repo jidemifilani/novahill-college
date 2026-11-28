@@ -6,7 +6,7 @@ A full-stack website for a Nigerian secondary school (JSS 1 to SSS 3). It has th
 - **Online admissions.** Parents apply in about ten minutes and track progress with a reference number. Staff review applications, schedule the entrance assessment, make offers and enrol the child as a student in one step.
 - **Student portal and staff back office.** Students sign in to read published report cards and class notices. Staff manage admissions, messages, students, score sheets, result publication, classes and subjects, news, the calendar, portal notices, fees, staff accounts, roles, the audit log and school settings.
 
-> **All content is sample content.** "Novahill College", the people, figures, fees and stories are illustrative. Change the school profile under **School settings**, and replace the copy in `src/content/site.ts`.
+> **All content is sample content.** "Novahill College", the people, figures, fees and stories are illustrative. Change the school profile under **School settings**, and replace the copy in `src/content/site.ts`. The photographs are freely licensed Wikimedia Commons pictures of other Nigerian schools (see [Photos and slideshows](#photos-and-slideshows)); replace them with the school's own before launch.
 
 ## Stack
 
@@ -102,6 +102,13 @@ Routes stay thin. Each one reads the body, calls a service and returns the resul
 - **Other protections.** Zod validation on every input, a nonce-based Content-Security-Policy, CSV exports neutralise spreadsheet formulas, and password-reset links are single-use JWTs that expire in 30 minutes.
 - **Startup checks.** The server refuses to start with an invalid environment, for example an `http://` APP_URL in production or a bcrypt cost below 12.
 
+## Photos and slideshows
+
+- **Where they are.** Website photos live in `src/assets/photos/` and are catalogued in `src/content/photo-credits.ts` (alt text, author, licence, source) and `src/content/photos.ts` (the image imports). Every one is credited on `/credits`; a unit test fails if a photo has no credit or an unsuitable licence.
+- **Slideshows.** The home page hero and the About, Academics and Student life heroes are photo slideshows (`PhotoSlider`). They advance every 6.5 s, stop on hover, focus, pause or a chosen slide, never autoplay under reduced motion or in low-data mode, and only put the current and next photo in the page.
+- **Gallery.** Staff manage albums under **Gallery**. The development seed creates five sample albums from the same photos, each credited in the photo viewer, which also has a play-slideshow button.
+- **Replacing them.** Put the school's own photos (taken with parents' consent) in `src/assets/photos/` under the same names, or change the keys used on each page, then update `photo-credits.ts`. For the school's own photos, set the author to the school and the licence line to suit; `/credits` lists whatever the catalogue holds. Upload event photos through **Gallery** instead of the code.
+
 ## Performance
 
 Measured on the production build with gzipped client JavaScript per route, against the 170 KB budget in `CLAUDE.md`. Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from these figures.
@@ -131,5 +138,4 @@ Measured on the production build with gzipped client JavaScript per route, again
 
 - **Entra ID single sign-on.** `CLAUDE.md` lists it as optional, and it is not built.
 - **Online fee payment.** Fees are published but cannot be paid online.
-- **Photo uploads and a gallery.** Pages use generated artwork in place of photos, so add real school photography before launch.
 - **Promotion and graduation tools.** Moving every student up a class at the end of a session is done one record at a time.

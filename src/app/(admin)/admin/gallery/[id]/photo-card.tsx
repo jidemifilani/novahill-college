@@ -16,6 +16,7 @@ type Photo = {
   fileId: string;
   altText: string;
   caption: string | null;
+  credit: string | null;
   width: number;
   height: number;
 };
@@ -33,21 +34,32 @@ export const PhotoCard = ({
   const router = useRouter();
   const [altText, setAltText] = useState(photo.altText);
   const [caption, setCaption] = useState(photo.caption ?? '');
-  const [errors, setErrors] = useState<{ altText?: string; caption?: string }>({});
+  const [credit, setCredit] = useState(photo.credit ?? '');
+  const [errors, setErrors] = useState<{ altText?: string; caption?: string; credit?: string }>({});
   const [saving, setSaving] = useState(false);
-  const dirty = altText !== photo.altText || caption !== (photo.caption ?? '');
+  const dirty =
+    altText !== photo.altText ||
+    caption !== (photo.caption ?? '') ||
+    credit !== (photo.credit ?? '');
   const prefix = `photo-${photo.id}`;
 
   const save = async () => {
     setErrors({});
     setSaving(true);
     try {
-      await api.patch(`/api/admin/gallery/photos/${photo.id}`, { altText, caption });
+      await api.patch(`/api/admin/gallery/photos/${photo.id}`, { altText, caption, credit });
       toast.success('Photo details saved');
       router.refresh();
     } catch (error) {
-      if (error instanceof ApiError && (error.byField.altText || error.byField.caption)) {
-        setErrors({ altText: error.byField.altText, caption: error.byField.caption });
+      if (
+        error instanceof ApiError &&
+        (error.byField.altText || error.byField.caption || error.byField.credit)
+      ) {
+        setErrors({
+          altText: error.byField.altText,
+          caption: error.byField.caption,
+          credit: error.byField.credit,
+        });
       } else {
         toast.error(toErrorMessage(error));
       }
@@ -69,7 +81,9 @@ export const PhotoCard = ({
         />
         {isCover ? (
           <span className="absolute top-2 left-2">
-            <Badge tone="neutral" className="bg-canvas/90 text-fg shadow">Cover</Badge>
+            <Badge tone="neutral" className="bg-canvas/90 text-fg shadow">
+              Cover
+            </Badge>
           </span>
         ) : null}
       </div>
@@ -80,17 +94,36 @@ export const PhotoCard = ({
         error={errors.altText}
         required
       >
-        <Input value={altText} onChange={(event) => setAltText(event.target.value)} maxLength={200} />
+        <Input
+          value={altText}
+          onChange={(event) => setAltText(event.target.value)}
+          maxLength={200}
+        />
       </Field>
       <Field id={`${prefix}-caption`} label="Caption" hint="Optional" error={errors.caption}>
-        <Input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={300} />
+        <Input
+          value={caption}
+          onChange={(event) => setCaption(event.target.value)}
+          maxLength={300}
+        />
+      </Field>
+      <Field
+        id={`${prefix}-credit`}
+        label="Photo credit"
+        hint="Only for photos the school did not take, e.g. “Photo: A. Bello, CC BY 4.0”."
+        error={errors.credit}
+      >
+        <Input value={credit} onChange={(event) => setCredit(event.target.value)} maxLength={200} />
       </Field>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={save} loading={saving} disabled={!dirty}>
           Save
         </Button>
         {isCover ? null : (
-          <ApiAction endpoint={`/api/admin/gallery/photos/${photo.id}/cover`} success="Cover photo changed">
+          <ApiAction
+            endpoint={`/api/admin/gallery/photos/${photo.id}/cover`}
+            success="Cover photo changed"
+          >
             Make cover
           </ApiAction>
         )}

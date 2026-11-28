@@ -5,6 +5,7 @@
  * ALL CONTENT IS SAMPLE DATA.
  */
 import type { PrismaClient } from '../src/generated/prisma/client';
+import { creditLine, PHOTO_CREDITS, type PhotoKey } from '../src/content/photo-credits';
 
 export type SeedHelpers = {
   note: (section: string, created: number) => void;
@@ -625,29 +626,86 @@ const SAMPLE_TESTIMONIALS = [
   },
 ];
 
-const SAMPLE_SCENES = [
-  { hue: 220, alt: 'Sample illustration standing in for a photo of the 100 metres final' },
-  { hue: 260, alt: 'Sample illustration standing in for a photo of the house relay teams' },
-  { hue: 84, alt: 'Sample illustration standing in for a photo of the gold-house cheering section' },
-  { hue: 150, alt: 'Sample illustration standing in for a photo of the long-jump pit' },
-  { hue: 25, alt: 'Sample illustration standing in for a photo of the prize table' },
-  { hue: 190, alt: 'Sample illustration standing in for a photo of the closing march past' },
-];
-
-/** A soft abstract picture, so the sample album is not empty and is never mistaken for real children. */
-const sceneSvg = (hue: number, index: number) => {
-  // hsl, not oklch: sharp's SVG renderer (librsvg) paints unknown colour syntax black.
-  const colour = (l: number, c: number, h: number) =>
-    `hsl(${Math.round(h) % 360} ${Math.round(Math.min(1, c * 4) * 100)}% ${Math.round(l * 100)}%)`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colour(0.32, 0.08, hue)}"/><stop offset="1" stop-color="${colour(0.18, 0.04, hue + 40)}"/></linearGradient></defs>
-<rect width="1600" height="1200" fill="url(#g)"/>
-<circle cx="${300 + index * 170}" cy="380" r="260" fill="${colour(0.72, 0.15, hue)}" opacity="0.35"/>
-<circle cx="${1250 - index * 90}" cy="760" r="340" fill="${colour(0.84, 0.12, 84)}" opacity="0.18"/>
-<path d="M0 980 C 400 880, 1200 1080, 1600 940 L1600 1200 L0 1200 Z" fill="${colour(0.45, 0.1, 150)}" opacity="0.55"/>
-<path d="M0 1040 C 500 960, 1100 1120, 1600 1010" stroke="${colour(0.95, 0.02, hue)}" stroke-width="10" fill="none" opacity="0.5"/>
-</svg>`;
+type SampleAlbum = {
+  slug: string;
+  title: string;
+  description: string;
+  eventDate: string | null;
+  photos: { key: PhotoKey; caption: string | null }[];
 };
+
+const SAMPLE_NOTE =
+  'Sample album: freely licensed Wikimedia Commons photos from Nigerian schools stand in for the school’s own.';
+
+const SAMPLE_ALBUMS: SampleAlbum[] = [
+  {
+    slug: 'inter-house-sports-2026',
+    title: 'Inter-house sports 2026',
+    description: `Races, relays and a fierce tug of war. ${SAMPLE_NOTE}`,
+    eventDate: '2026-03-14',
+    photos: [
+      { key: 'sports-track', caption: 'The field marked out the evening before' },
+      { key: 'sports-march-past', caption: 'Rehearsing the march past' },
+      { key: 'sports-senior-100m', caption: 'Senior boys, 100 metres' },
+      { key: 'sports-junior-girls-100m', caption: 'Junior girls, 100 metres' },
+      { key: 'sports-relay', caption: 'The house relay' },
+      { key: 'sports-distance-race', caption: 'The long-distance race' },
+      { key: 'sports-tug-of-war', caption: 'Tug of war' },
+      { key: 'sports-tug-of-war-rope', caption: 'Tug of war: the final pull' },
+      { key: 'prize-trophies', caption: 'The trophies, ready for the prize-giving' },
+    ],
+  },
+  {
+    slug: 'cultural-day-2026',
+    title: 'Cultural day 2026',
+    description: `Dance, dress and music from across Nigeria. ${SAMPLE_NOTE}`,
+    eventDate: '2026-05-22',
+    photos: [
+      { key: 'culture-dance-troupe', caption: 'The dance troupe takes the field' },
+      { key: 'culture-dancers', caption: null },
+    ],
+  },
+  {
+    slug: 'learning-in-the-classroom',
+    title: 'Learning in the classroom',
+    description: `Lessons, practicals and examinations through the year. ${SAMPLE_NOTE}`,
+    eventDate: null,
+    photos: [
+      { key: 'class-physics', caption: 'Physics with the senior science class' },
+      { key: 'class-whiteboard', caption: null },
+      { key: 'class-map-of-nigeria', caption: 'Geography: the states of Nigeria' },
+      { key: 'class-seated', caption: null },
+      { key: 'ict-library-computers', caption: 'An ICT practical in the library' },
+      { key: 'ict-laptops', caption: 'Coding in the ICT suite' },
+      { key: 'exam-hall', caption: 'Examination conditions' },
+    ],
+  },
+  {
+    slug: 'science-week-and-library',
+    title: 'Science week and the library',
+    description: `Practicals in the laboratory and quiet hours in the library. ${SAMPLE_NOTE}`,
+    eventDate: '2026-02-10',
+    photos: [
+      { key: 'lab-science', caption: 'The science laboratory' },
+      { key: 'lab-practical', caption: 'A practical in pairs' },
+      { key: 'library-stacks', caption: 'The library shelves' },
+      { key: 'library-study-room', caption: 'The study room' },
+    ],
+  },
+  {
+    slug: 'around-the-campus',
+    title: 'Around the campus',
+    description: `The field, the hall and the classroom blocks. ${SAMPLE_NOTE}`,
+    eventDate: null,
+    photos: [
+      { key: 'campus-field', caption: null },
+      { key: 'campus-buildings', caption: null },
+      { key: 'assembly', caption: 'Morning assembly' },
+      { key: 'school-hall', caption: 'A visiting speaker in the hall' },
+      { key: 'classroom-empty', caption: 'Ready for the day' },
+    ],
+  },
+];
 
 const seedShowcase = async (db: PrismaClient, { note, isProduction }: SeedHelpers) => {
   if (isProduction) return;
@@ -659,7 +717,14 @@ const seedShowcase = async (db: PrismaClient, { note, isProduction }: SeedHelper
     });
     if (existing) continue;
     await db.examResultSummary.create({
-      data: { ...row, note: row.year === 2025 && row.exam === 'WAEC' ? 'Best result in the school’s history (sample figure).' : null, isPublished: true },
+      data: {
+        ...row,
+        note:
+          row.year === 2025 && row.exam === 'WAEC'
+            ? 'Best result in the school’s history (sample figure).'
+            : null,
+        isPublished: true,
+      },
     });
     results += 1;
   }
@@ -676,64 +741,90 @@ const seedShowcase = async (db: PrismaClient, { note, isProduction }: SeedHelper
   }
   note('testimonials', testimonials);
 
-  const slug = 'inter-house-sports-2026';
-  const album =
-    (await db.album.findUnique({ where: { slug } })) ??
-    (await db.album.create({
-      data: {
-        slug,
-        title: 'Inter-house sports 2026',
-        description:
-          'Sample album: the illustrations stand in for real photos, which the school uploads with parental consent.',
-        eventDate: new Date('2026-03-14T00:00:00Z'),
-        isPublished: true,
-      },
-    }));
-  if ((await db.photo.count({ where: { albumId: album.id } })) > 0) {
-    note('gallery photos', 0);
-    return;
-  }
   const { default: sharp } = await import('sharp');
   const { createHash } = await import('node:crypto');
+  const { readFile } = await import('node:fs/promises');
+  const path = await import('node:path');
   let photos = 0;
-  let coverId: string | null = null;
-  for (const [index, scene] of SAMPLE_SCENES.entries()) {
-    const { data, info } = await sharp(Buffer.from(sceneSvg(scene.hue, index)))
-      .webp({ quality: 80 })
-      .toBuffer({ resolveWithObject: true });
-    const bytes = new Uint8Array(data);
-    const file = await db.storedFile.create({
-      data: {
-        ownerType: 'Photo',
-        ownerId: album.id,
-        purpose: 'gallery_photo',
-        fileName: `sample-${index + 1}.webp`,
-        contentType: 'image/webp',
-        sizeBytes: bytes.length,
-        sha256: createHash('sha256').update(bytes).digest('hex'),
-        data: bytes,
-        isPublic: true,
-        width: info.width,
-        height: info.height,
-      },
-      select: { id: true },
+  for (const definition of SAMPLE_ALBUMS) {
+    const album =
+      (await db.album.findUnique({ where: { slug: definition.slug } })) ??
+      (await db.album.create({
+        data: {
+          slug: definition.slug,
+          title: definition.title,
+          description: definition.description,
+          eventDate: definition.eventDate ? new Date(`${definition.eventDate}T00:00:00Z`) : null,
+          isPublished: true,
+        },
+      }));
+
+    // Earlier seeds used abstract illustrations; replace them with the photos.
+    const existing = await db.photo.findMany({
+      where: { albumId: album.id },
+      select: { id: true, fileId: true },
     });
-    const photo = await db.photo.create({
-      data: {
-        albumId: album.id,
-        fileId: file.id,
-        altText: scene.alt,
-        caption: index === 0 ? 'Sample caption: the final of the senior boys’ 100 m.' : null,
-        sortOrder: index,
-        width: info.width,
-        height: info.height,
-        consentConfirmed: true,
-      },
+    const files = await db.storedFile.findMany({
+      where: { id: { in: existing.map((photo) => photo.fileId) } },
+      select: { id: true, fileName: true },
     });
-    coverId ??= photo.id;
-    photos += 1;
+    if (files.some((file) => file.fileName.startsWith('sample-'))) {
+      await db.album.update({
+        where: { id: album.id },
+        data: { coverPhotoId: null, description: definition.description },
+      });
+      await db.photo.deleteMany({ where: { albumId: album.id } });
+      await db.storedFile.deleteMany({ where: { id: { in: files.map((file) => file.id) } } });
+    } else if (existing.length > 0) {
+      continue;
+    }
+
+    let coverId: string | null = null;
+    for (const [index, item] of definition.photos.entries()) {
+      // The same treatment as a staff upload: upright, capped, WebP, no metadata.
+      const source = await readFile(
+        path.join(process.cwd(), 'src', 'assets', 'photos', `${item.key}.jpg`),
+      );
+      const { data, info } = await sharp(source)
+        .rotate()
+        .resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer({ resolveWithObject: true });
+      const bytes = new Uint8Array(data);
+      const file = await db.storedFile.create({
+        data: {
+          ownerType: 'Photo',
+          ownerId: album.id,
+          purpose: 'gallery_photo',
+          fileName: `${item.key}.webp`,
+          contentType: 'image/webp',
+          sizeBytes: bytes.length,
+          sha256: createHash('sha256').update(bytes).digest('hex'),
+          data: bytes,
+          isPublic: true,
+          width: info.width,
+          height: info.height,
+        },
+        select: { id: true },
+      });
+      const photo = await db.photo.create({
+        data: {
+          albumId: album.id,
+          fileId: file.id,
+          altText: PHOTO_CREDITS[item.key].alt,
+          caption: item.caption,
+          credit: `${creditLine(item.key)} (Wikimedia Commons)`,
+          sortOrder: index,
+          width: info.width,
+          height: info.height,
+          consentConfirmed: true,
+        },
+      });
+      coverId ??= photo.id;
+      photos += 1;
+    }
+    await db.album.update({ where: { id: album.id }, data: { coverPhotoId: coverId } });
   }
-  await db.album.update({ where: { id: album.id }, data: { coverPhotoId: coverId } });
   note('gallery photos', photos);
 };
 

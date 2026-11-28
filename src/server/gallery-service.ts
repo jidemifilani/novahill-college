@@ -29,7 +29,8 @@ const MAX_EDGE = 2400;
 export const listPublishedAlbums = async () => {
   const albums = await db.album.findMany({
     where: { isPublished: true, deletedAt: null, photos: { some: {} } },
-    orderBy: [{ eventDate: 'desc' }, { createdAt: 'desc' }],
+    // Dated events newest first; undated albums (the campus, everyday lessons) after them.
+    orderBy: [{ eventDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
     include: { _count: { select: { photos: true } } },
   });
   const coverIds = albums.map((album) => album.coverPhotoId).filter(Boolean) as string[];
@@ -135,7 +136,12 @@ export const updateAlbum = async (actor: ServiceActor, id: string, input: unknow
     await recordAudit(
       {
         actor: auditActorFor(actor),
-        action: existing.isPublished !== album.isPublished ? (album.isPublished ? 'PUBLISH' : 'UNPUBLISH') : 'UPDATE',
+        action:
+          existing.isPublished !== album.isPublished
+            ? album.isPublished
+              ? 'PUBLISH'
+              : 'UNPUBLISH'
+            : 'UPDATE',
         entityType: 'Album',
         entityId: id,
         entityLabel: album.title,
@@ -150,7 +156,9 @@ export const updateAlbum = async (actor: ServiceActor, id: string, input: unknow
 export const deleteAlbum = async (actor: ServiceActor, id: string) => {
   const album = await getAlbum(actor, id);
   await db.$transaction(async (tx) => {
-    await tx.storedFile.deleteMany({ where: { id: { in: album.photos.map((photo) => photo.fileId) } } });
+    await tx.storedFile.deleteMany({
+      where: { id: { in: album.photos.map((photo) => photo.fileId) } },
+    });
     await tx.photo.deleteMany({ where: { albumId: id } });
     await tx.album.update({ where: { id }, data: { deletedAt: new Date(), isPublished: false } });
     await recordAudit(
@@ -175,7 +183,8 @@ export const uploadPhoto = async (actor: ServiceActor, albumId: string, form: Fo
     throw new ValidationError([
       {
         path: 'consent',
-        message: 'Confirm that parents have agreed to every child in this photo being shown online.',
+        message:
+          'Confirm that parents have agreed to every child in this photo being shown online.',
       },
     ]);
   }
@@ -233,7 +242,12 @@ export const uploadPhoto = async (actor: ServiceActor, albumId: string, form: Fo
         entityType: 'Album',
         entityId: albumId,
         entityLabel: album.title,
-        after: { photoId: photo.id, width: info.width, height: info.height, consentConfirmed: true },
+        after: {
+          photoId: photo.id,
+          width: info.width,
+          height: info.height,
+          consentConfirmed: true,
+        },
         ...auditContextFor(actor),
       },
       tx,
@@ -253,6 +267,7 @@ export const updatePhoto = async (actor: ServiceActor, photoId: string, input: u
       data: {
         altText: data.altText,
         caption: data.caption ?? null,
+        credit: data.credit ?? null,
         ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
       },
     });
@@ -263,8 +278,18 @@ export const updatePhoto = async (actor: ServiceActor, photoId: string, input: u
         entityType: 'Photo',
         entityId: photoId,
         entityLabel: photo.album.title,
-        before: { altText: photo.altText, caption: photo.caption, sortOrder: photo.sortOrder },
-        after: { altText: updated.altText, caption: updated.caption, sortOrder: updated.sortOrder },
+        before: {
+          altText: photo.altText,
+          caption: photo.caption,
+          credit: photo.credit,
+          sortOrder: photo.sortOrder,
+        },
+        after: {
+          altText: updated.altText,
+          caption: updated.caption,
+          credit: updated.credit,
+          sortOrder: updated.sortOrder,
+        },
         ...auditContextFor(actor),
       },
       tx,
@@ -303,8 +328,14 @@ export const deletePhoto = async (actor: ServiceActor, photoId: string) => {
     await tx.photo.delete({ where: { id: photoId } });
     await tx.storedFile.delete({ where: { id: photo.fileId } });
     if (photo.album.coverPhotoId === photoId) {
-      const next = await tx.photo.findFirst({ where: { albumId: photo.albumId }, orderBy: { sortOrder: 'asc' } });
-      await tx.album.update({ where: { id: photo.albumId }, data: { coverPhotoId: next?.id ?? null } });
+      const next = await tx.photo.findFirst({
+        where: { albumId: photo.albumId },
+        orderBy: { sortOrder: 'asc' },
+      });
+      await tx.album.update({
+        where: { id: photo.albumId },
+        data: { coverPhotoId: next?.id ?? null },
+      });
     }
     await recordAudit(
       {

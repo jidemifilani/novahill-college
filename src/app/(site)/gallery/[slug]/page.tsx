@@ -20,7 +20,10 @@ export const generateMetadata = async ({ params }: Params): Promise<Metadata> =>
 };
 
 export default async function AlbumPage({ params }: Params) {
-  const [album, lite] = await Promise.all([getPublishedAlbum((await params).slug), isLiteRequest()]);
+  const [album, lite] = await Promise.all([
+    getPublishedAlbum((await params).slug),
+    isLiteRequest(),
+  ]);
   if (!album) notFound();
   return (
     <Section className="pt-14 pb-16 sm:pt-20">
@@ -39,11 +42,12 @@ export default async function AlbumPage({ params }: Params) {
       <PhotoLightbox
         albumTitle={album.title}
         quality={imageQuality(lite)}
-        photos={album.photos.map(({ id, fileId, altText, caption, width, height }) => ({
+        photos={album.photos.map(({ id, fileId, altText, caption, credit, width, height }) => ({
           id,
           fileId,
           altText,
           caption,
+          credit,
           width,
           height,
         }))}

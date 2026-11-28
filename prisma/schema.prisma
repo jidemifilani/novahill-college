@@ -1138,6 +1138,8 @@ model Photo {
   /// Describes the picture for screen-reader users. Required.
   altText          String   @db.VarChar(200)
   caption          String?  @db.VarChar(300)
+  /// Who took it, and the licence if it is not the school's own photo.
+  credit           String?  @db.VarChar(200)
   sortOrder        Int      @default(0)
   width            Int
   height           Int

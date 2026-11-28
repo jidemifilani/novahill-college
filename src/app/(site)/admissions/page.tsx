@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, FileCheck2, Wallet } from 'lucide-react';
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
 import { CampusTour } from '@/components/site/campus-tour';
+import { PhotoFrame } from '@/components/site/photo-slides';
 import { Testimonials } from '@/components/site/testimonials';
 import { WhatsAppButton } from '@/components/site/whatsapp-button';
 import { buttonClasses } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { FEE_FREQUENCY_LABEL, FEE_GROUP_LABEL } from '@/lib/labels';
 import { formatNaira } from '@/lib/money';
 import { upcomingEvents } from '@/server/content-service';
 import { listActiveFees } from '@/server/fee-service';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
 import { formatDateLong } from '@/lib/utils';
 
@@ -24,10 +26,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdmissionsPage() {
-  const [school, fees, events] = await Promise.all([
+  const [school, fees, events, lite] = await Promise.all([
     getSchoolProfile(),
     listActiveFees(),
     upcomingEvents(12),
+    isLiteRequest(),
   ]);
   const admissionDates = events.filter((event) => event.category === 'ADMISSIONS');
   const groups = (['ALL', 'JUNIOR', 'SENIOR'] as const)
@@ -38,6 +41,16 @@ export default async function AdmissionsPage() {
     <>
       {school.admissionsOpen ? <PrefetchNext href="/admissions/apply" /> : null}
       <PageHero
+        aside={
+          <PhotoFrame
+            photoKey="class-seated"
+            caption="Settling into a new classroom"
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            lite={lite}
+            priority
+            className="aspect-[4/3]"
+          />
+        }
         eyebrow={
           school.admissionsOpen ? `Now admitting for ${school.admissionsSession}` : 'Admissions'
         }

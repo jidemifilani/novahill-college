@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
-import { Field, Input } from '@/components/ui/form';
+import { Checkbox, Field, Input } from '@/components/ui/form';
 import { toast } from '@/components/ui/toast';
 import { ApiError, api, toErrorMessage } from '@/lib/client/api';
 
@@ -25,13 +25,16 @@ const OPTIONS: { value: Channel; label: string; hint: string }[] = [
 export const PreferencesForm = ({
   phone: initialPhone,
   channel: initialChannel,
+  newsletter: initialNewsletter,
 }: {
   phone: string;
   channel: Channel;
+  newsletter: boolean;
 }) => {
   const router = useRouter();
   const [phone, setPhone] = useState(initialPhone);
   const [channel, setChannel] = useState<Channel>(initialChannel);
+  const [newsletter, setNewsletter] = useState(initialNewsletter);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | undefined>();
@@ -42,7 +45,7 @@ export const PreferencesForm = ({
     setError(null);
     setPhoneError(undefined);
     try {
-      await api.put('/api/parent/preferences', { phone, preferredChannel: channel });
+      await api.put('/api/parent/preferences', { phone, preferredChannel: channel, newsletter });
       toast.success('Preferences saved');
       router.refresh();
     } catch (failure) {
@@ -97,6 +100,12 @@ export const PreferencesForm = ({
           </label>
         ))}
       </fieldset>
+      <Checkbox
+        id="pref-newsletter"
+        checked={newsletter}
+        onCheckedChange={setNewsletter}
+        label="Email me the termly newsletter (school news, three or four times a year)"
+      />
       <div>
         <Button type="submit" loading={busy}>
           Save preferences

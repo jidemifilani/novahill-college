@@ -459,7 +459,11 @@ export const updateParentPreferences = async (
   await db.$transaction(async (tx) => {
     await tx.guardian.update({
       where: { id: guardian.id },
-      data: { phone: data.phone ?? null, preferredChannel: data.preferredChannel },
+      data: {
+        phone: data.phone ?? null,
+        preferredChannel: data.preferredChannel,
+        ...(data.newsletter === undefined ? {} : { newsletter: data.newsletter }),
+      },
     });
     await recordAudit(
       {
@@ -469,7 +473,11 @@ export const updateParentPreferences = async (
         entityId: guardian.id,
         entityLabel: guardian.email,
         before: { phone: guardian.phone, preferredChannel: guardian.preferredChannel },
-        after: { phone: data.phone ?? null, preferredChannel: data.preferredChannel },
+        after: {
+          phone: data.phone ?? null,
+          preferredChannel: data.preferredChannel,
+          newsletter: data.newsletter,
+        },
         ipAddress: context.ipAddress,
         userAgent: context.userAgent,
       },

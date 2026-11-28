@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, FileCheck2, Wallet } from 'lucide-react';
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
 import { CampusTour } from '@/components/site/campus-tour';
+import { LanguageLinks } from '@/components/site/admissions-guide';
 import { ContentPhoto } from '@/components/site/photo-slides';
 import { Testimonials } from '@/components/site/testimonials';
 import { WhatsAppButton } from '@/components/site/whatsapp-button';
@@ -84,6 +85,7 @@ export default async function AdmissionsPage() {
         }
       >
         <p>{t(page.hero.intro)}</p>
+        <LanguageLinks current="en" />
       </PageHero>
 
       {!school.admissionsOpen ? (
@@ -203,11 +205,7 @@ export default async function AdmissionsPage() {
       <Testimonials className="mt-24" title="Parents on choosing us" />
 
       <Section labelledBy="faq-heading" className="mt-24">
-        <SectionHeading
-          id="faq-heading"
-          eyebrow={t(page.faq.eyebrow)}
-          title={t(page.faq.title)}
-        />
+        <SectionHeading id="faq-heading" eyebrow={t(page.faq.eyebrow)} title={t(page.faq.title)} />
         <div className="max-w-3xl">
           <Accordion
             name="admission-faq"

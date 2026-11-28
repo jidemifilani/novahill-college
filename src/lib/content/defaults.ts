@@ -517,4 +517,157 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
       body: 'Ask the bursary for a seat on the route nearest your home. Seats are limited and go to current riders first, then in the order requests arrive.',
     },
   },
+  admissionsYoruba: {
+    intro: {
+      title: 'Bí ọmọ yín ṣe lè wọlé sí {school}',
+      body: '{school} jẹ́ ilé-ẹ̀kọ́ girama fún ọmọkùnrin àti ọmọbìnrin ní Èkó. A ń gba akẹ́kọ̀ọ́ sí kíláàsì JSS 1 títí dé SSS 3. Ojú-ìwé yìí ṣàlàyé bí ìforúkọsílẹ̀ ṣe ń lọ ní èdè Yorùbá.',
+      english: 'Ka ojú-ìwé yìí ní èdè Gẹ̀ẹ́sì',
+    },
+    steps: {
+      title: 'Ìgbésẹ̀ mẹ́rin sí ààyè kan',
+      items: [
+        {
+          title: 'Fi ìwé ìbéèrè ránṣẹ́',
+          body: 'Ẹ kún fọ́ọ̀mù ìbéèrè lórí ìkànnì wa. Ẹ ó gba nọ́mbà ìtọ́kasí nínú ímeèlì yín.',
+        },
+        {
+          title: 'Ìdánwò àbáwọlé',
+          body: 'A ó pè yín láti yan ọjọ́ fún ìdánwò Gẹ̀ẹ́sì àti Ìṣirò, àti ìfọ̀rọ̀wérọ̀ kúkúrú pẹ̀lú ọmọ yín.',
+        },
+        {
+          title: 'Ìfúnni ní ààyè',
+          body: 'Bí ọmọ yín bá ṣe dáadáa, a ó fi lẹ́tà ìfúnni ní ààyè ránṣẹ́ sí yín. Ẹ gba ààyè náà nípa sísan owó ìgbàwọlé.',
+        },
+        {
+          title: 'Ìforúkọsílẹ̀',
+          body: 'A ó fún ọmọ yín ní nọ́mbà akẹ́kọ̀ọ́ àti kíláàsì, ẹ ó sì lè wọlé sí ojú-ọ̀nà àwọn òbí lórí ayélujára.',
+        },
+      ],
+    },
+    bring: {
+      title: 'Ohun tí ẹ ó mú wá',
+      items: [
+        'Ìwé-ẹ̀rí ìbí ọmọ náà',
+        'Káàdì èsì ìdánwò méjì tó kẹ́yìn láti ilé-ẹ̀kọ́ tó ti wà tẹ́lẹ̀',
+        'Fọ́tò páàsípọ̀ mẹ́rin',
+        'Ìwé-ẹ̀rí ìlera tàbí káàdì abẹ́rẹ́ àjẹsára',
+        'Ìwé ìdánimọ̀ òbí tàbí alágbàtọ́',
+      ],
+    },
+    fees: {
+      title: 'Owó ilé-ẹ̀kọ́',
+      body: 'Gbogbo owó ilé-ẹ̀kọ́ wà lórí ojú-ìwé ìgbàwọlé ní èdè Gẹ̀ẹ́sì. Ẹ lè san owó ní sáà kọ̀ọ̀kan, lórí ayélujára tàbí ní ọ́fíìsì owó ilé-ẹ̀kọ́.',
+      link: 'Wo owó ilé-ẹ̀kọ́',
+    },
+    help: {
+      title: 'Ṣé ẹ nílò ìrànlọ́wọ́?',
+      body: 'Ẹ pè wá tàbí kí ẹ wá sí ọ́fíìsì ìgbàwọlé láti ọjọ́ Ajé sí ọjọ́ Ẹtì, láti aago mẹ́jọ àárọ̀ sí aago mẹ́rin ìrọ̀lẹ́.',
+      call: 'Ẹ pè wá',
+      apply: 'Bẹ̀rẹ̀ ìbéèrè',
+      applyNote: 'Fọ́ọ̀mù ìbéèrè wà ní èdè Gẹ̀ẹ́sì. Bí ẹ bá nílò ìrànlọ́wọ́ láti kún un, ẹ pè wá.',
+    },
+  },
+
+  admissionsHausa: {
+    intro: {
+      title: 'Yadda ɗanku zai shiga {school}',
+      body: '{school} makarantar sakandare ce ta maza da mata a Legas. Muna ɗaukar ɗalibai daga aji JSS 1 zuwa SSS 3. Wannan shafin yana bayyana matakan neman gurbi da Hausa.',
+      english: 'Karanta wannan shafin da Turanci',
+    },
+    steps: {
+      title: 'Matakai huɗu zuwa samun gurbi',
+      items: [
+        {
+          title: 'Cika takardar nema',
+          body: 'Ku cika fom ɗin nema a shafinmu na intanet. Za ku karɓi lambar shaida ta imel.',
+        },
+        {
+          title: 'Jarrabawar shiga',
+          body: 'Za mu gayyace ku ku zaɓi ranar jarrabawar Turanci da Lissafi, da ɗan gajeren tattaunawa da ɗanku.',
+        },
+        {
+          title: 'Bayar da gurbi',
+          body: 'Idan ɗanku ya yi nasara, za mu aiko muku da wasiƙar bayar da gurbi. Ku karɓi gurbin ta hanyar biyan kuɗin karɓa.',
+        },
+        {
+          title: 'Rajista',
+          body: 'Za mu ba ɗanku lambar ɗalibi da aji, kuma za ku iya shiga shafin iyaye na intanet.',
+        },
+      ],
+    },
+    bring: {
+      title: 'Abubuwan da za ku kawo',
+      items: [
+        'Takardar shaidar haihuwa ta yaron',
+        'Katin sakamako biyu na ƙarshe daga makarantarsa ta baya',
+        'Hotunan fasfo guda huɗu',
+        'Takardar lafiya ko katin allurar rigakafi',
+        'Katin shaidar mahaifi ko mai kula da yaron',
+      ],
+    },
+    fees: {
+      title: 'Kuɗin makaranta',
+      body: 'Dukkan kuɗin makaranta suna kan shafin shiga na Turanci. Kuna iya biya a kowane zangon karatu, ta intanet ko a ofishin kuɗi.',
+      link: 'Duba kuɗin makaranta',
+    },
+    help: {
+      title: 'Kuna buƙatar taimako?',
+      body: "Ku kira mu ko ku zo ofishin shiga daga Litinin zuwa Juma'a, daga ƙarfe takwas na safe zuwa ƙarfe huɗu na yamma.",
+      call: 'Ku kira mu',
+      apply: 'Fara nema',
+      applyNote:
+        'Fom ɗin nema da Turanci yake. Idan kuna buƙatar taimako wajen cike shi, ku kira mu.',
+    },
+  },
+
+  admissionsIgbo: {
+    intro: {
+      title: 'Otú nwa gị ga-esi banye {school}',
+      body: '{school} bụ ụlọ akwụkwọ sekọndrị maka ụmụ nwoke na ụmụ nwanyị na Legọs. Anyị na-anabata ụmụ akwụkwọ site na JSS 1 ruo SSS 3. Peeji a na-akọwa usoro ịbanye n’asụsụ Igbo.',
+      english: 'Gụọ peeji a na Bekee',
+    },
+    steps: {
+      title: 'Usoro anọ iji nweta ohere',
+      items: [
+        {
+          title: 'Ziga arịrịọ',
+          body: 'Dejupụta fọm arịrịọ na weebụsaịtị anyị. Ị ga-enweta nọmba ntụaka site na email.',
+        },
+        {
+          title: 'Ule ịbanye',
+          body: 'Anyị ga-akpọ gị ka ị họrọ ụbọchị maka ule Bekee na Mgbakọ na Mwepụ, na mkparịta ụka dị mkpirikpi na nwa gị.',
+        },
+        {
+          title: 'Inye ohere',
+          body: 'Ọ bụrụ na nwa gị mere nke ọma, anyị ga-ezitere gị akwụkwọ ozi na-enye ohere. Nabata ohere ahụ site n’ịkwụ ụgwọ nnabata.',
+        },
+        {
+          title: 'Ndebanye aha',
+          body: 'Anyị ga-enye nwa gị nọmba nwa akwụkwọ na klas, ị ga-enwekwa ike ịbanye n’ọnụ ụzọ ndị nne na nna n’ịntanetị.',
+        },
+      ],
+    },
+    bring: {
+      title: 'Ihe ị ga-ebute',
+      items: [
+        'Asambodo ọmụmụ nwa ahụ',
+        'Kaadị nsonaazụ abụọ ikpeazụ site n’ụlọ akwụkwọ ochie ya',
+        'Foto paspọtụ anọ',
+        'Akwụkwọ ahụike ma ọ bụ kaadị ọgwụ mgbochi',
+        'Akwụkwọ njirimara nne, nna ma ọ bụ onye nlekọta',
+      ],
+    },
+    fees: {
+      title: 'Ụgwọ akwụkwọ',
+      body: 'Ụgwọ akwụkwọ niile dị na peeji ịbanye nke Bekee. Ị nwere ike ịkwụ ụgwọ kwa term, n’ịntanetị ma ọ bụ n’ọfịs ụgwọ.',
+      link: 'Lee ụgwọ akwụkwọ',
+    },
+    help: {
+      title: 'Ị chọrọ enyemaka?',
+      body: 'Kpọọ anyị ma ọ bụ bịa n’ọfịs ịbanye site na Mọnde ruo Fraịde, site n’elekere asatọ nke ụtụtụ ruo elekere anọ nke ehihie.',
+      call: 'Kpọọ anyị',
+      apply: 'Malite arịrịọ',
+      applyNote: 'Fọm arịrịọ dị na Bekee. Ọ bụrụ na ị chọrọ enyemaka iji dejupụta ya, kpọọ anyị.',
+    },
+  },
 };

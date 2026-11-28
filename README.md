@@ -165,6 +165,17 @@ Measured on the production build with gzipped client JavaScript per route, again
 - **Off-site copies.** Backups are stored in the same database. Download the end-of-term and end-of-session files and keep them elsewhere. On Neon, watch the storage quota: each backup is a full copy (about 7 MB for the sample data).
 - **Restoring.** `pnpm backup:restore <file> --dry-run` checks a file. `pnpm backup:restore <file> --confirm <database name> --wipe` replaces the school's data in one transaction; without `--wipe` it only restores into an empty database (after `pnpm prisma migrate deploy`). Everyone signs in again afterwards, and the payment keys must be entered again.
 
+## Community and day-to-day operations
+
+- **Careers** (`/careers`, staff: Careers, `career.manage`). Vacancies with an online application and a PDF CV (private, only for staff with the permission). Unsuccessful applications are deleted by the retention clean-up.
+- **Alumni** (`/alumni`, staff: Alumni, `alumni.manage`). Old students sign up; staff approve them and choose which stories (shared with consent) appear. Unapproved sign-ups are cleaned up; approved contacts can be exported.
+- **Safeguarding** (`/safeguarding`, staff: Safeguarding, `safeguarding.manage`). The policy (editable), the designated lead from School settings, and a confidential form. Anonymous reports keep no name, contact or IP address; the alert email carries no details; every opening of a concern is audited; concerns are never auto-deleted.
+- **School bus** (`/transport`, staff: School bus, `transport.manage`). Routes, stops, times, fees and seats; staff put students on stops, parents see the stop in the parent portal, drivers get a CSV rider list.
+- **Pickup** (parent portal: Pickup list; staff: Pickup check, `pickup.check`). Parents list up to six adults who may collect their child, with an optional photo. Gate staff (the Gate & Security role, or any teacher) look a student up; each look-up is logged. `pickup.manage` lets the office edit the list for a parent.
+- **Clubs** (student portal: Clubs; staff: Clubs, `club.manage`). Students join up to three clubs open to their class, within capacity.
+- **Newsletter** (`/newsletter`, staff: Newsletter, `newsletter.manage`). A termly email built from published news. It goes to parents with a portal account (they can switch it off) and to website subscribers who confirmed by email. Every email has a signed one-click unsubscribe link; an interrupted send resumes without repeats.
+- **Translated admissions guide** (`/admissions/yoruba`, `/hausa`, `/igbo`). Every word is editable under Website pages. **The original wording is a draft translation: have a fluent speaker of each language check it before relying on it.** The application form itself stays in English, and the guide says so.
+
 ## Deploying (Vercel + Neon)
 
 1. Create a Neon database and set `DATABASE_URL`.

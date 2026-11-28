@@ -5,6 +5,7 @@ import {
   BookMarked,
   BookOpenText,
   BriefcaseBusiness,
+  MailOpen,
   Bus,
   Shapes,
   UserCheck,
@@ -99,6 +100,7 @@ const ICONS = {
   pickup: UserCheck,
   transport: Bus,
   clubs: Shapes,
+  newsletter: MailOpen,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

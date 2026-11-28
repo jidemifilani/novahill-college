@@ -217,3 +217,44 @@ export const genericEmail = (
     `${lines.map(paragraph).join('')}${action?.url ? button(action.url, action.label) : ''}`,
   ),
 });
+
+/** The termly newsletter: an introduction, then a card per news post, then the way out. */
+export const newsletterEmail = (
+  school: string,
+  issue: {
+    subject: string;
+    intro: string;
+    posts: { title: string; excerpt: string; url: string; date: string }[];
+    unsubscribeUrl: string;
+  },
+): Omit<MailMessage, 'to'> => {
+  const paragraphs = issue.intro
+    .split(/\n\s*\n/)
+    .map((text) => text.trim())
+    .filter(Boolean);
+  const posts = issue.posts
+    .map(
+      (post) =>
+        `<div style="margin:0 0 16px;padding:16px;border:1px solid #d9deea;border-radius:12px">` +
+        `<p style="margin:0 0 4px;font-size:12px;color:#5b6582">${escapeHtml(post.date)}</p>` +
+        `<p style="margin:0 0 8px;font-size:16px;font-weight:600"><a href="${escapeHtml(post.url)}" style="color:#24357a;text-decoration:none">${escapeHtml(post.title)}</a></p>` +
+        `<p style="margin:0;line-height:1.6">${escapeHtml(post.excerpt)}</p></div>`,
+    )
+    .join('');
+  const footer = `<p style="margin:24px 0 0;font-size:12px;color:#5b6582">You receive this newsletter from ${escapeHtml(school)}. <a href="${escapeHtml(issue.unsubscribeUrl)}" style="color:#5b6582">Unsubscribe</a> at any time.</p>`;
+  return {
+    subject: issue.subject,
+    text: [
+      ...paragraphs,
+      '',
+      ...issue.posts.flatMap((post) => [
+        `${post.title} (${post.date})`,
+        post.excerpt,
+        post.url,
+        '',
+      ]),
+      `Unsubscribe: ${issue.unsubscribeUrl}`,
+    ].join('\n'),
+    html: layout(school, issue.subject, `${paragraphs.map(paragraph).join('')}${posts}${footer}`),
+  };
+};

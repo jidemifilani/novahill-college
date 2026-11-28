@@ -16,6 +16,63 @@ const heading = () => ({
   title: text('Heading', 120),
 });
 
+/**
+ * The admissions guide in another language (recommendation 59). Every word
+ * on those pages, button labels included, is here, so the school can have a
+ * fluent speaker correct the draft translations without touching code.
+ */
+const admissionsGuide = (language: string, path: string) =>
+  ({
+    title: `Admissions guide in ${language}`,
+    path,
+    description: `The admissions guide in ${language}. The original wording is a draft translation: ask a fluent ${language} speaker to check it before you rely on it.`,
+    sections: {
+      intro: {
+        title: 'Top of the page',
+        fields: {
+          title: text('Headline', 160),
+          body: textarea('Introduction', 800),
+          english: text('Link back to the English page', 80),
+        },
+      },
+      steps: {
+        title: 'Steps',
+        fields: {
+          title: text('Heading', 120),
+          items: list('Steps', {
+            itemLabel: 'step',
+            min: 1,
+            max: 8,
+            titleField: 'title',
+            fields: { title: text('Step', 80), body: textarea('What happens', 400) },
+          }),
+        },
+      },
+      bring: {
+        title: 'What to bring',
+        fields: { title: text('Heading', 120), items: tags('Things to bring', 'item', 15, 200) },
+      },
+      fees: {
+        title: 'Fees',
+        fields: {
+          title: text('Heading', 120),
+          body: textarea('Text', 500),
+          link: text('Link to the fees', 80),
+        },
+      },
+      help: {
+        title: 'Help and applying',
+        fields: {
+          title: text('Heading', 120),
+          body: textarea('Text', 500),
+          call: text('Call button', 40),
+          apply: text('Apply button', 40),
+          applyNote: textarea('Note under the apply button', 300),
+        },
+      },
+    },
+  }) as const satisfies PageDef;
+
 export const CONTENT_PAGES = {
   home: {
     title: 'Home page',
@@ -504,6 +561,10 @@ export const CONTENT_PAGES = {
       },
     },
   },
+
+  admissionsYoruba: admissionsGuide('Yoruba', '/admissions/yoruba'),
+  admissionsHausa: admissionsGuide('Hausa', '/admissions/hausa'),
+  admissionsIgbo: admissionsGuide('Igbo', '/admissions/igbo'),
 } as const satisfies Record<string, PageDef>;
 
 export type ContentPageKey = keyof typeof CONTENT_PAGES;

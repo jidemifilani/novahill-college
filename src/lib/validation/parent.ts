@@ -35,6 +35,8 @@ export const parentActivateSchema = z
 export const parentPreferencesSchema = z.object({
   phone: optionalPhone,
   preferredChannel: z.enum(NOTIFY_CHANNEL_VALUES, 'Choose how you would like to hear from us.'),
+  /** The termly email newsletter; left out (older forms) means no change. */
+  newsletter: z.boolean().optional(),
 });
 
 export type GuardianInviteInput = z.input<typeof guardianInviteSchema>;

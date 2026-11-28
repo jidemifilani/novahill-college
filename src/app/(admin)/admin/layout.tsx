@@ -139,6 +139,13 @@ const NAV: NavDefinition[] = [
     any: ['content.manage'],
   },
   {
+    href: '/admin/newsletter',
+    label: 'Newsletter',
+    icon: 'newsletter',
+    section: 'Website',
+    any: ['newsletter.manage'],
+  },
+  {
     href: '/admin/alumni',
     label: 'Alumni',
     icon: 'alumni',

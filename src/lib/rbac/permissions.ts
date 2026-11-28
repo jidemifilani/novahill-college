@@ -81,6 +81,10 @@ export const PERMISSIONS = {
     group: 'Website',
     description: 'Edit website pages, slideshows and pictures, and the media library',
   },
+  'newsletter.manage': {
+    group: 'Website',
+    description: 'Write and send the termly email newsletter, and see subscriber numbers',
+  },
   'alumni.manage': {
     group: 'Website',
     description: 'Approve alumni sign-ups, publish their stories and download the alumni list',
@@ -366,6 +370,7 @@ const COMMUNICATIONS_PERMISSIONS = [
   'testimonial.manage',
   'content.manage',
   'alumni.manage',
+  'newsletter.manage',
   'announcement.read',
   'announcement.create',
   'announcement.update',

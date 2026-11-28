@@ -5,6 +5,8 @@ import { Card, Eyebrow } from '@/components/ui/surface';
 import { requireParentPage } from '@/lib/auth/guards';
 import { serverEnv } from '@/lib/env';
 
+import { wantsNewsletter } from '@/server/newsletter-service';
+
 import { PreferencesForm } from './preferences-form';
 
 export const metadata: Metadata = { title: 'My account' };
@@ -24,7 +26,11 @@ export default async function ParentAccountPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="flex flex-col gap-4">
           <h2 className="text-fg text-lg font-semibold">How we reach you</h2>
-          <PreferencesForm phone={guardian.phone ?? ''} channel={guardian.preferredChannel} />
+          <PreferencesForm
+            phone={guardian.phone ?? ''}
+            channel={guardian.preferredChannel}
+            newsletter={await wantsNewsletter(guardian.id)}
+          />
         </Card>
         <Card>
           <h2 className="text-fg mb-4 text-lg font-semibold">Change password</h2>

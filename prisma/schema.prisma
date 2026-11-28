@@ -793,6 +793,8 @@ model Guardian {
   lastName         String        @db.VarChar(80)
   phone            String?       @db.VarChar(32)
   preferredChannel NotifyChannel @default(WHATSAPP)
+  /// Receives the termly email newsletter (parents can switch it off).
+  newsletter       Boolean       @default(true)
   passwordHash     String?       @db.VarChar(255)
   status           UserStatus    @default(INVITED)
   failedLoginCount Int           @default(0)
@@ -1633,4 +1635,73 @@ model ClubMembership {
   @@unique([clubId, studentId])
   @@index([studentId])
   @@map("club_memberships")
+}
+
+// ── Newsletter (recommendation 58) ─────────────────────────────────────────
+
+enum SubscriberStatus {
+  PENDING
+  ACTIVE
+  UNSUBSCRIBED
+}
+
+/// Someone outside the parent portal who asked for the newsletter
+/// (double opt-in: PENDING until they confirm from the email).
+model NewsletterSubscriber {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email          String           @unique @db.VarChar(255)
+  name           String?          @db.VarChar(120)
+  status         SubscriberStatus @default(PENDING)
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([status])
+  @@map("newsletter_subscribers")
+}
+
+enum IssueStatus {
+  DRAFT
+  SENDING
+  SENT
+}
+
+/// One newsletter: an introduction and a choice of published news posts.
+model NewsletterIssue {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subject        String      @db.VarChar(160)
+  intro          String      @db.Text
+  postIds        String[]    @db.Uuid
+  status         IssueStatus @default(DRAFT)
+  recipientCount Int         @default(0)
+  sentCount      Int         @default(0)
+  failedCount    Int         @default(0)
+  startedAt      DateTime?
+  sentAt         DateTime?
+  createdById    String?     @db.Uuid
+  sentById       String?     @db.Uuid
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  deliveries NewsletterDelivery[]
+
+  @@index([status, createdAt])
+  @@map("newsletter_issues")
+}
+
+/// One email of one issue, so an interrupted send resumes without repeats.
+model NewsletterDelivery {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  issueId   String   @db.Uuid
+  email     String   @db.VarChar(255)
+  /// SENT or FAILED
+  status    String   @db.VarChar(16)
+  error     String?  @db.VarChar(300)
+  createdAt DateTime @default(now())
+
+  issue NewsletterIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, email])
+  @@map("newsletter_deliveries")
 }

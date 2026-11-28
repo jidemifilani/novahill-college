@@ -11,6 +11,7 @@ import {
   FilePenLine,
   FileSpreadsheet,
   ImagePlus,
+  KeyRound,
   Images,
   LayoutDashboard,
   LockKeyhole,
@@ -81,6 +82,7 @@ const ICONS = {
   payments: CreditCard,
   pages: FilePenLine,
   media: ImagePlus,
+  resultPins: KeyRound,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

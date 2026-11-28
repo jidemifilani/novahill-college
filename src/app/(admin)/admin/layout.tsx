@@ -161,6 +161,13 @@ const NAV: NavDefinition[] = [
     any: ['invoice.read'],
   },
   {
+    href: '/admin/result-pins',
+    label: 'Result PINs',
+    icon: 'resultPins',
+    section: 'Money',
+    any: ['result_pin.manage'],
+  },
+  {
     href: '/admin/payments',
     label: 'Online payments',
     icon: 'payments',

@@ -80,3 +80,14 @@ export const nextInvoiceNumber = (client: DbClient, sessionName: string) =>
 
 export const nextReceiptNumber = (client: DbClient, sessionName: string) =>
   nextSessionNumber(client, 'RCT', sessionName);
+
+/** RPN-2627-000042: result-checker PIN serials, per session, 6 digits. */
+export const nextResultPinSerial = async (client: DbClient, sessionName: string) => {
+  const prefix = `RPN-${sessionCode(sessionName)}-`;
+  const [row] = await client.$queryRaw<{ max: number | null }[]>`
+    SELECT MAX(CAST(split_part("serial", '-', 3) AS integer)) AS max
+    FROM result_pins WHERE "serial" LIKE ${`${prefix}%`} AND "serial" ~ '^RPN-[0-9]{4}-[0-9]+$'
+  `;
+  const value = await nextValue(client, `rpn:${sessionName}`, row?.max ?? 0);
+  return `${prefix}${String(value).padStart(6, '0')}`;
+};

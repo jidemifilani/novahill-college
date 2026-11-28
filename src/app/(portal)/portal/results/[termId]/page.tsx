@@ -5,11 +5,13 @@ import { ArrowLeft } from 'lucide-react';
 
 import { PrintButton } from '@/components/results/print-button';
 import { ReportCardView } from '@/components/results/report-card';
+import { ResultLocked } from '@/components/results/result-locked';
 import { Eyebrow } from '@/components/ui/surface';
 import { NotFoundError } from '@/lib/api/errors';
 import { requireStudentPage } from '@/lib/auth/guards';
 import { isUuid } from '@/lib/ids';
 import { getReportExtras } from '@/server/report-service';
+import { resultAccessFor } from '@/server/result-pin-service';
 import { getReportCard } from '@/server/result-service';
 import { getSchoolProfile } from '@/server/settings-service';
 
@@ -18,6 +20,7 @@ export const metadata: Metadata = { title: 'Report card', robots: { index: false
 /**
  * A student only ever loads their own report (the id comes from the session,
  * never the URL) and only for a published term; anything else is a 404.
+ * When the school sells result PINs, a term without one shows how to get it.
  */
 export default async function ReportPage({ params }: { params: Promise<{ termId: string }> }) {
   const [{ termId }, student, school] = await Promise.all([
@@ -35,7 +38,8 @@ export default async function ReportPage({ params }: { params: Promise<{ termId:
     throw error;
   }
 
-  const extras = await getReportExtras(student.id, termId);
+  const access = await resultAccessFor(student.id, termId);
+  const extras = access.open ? await getReportExtras(student.id, termId) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -47,13 +51,17 @@ export default async function ReportPage({ params }: { params: Promise<{ termId:
         >
           <ArrowLeft aria-hidden size={16} strokeWidth={1.75} /> Back to overview
         </Link>
-        <PrintButton />
+        {extras ? <PrintButton /> : null}
       </div>
       <div className="flex flex-col gap-2">
         <Eyebrow>Report card</Eyebrow>
         <h1 className="text-headline text-fg">{report.termLabel}</h1>
       </div>
-      <ReportCardView report={report} schoolName={school.schoolName} extras={extras} />
+      {extras ? (
+        <ReportCardView report={report} schoolName={school.schoolName} extras={extras} />
+      ) : (
+        <ResultLocked priceNaira={access.settings.priceNaira} maxUses={access.settings.maxUses} />
+      )}
     </div>
   );
 }

@@ -31,6 +31,7 @@ const TEMPLATE_LABEL: Record<string, string> = {
   absence_alert: 'Absence alert',
   fee_reminder: 'Fee reminder',
   payment_received: 'Payment received',
+  result_pin: 'Result PIN',
   test_message: 'Test message',
 };
 const MODE_LABEL: Record<string, string> = {

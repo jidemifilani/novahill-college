@@ -29,6 +29,7 @@ export type RateLimitBucket =
   | 'parent-write'
   | 'mfa-verify'
   | 'payment-init'
+  | 'result-check'
   | 'step-up'
   | 'payment-test'
   | 'public-form'
@@ -58,6 +59,8 @@ export const RATE_LIMITS: Record<RateLimitBucket, RateLimitRule> = {
   // Six-digit codes: few guesses per window, on top of the sign-in lockout.
   'mfa-verify': { limit: 5, windowSeconds: 300 },
   'payment-init': { limit: 10, windowSeconds: 600 },
+  // The public result checker: per address and per admission number.
+  'result-check': { limit: 12, windowSeconds: 900 },
   // Wrong passwords when re-confirming a sensitive change (payment keys).
   'step-up': { limit: 5, windowSeconds: 900 },
   'payment-test': { limit: 10, windowSeconds: 600 },

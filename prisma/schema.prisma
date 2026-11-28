@@ -181,6 +181,20 @@ enum PaymentPurpose {
   SCHOOL_FEES
   APPLICATION_FEE
   ACCEPTANCE_FEE
+  RESULT_PIN
+}
+
+/// How a result PIN came about: bought online, or issued by staff (cash, scholarship).
+enum ResultPinSource {
+  PURCHASED
+  ISSUED
+}
+
+enum BackupKind {
+  WEEKLY
+  TERMLY
+  SESSION
+  MANUAL
 }
 
 // ── Staff and access control ─────────────────────────────────────────────────
@@ -439,7 +453,8 @@ model AcademicSession {
   isCurrent Boolean  @default(false)
   createdAt DateTime @default(now())
 
-  terms Term[]
+  terms        Term[]
+  classHistory StudentClassHistory[]
 
   @@map("academic_sessions")
 }
@@ -458,6 +473,8 @@ model Term {
   publications ResultPublication[]
   invoices     Invoice[]
   termReports  TermReport[]
+  resultPins   ResultPin[]
+  payments     Payment[]
 
   @@unique([sessionId, name])
   @@map("terms")
@@ -543,6 +560,19 @@ model Student {
   guardianPhone      String        @db.VarChar(32)
   guardianEmail      String?       @db.VarChar(255)
   address            String?       @db.VarChar(400)
+  /// Record details kept for the school's permanent archive.
+  stateOfOrigin      String?       @db.VarChar(40)
+  lga                String?       @db.VarChar(80)
+  religion           String?       @db.VarChar(40)
+  bloodGroup         String?       @db.VarChar(4)
+  genotype           String?       @db.VarChar(4)
+  previousSchool     String?       @db.VarChar(160)
+  medicalNotes       String?       @db.VarChar(600)
+  /// Passport photograph: a private StoredFile, only ever served to staff.
+  photoFileId        String?       @db.Uuid
+  /// When and why the student left (graduated, transferred, withdrawn).
+  leftOn             DateTime?     @db.Date
+  leavingNote        String?       @db.VarChar(300)
   passwordHash       String?       @db.VarChar(255)
   mustChangePassword Boolean       @default(true)
   failedLoginCount   Int           @default(0)
@@ -555,14 +585,17 @@ model Student {
   updatedAt          DateTime      @updatedAt
   deletedAt          DateTime?
 
-  class       SchoolClass?       @relation(fields: [classId], references: [id], onDelete: SetNull)
-  application Application?       @relation(fields: [applicationId], references: [id], onDelete: SetNull)
-  sessions    Session[]
-  scores      ScoreEntry[]
-  guardians   GuardianStudent[]
-  invoices    Invoice[]
-  termReports TermReport[]
-  attendance  AttendanceRecord[]
+  class        SchoolClass?          @relation(fields: [classId], references: [id], onDelete: SetNull)
+  application  Application?          @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  sessions     Session[]
+  scores       ScoreEntry[]
+  guardians    GuardianStudent[]
+  invoices     Invoice[]
+  termReports  TermReport[]
+  attendance   AttendanceRecord[]
+  classHistory StudentClassHistory[]
+  resultPins   ResultPin[]
+  payments     Payment[]
 
   @@index([classId])
   @@index([lastName, firstName])
@@ -1083,6 +1116,9 @@ model Payment {
   amountKobo        Int
   invoiceId         String?          @db.Uuid
   applicationId     String?          @db.Uuid
+  /// RESULT_PIN payments: whose result, for which term.
+  studentId         String?          @db.Uuid
+  termId            String?          @db.Uuid
   payerName         String           @db.VarChar(160)
   payerEmail        String?          @db.VarChar(255)
   /// The gateway's own transaction id, or the bank/POS reference for manual entries.
@@ -1098,8 +1134,12 @@ model Payment {
 
   invoice     Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  student     Student?     @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  term        Term?        @relation(fields: [termId], references: [id], onDelete: SetNull)
+  resultPin   ResultPin?
 
   @@index([invoiceId])
+  @@index([studentId, termId])
   @@index([applicationId])
   @@index([status, createdAt])
   @@map("payments")
@@ -1161,6 +1201,80 @@ model Photo {
 
   @@index([albumId, sortOrder])
   @@map("photos")
+}
+
+/// A PIN that unlocks one student's report card for one term (the result
+/// checker). The PIN itself is never stored in the clear: a keyed hash finds
+/// it, and an encrypted copy lets the buyer's receipt show it again.
+model ResultPin {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// e.g. RPN-2627-000042, printed on receipts for support.
+  serial      String          @unique @db.VarChar(24)
+  pinHash     String          @unique @db.VarChar(64)
+  pinSealed   String          @db.VarChar(200)
+  studentId   String          @db.Uuid
+  termId      String          @db.Uuid
+  paymentId   String?         @unique @db.Uuid
+  source      ResultPinSource
+  maxUses     Int             @db.SmallInt
+  useCount    Int             @default(0) @db.SmallInt
+  firstUsedAt DateTime?
+  lastUsedAt  DateTime?
+  issuedById  String?         @db.Uuid
+  revokedAt   DateTime?
+  createdAt   DateTime        @default(now())
+
+  student Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term    Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, termId])
+  @@map("result_pins")
+}
+
+/// Which class a student was in, session by session. The class name is kept
+/// as it was then, so the record still reads correctly years later, even if
+/// the class is renamed or removed.
+model StudentClassHistory {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId  String        @db.Uuid
+  sessionId  String        @db.Uuid
+  classId    String?       @db.Uuid
+  classLabel String        @db.VarChar(64)
+  status     StudentStatus
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  student Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  session AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, sessionId])
+  @@index([sessionId, classId])
+  @@map("student_class_history")
+}
+
+/// A complete export of the school's records (weekly, end of term, end of
+/// session or on demand): every table that holds school data, with files,
+/// as gzipped JSON. Downloadable by administrators; restorable with
+/// scripts/restore-backup.mjs.
+model Backup {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind        BackupKind
+  /// Unique per kind: "2026-W48", a term id or a session id; null for manual backups.
+  periodKey   String?    @db.VarChar(64)
+  label       String     @db.VarChar(120)
+  fileName    String     @db.VarChar(160)
+  sizeBytes   Int
+  sha256      String     @db.VarChar(64)
+  /// Row counts per table, for a quick check after a restore.
+  counts      Json
+  data        Bytes
+  createdById String?    @db.Uuid
+  createdAt   DateTime   @default(now())
+
+  @@unique([kind, periodKey])
+  @@index([createdAt])
+  @@map("backups")
 }
 
 /// A picture in the website media library, chosen in the page editor for

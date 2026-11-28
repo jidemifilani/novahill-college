@@ -130,6 +130,10 @@ export const PERMISSIONS = {
     description: 'Publish and withdraw term results for a class',
   },
   'result.export': { group: 'Results', description: 'Download score sheets as CSV' },
+  'result_pin.manage': {
+    group: 'Results',
+    description: 'Set the result-checker PIN price, issue PINs for cash payments and revoke PINs',
+  },
   'report.comment': {
     group: 'Results',
     description:
@@ -293,6 +297,7 @@ const EXAMS_PERMISSIONS = [
   'result.publish',
   'result.export',
   'report.comment',
+  'result_pin.manage',
   'student.promote',
   'attendance.manage',
   'timetable.manage',
@@ -335,6 +340,7 @@ const BURSAR_PERMISSIONS = [
   'invoice.read',
   'invoice.issue',
   'payment.record',
+  'result_pin.manage',
   'notification.read',
 ] as const satisfies readonly PermissionKey[];
 

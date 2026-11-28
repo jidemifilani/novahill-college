@@ -364,6 +364,9 @@ export const getReceiptByNumber = async (receiptNumber: string) =>
         },
       },
       application: { select: { id: true, reference: true, firstName: true, lastName: true } },
+      student: { select: { firstName: true, lastName: true, admissionNumber: true } },
+      term: { select: { name: true, session: { select: { name: true } } } },
+      resultPin: { select: { serial: true } },
     },
   });
 
@@ -371,6 +374,7 @@ export const PURPOSE_LABEL = {
   SCHOOL_FEES: 'School fees',
   APPLICATION_FEE: 'Application fee',
   ACCEPTANCE_FEE: 'Acceptance fee',
+  RESULT_PIN: 'Result PIN',
 } as const;
 
 export const METHOD_LABEL = {

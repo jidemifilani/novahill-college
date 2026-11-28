@@ -22,8 +22,11 @@ import {
   providerFromEnum,
   type ProviderName,
 } from '@/lib/payments/providers';
+import { TERM_LABEL } from '@/lib/labels';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import type { ClientInfo } from '@/lib/request';
 import { feePaymentSchema } from '@/lib/validation/billing';
+import { parentResultPinSchema, resultPinPurchaseSchema } from '@/lib/validation/result-pins';
 import type { PaymentPurpose } from '@/generated/prisma/enums';
 
 import { getCurrentTerm } from './academic-service';
@@ -35,6 +38,12 @@ import { assertParentOf } from './parent-service';
 import { alertSecurityEvent } from './security-alerts';
 import { GatewayError, gatewayFor } from './payments/gateway';
 import { checkoutProviders, findProvider, type ResolvedProvider } from './payments/settings';
+import {
+  createResultPin,
+  findStudentForPin,
+  getResultPinSettings,
+  isResultReleased,
+} from './result-pin-service';
 import { getSchoolProfile } from './settings-service';
 
 /**
@@ -82,6 +91,8 @@ const begin = async (input: {
   amountKobo: number;
   invoiceId?: string;
   applicationId?: string;
+  studentId?: string;
+  termId?: string;
   payerName: string;
   payerEmail: string;
   metadata: Record<string, string>;
@@ -97,6 +108,8 @@ const begin = async (input: {
       amountKobo: input.amountKobo,
       invoiceId: input.invoiceId ?? null,
       applicationId: input.applicationId ?? null,
+      studentId: input.studentId ?? null,
+      termId: input.termId ?? null,
       payerName: input.payerName.slice(0, 160),
       payerEmail: input.payerEmail,
     },
@@ -210,6 +223,88 @@ export const startApplicantPayment = async (
   });
 };
 
+// ── Result PINs ─────────────────────────────────────────────────────────────
+
+/** Checks the result is out and PINs are on sale, then opens checkout for one PIN. */
+const beginResultPin = async (input: {
+  provider: ResolvedProvider;
+  student: { id: string; firstName: string; lastName: string; admissionNumber: string };
+  termId: string;
+  payerName: string;
+  payerEmail: string;
+}) => {
+  const [settings, term] = await Promise.all([
+    getResultPinSettings(),
+    db.term.findUnique({
+      where: { id: input.termId },
+      select: { name: true, session: { select: { name: true } } },
+    }),
+  ]);
+  if (settings.priceNaira <= 0) {
+    throw new PreconditionFailedError(
+      'Result PINs are not sold online. Please ask the school office for one.',
+    );
+  }
+  if (!term || !(await isResultReleased(input.student.id, input.termId))) {
+    throw new ValidationError([
+      {
+        path: 'termId',
+        message:
+          "That term's result is not out yet for this student. You can buy a PIN once it is released.",
+      },
+    ]);
+  }
+  return begin({
+    provider: input.provider,
+    purpose: 'RESULT_PIN',
+    amountKobo: settings.priceNaira * 100,
+    studentId: input.student.id,
+    termId: input.termId,
+    payerName: input.payerName,
+    payerEmail: input.payerEmail,
+    metadata: {
+      student: `${input.student.firstName} ${input.student.lastName}`,
+      admissionNumber: input.student.admissionNumber,
+      term: `${TERM_LABEL[term.name]}, ${term.session.name}`,
+    },
+  });
+};
+
+/** Anyone with the admission number and surname can buy a PIN (the result checker). */
+export const startResultPinPurchase = async (input: unknown, client: ClientInfo) => {
+  const data = parseWith(resultPinPurchaseSchema, input);
+  const provider = await pickProvider(data.provider);
+  await enforceRateLimit('payment-init', `ip:${client.ipAddress ?? 'unknown'}`);
+  const student = await findStudentForPin(data.admissionNumber, data.lastName);
+  return beginResultPin({
+    provider,
+    student,
+    termId: data.termId,
+    payerName: data.payerName,
+    payerEmail: data.payerEmail,
+  });
+};
+
+/** A parent buys a PIN for their own child from the parent portal. */
+export const startParentResultPinPurchase = async (guardian: CurrentGuardian, input: unknown) => {
+  const data = parseWith(parentResultPinSchema, input);
+  assertParentOf(guardian, data.studentId);
+  const provider = await pickProvider(data.provider);
+  await enforceRateLimit('payment-init', guardian.id);
+  const student = await db.student.findFirst({
+    where: { id: data.studentId, deletedAt: null },
+    select: { id: true, firstName: true, lastName: true, admissionNumber: true },
+  });
+  if (!student) throw new NotFoundError('Student');
+  return beginResultPin({
+    provider,
+    student,
+    termId: data.termId,
+    payerName: guardian.fullName,
+    payerEmail: guardian.email,
+  });
+};
+
 /** With no acceptance fee configured, accepting an offer is one click. */
 export const acceptOfferWithoutFee = async (applicationId: string) => {
   const ops = await getOperations();
@@ -309,7 +404,7 @@ export const confirmPayment = async (
     return 'failed';
   }
 
-  const term = await getCurrentTerm();
+  const [term, pinSettings] = await Promise.all([getCurrentTerm(), getResultPinSettings()]);
   const applied = await db.$transaction(async (tx) => {
     const receiptNumber = await nextReceiptNumber(tx, term?.session.name ?? '0000/0000');
     const moved = await tx.payment.updateMany({
@@ -336,6 +431,17 @@ export const confirmPayment = async (
         data: { offerAcceptedAt: new Date() },
       });
     }
+    // The PIN is made in the same transaction, so a paid PIN can never go missing.
+    const pin =
+      payment.purpose === 'RESULT_PIN' && payment.studentId && payment.termId
+        ? await createResultPin(tx, {
+            studentId: payment.studentId,
+            termId: payment.termId,
+            source: 'PURCHASED',
+            maxUses: pinSettings.maxUses,
+            paymentId: payment.id,
+          })
+        : null;
     await recordAudit(
       {
         actor: {
@@ -352,13 +458,47 @@ export const confirmPayment = async (
           channel: result.channel,
           provider: label,
           source,
+          ...(pin ? { pinSerial: pin.serial } : {}),
         },
       },
       tx,
     );
-    return receiptNumber;
+    return { receiptNumber, pin };
   });
   if (!applied) return 'success';
+
+  const callbackUrl = appUrl(`/pay/callback?reference=${encodeURIComponent(reference)}`);
+  if (applied.pin && payment.studentId && payment.termId) {
+    const [student, pinTerm] = await Promise.all([
+      db.student.findUnique({
+        where: { id: payment.studentId },
+        select: { firstName: true, lastName: true, admissionNumber: true },
+      }),
+      db.term.findUnique({
+        where: { id: payment.termId },
+        select: { name: true, session: { select: { name: true } } },
+      }),
+    ]);
+    await notify(
+      { name: payment.payerName, email: payment.payerEmail },
+      'result_pin',
+      {
+        guardian: payment.payerName,
+        student: student ? `${student.firstName} ${student.lastName}` : 'your child',
+        admissionNumber: student?.admissionNumber ?? '',
+        term: pinTerm ? `${TERM_LABEL[pinTerm.name]}, ${pinTerm.session.name}` : '',
+        pin: applied.pin.pin,
+        serial: applied.pin.serial,
+        uses: String(applied.pin.maxUses),
+        amount: formatNaira(payment.amountKobo),
+        receipt: applied.receiptNumber,
+        url: appUrl('/results/check'),
+        receiptUrl: callbackUrl,
+      },
+      { subject: { type: 'Payment', id: payment.id } },
+    );
+    return 'success';
+  }
 
   await notify(
     { name: payment.payerName, email: payment.payerEmail },
@@ -367,8 +507,8 @@ export const confirmPayment = async (
       guardian: payment.payerName,
       amount: formatNaira(payment.amountKobo),
       purpose: PURPOSE_LABEL[payment.purpose].toLowerCase(),
-      receipt: applied,
-      url: appUrl(`/pay/callback?reference=${encodeURIComponent(reference)}`),
+      receipt: applied.receiptNumber,
+      url: callbackUrl,
     },
     { subject: { type: 'Payment', id: payment.id } },
   );
@@ -397,5 +537,10 @@ export const getPaymentForCallback = async (reference: string) =>
         },
       },
       application: { select: { reference: true, firstName: true, lastName: true } },
+      student: { select: { id: true, firstName: true, lastName: true, admissionNumber: true } },
+      term: { select: { id: true, name: true, session: { select: { name: true } } } },
+      resultPin: {
+        select: { serial: true, pinSealed: true, maxUses: true, useCount: true, revokedAt: true },
+      },
     },
   });

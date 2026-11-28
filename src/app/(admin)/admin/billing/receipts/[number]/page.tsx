@@ -38,7 +38,21 @@ export default async function StaffReceiptPage({
           },
           { label: 'Application', value: payment.application.reference },
         ]
-      : [];
+      : payment.student && payment.term
+        ? [
+            {
+              label: 'Student',
+              value: `${payment.student.firstName} ${payment.student.lastName} (${payment.student.admissionNumber})`,
+            },
+            {
+              label: 'Term',
+              value: `${TERM_LABEL[payment.term.name]}, ${payment.term.session.name}`,
+            },
+            ...(payment.resultPin
+              ? [{ label: 'PIN serial', value: payment.resultPin.serial }]
+              : []),
+          ]
+        : [];
 
   return (
     <>

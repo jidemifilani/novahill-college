@@ -19,6 +19,7 @@ export type TemplateKey =
   | 'absence_alert'
   | 'fee_reminder'
   | 'payment_received'
+  | 'result_pin'
   | 'test_message';
 
 export type RenderedMessage = {
@@ -45,6 +46,8 @@ export const WHATSAPP_TEMPLATE_BODIES: Record<Exclude<TemplateKey, 'test_message
     'Dear {{1}}, {{2}} has an outstanding balance of {{3}} at {{4}}, due {{5}}. Pay online: {{6}}',
   payment_received:
     'Dear {{1}}, {{2}} received your payment of {{3}} for {{4}}. Receipt {{5}}: {{6}}',
+  result_pin:
+    'Dear {{1}}, thank you for your payment to {{2}}. The result PIN for {{3}}, {{4}}, is {{5}}. Check the result at {{6}}',
 };
 
 const templates: Record<TemplateKey, (p: Params) => RenderedMessage> = {
@@ -169,6 +172,32 @@ const templates: Record<TemplateKey, (p: Params) => RenderedMessage> = {
         p.amount ?? '',
         p.purpose ?? '',
         p.receipt ?? '',
+        p.url ?? '',
+      ],
+    },
+  }),
+  result_pin: (p) => ({
+    email: {
+      subject: `Result PIN for ${p.student}: ${p.term}`,
+      lines: [
+        `Dear ${p.guardian},`,
+        `Thank you. We received ${p.amount} (receipt ${p.receipt}).`,
+        `The result PIN for ${p.student}'s ${p.term} report card is: ${p.pin}`,
+        `Serial number: ${p.serial}. Admission number: ${p.admissionNumber}.`,
+        `Enter the admission number, the term and this PIN on the result checker at ${p.url}. The PIN works ${p.uses} times, and the result also opens in the student and parent portals.`,
+        'Keep the PIN private: anyone with it and the admission number can see the result.',
+      ],
+      action: { url: p.url ?? '', label: 'Check the result' },
+    },
+    sms: `${p.school}: result PIN for ${p.student} (${p.term}) is ${p.pin}. Check at ${p.url}`,
+    whatsapp: {
+      name: 'nhc_result_pin',
+      params: [
+        p.guardian ?? '',
+        p.school ?? '',
+        p.student ?? '',
+        p.term ?? '',
+        p.pin ?? '',
         p.url ?? '',
       ],
     },

@@ -63,7 +63,12 @@ export type AuditAction =
   | 'RETURNED'
   | 'JOINED'
   | 'LEFT'
-  | 'SENT';
+  | 'SENT'
+  | 'PIN_ISSUED'
+  | 'PIN_USED'
+  | 'PIN_REVOKED'
+  | 'BACKUP_CREATED'
+  | 'DOWNLOADED';
 
 export type AuditActorType = 'USER' | 'STUDENT' | 'PARENT' | 'PUBLIC' | 'SYSTEM';
 

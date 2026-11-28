@@ -8,6 +8,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
+  DatabaseBackup,
   CreditCard,
   FilePenLine,
   FileSpreadsheet,
@@ -85,6 +86,7 @@ const ICONS = {
   media: ImagePlus,
   resultPins: KeyRound,
   records: Archive,
+  backups: DatabaseBackup,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

@@ -206,6 +206,11 @@ export const PERMISSIONS = {
     group: 'System',
     description: 'See what the data-retention clean-up will remove and run it',
   },
+  'backup.manage': {
+    group: 'System',
+    description:
+      "Create and download backups of the school's records (every student, result and payment)",
+  },
   'payment.configure': {
     group: 'Fees',
     description: 'Switch online payment providers on or off and enter their API keys',

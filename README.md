@@ -12,15 +12,15 @@ A full-stack website for a Nigerian secondary school (JSS 1 to SSS 3). It has th
 
 Built to the rules in `CLAUDE.md` (Design Year 2036).
 
-| Layer | Choice |
-| --- | --- |
-| App | Next.js 16.4.5 (App Router, Server Components, Turbopack), React 19.3.1, TypeScript 5.9.3 strict |
-| UI | Tailwind CSS 4.3.4 with OKLCH tokens in `src/app/globals.css`, Radix UI primitives, Lucide icons, Sonner toasts, Recharts |
-| Forms | React Hook Form with Zod schemas shared by client and server (`src/lib/validation/*`) |
-| Data | Prisma 7.10.1 with `@prisma/adapter-pg`, PostgreSQL 17 |
-| Auth | Opaque DB-backed sessions, bcrypt (cost 12), jose JWTs for password-reset links only (30 minutes) |
-| Mail | nodemailer (`MAIL_TRANSPORT=log` prints mail to the console in development) |
-| Tests | Vitest (unit, component, integration), Playwright (end to end) |
+| Layer | Choice                                                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- |
+| App   | Next.js 16.4.5 (App Router, Server Components, Turbopack), React 19.3.1, TypeScript 5.9.3 strict                          |
+| UI    | Tailwind CSS 4.3.4 with OKLCH tokens in `src/app/globals.css`, Radix UI primitives, Lucide icons, Sonner toasts, Recharts |
+| Forms | React Hook Form with Zod schemas shared by client and server (`src/lib/validation/*`)                                     |
+| Data  | Prisma 7.10.1 with `@prisma/adapter-pg`, PostgreSQL 17                                                                    |
+| Auth  | Opaque DB-backed sessions, bcrypt (cost 12), jose JWTs for password-reset links only (30 minutes)                         |
+| Mail  | nodemailer (`MAIL_TRANSPORT=log` prints mail to the console in development)                                               |
+| Tests | Vitest (unit, component, integration), Playwright (end to end)                                                            |
 
 Small helpers outside that list: `clsx` and `tailwind-merge` (class merging), `server-only`, `pg`, `tsx` and `dotenv`.
 
@@ -45,15 +45,15 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 ### Seeded sign-ins (development only)
 
-| Who | Sign in at | Username | Password |
-| --- | --- | --- | --- |
-| Super Admin | `/staff/login` | `admin@novahill.example` | `Novahill!Dev2026` |
-| Principal | `/staff/login` | `principal@novahill.example` | `Novahill!Dev2026` |
-| Exams & Records Officer | `/staff/login` | `exams@novahill.example` | `Novahill!Dev2026` |
-| Admissions Officer | `/staff/login` | `admissions@novahill.example` | `Novahill!Dev2026` |
-| Communications Officer | `/staff/login` | `comms@novahill.example` | `Novahill!Dev2026` |
-| Teacher (Mathematics) | `/staff/login` | `k.adeyemi@novahill.example` | `Novahill!Dev2026` |
-| Student, JSS 1 Gold | `/portal/login` | `NHC/2026/0001` | `Student!2026` |
+| Who                     | Sign in at      | Username                      | Password           |
+| ----------------------- | --------------- | ----------------------------- | ------------------ |
+| Super Admin             | `/staff/login`  | `admin@novahill.example`      | `Novahill!Dev2026` |
+| Principal               | `/staff/login`  | `principal@novahill.example`  | `Novahill!Dev2026` |
+| Exams & Records Officer | `/staff/login`  | `exams@novahill.example`      | `Novahill!Dev2026` |
+| Admissions Officer      | `/staff/login`  | `admissions@novahill.example` | `Novahill!Dev2026` |
+| Communications Officer  | `/staff/login`  | `comms@novahill.example`      | `Novahill!Dev2026` |
+| Teacher (Mathematics)   | `/staff/login`  | `k.adeyemi@novahill.example`  | `Novahill!Dev2026` |
+| Student, JSS 1 Gold     | `/portal/login` | `NHC/2026/0001`               | `Student!2026`     |
 
 The first student of each class has the student password. The seed refuses to run in production unless `SEED_STAFF_PASSWORD` and `SEED_STUDENT_PASSWORD` are set.
 
@@ -61,16 +61,16 @@ The seed is a target-state seed. A second run writes nothing, and the fingerprin
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Development server |
-| `pnpm build` / `pnpm start` | Production build and server |
-| `pnpm lint` / `pnpm typecheck` | Must pass before a commit |
-| `pnpm test` | All Vitest projects (unit, component, integration) |
-| `pnpm test:db:setup` | Migrate the `novahill_test` database for integration tests |
-| `pnpm test:e2e` | Playwright on port 3100 (`E2E_PORT` to change, `PW_CHANNEL=chrome` to use installed Chrome) |
-| `pnpm db:seed` | Seed or top up the sample school |
-| `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 62 routes; prints a VERDICT line |
+| Command                        | What it does                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `pnpm dev`                     | Development server                                                                          |
+| `pnpm build` / `pnpm start`    | Production build and server                                                                 |
+| `pnpm lint` / `pnpm typecheck` | Must pass before a commit                                                                   |
+| `pnpm test`                    | All Vitest projects (unit, component, integration)                                          |
+| `pnpm test:db:setup`           | Migrate the `novahill_test` database for integration tests                                  |
+| `pnpm test:e2e`                | Playwright on port 3100 (`E2E_PORT` to change, `PW_CHANNEL=chrome` to use installed Chrome) |
+| `pnpm db:seed`                 | Seed or top up the sample school                                                            |
+| `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 62 routes; prints a VERDICT line          |
 
 ## How it is organised
 
@@ -130,18 +130,40 @@ Staff with the **content.manage** permission (Super Admin, Principal and Communi
 
 Measured on the production build with gzipped client JavaScript per route, against the 170 KB budget in `CLAUDE.md`. Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from these figures.
 
-| Route type | Gzipped JavaScript | Budget |
-| --- | --- | --- |
-| Home, about, news, calendar | 160 KB | Within |
-| Admissions overview | 170 KB | Within |
-| Staff dashboard, lists, score sheet, roles | 161–167 KB | Within |
-| Apply, contact, staff sign-in | 175–180 KB | Over by 5–10 KB |
-| Classes & subjects (four dialog forms) | 192 KB | Over by 22 KB |
+| Route type                                 | Gzipped JavaScript | Budget          |
+| ------------------------------------------ | ------------------ | --------------- |
+| Home, about, news, calendar                | 160 KB             | Within          |
+| Admissions overview                        | 170 KB             | Within          |
+| Staff dashboard, lists, score sheet, roles | 161–167 KB         | Within          |
+| Apply, contact, staff sign-in              | 175–180 KB         | Over by 5–10 KB |
+| Classes & subjects (four dialog forms)     | 192 KB             | Over by 22 KB   |
 
 - **Heavy code loads on demand.** Zod and the form schemas load when someone first validates a field. The search palette, mobile menu, dialogs, toaster and dashboard chart load on first use or when the browser is idle, pre-warmed on hover or focus.
 - **What is left over budget.** It is mostly React Hook Form, which the stack requires. Splitting each Classes & subjects dialog form into its own lazily loaded module would bring that page in.
 - **Server response times.** About 10–60 ms per page on a laptop.
 - **Repeat local runs.** End-to-end runs against localhost clear the loopback rate-limit counters first (`tests/e2e/global-setup.ts`). Otherwise repeated local runs hit the real "5 applications per hour" limit.
+
+## Result PINs
+
+- **Settings** (`/admin/result-pins`, permission `result_pin.manage`: Principal, Exams & Records Officer, Bursar). The price of a PIN, how many times it works on the checker, whether report cards in the portals need one, and whether a student whose term's school fees are paid in full gets the PIN free.
+- **Buying.** Parents pay online on `/results/buy` (admission number and surname must match) or from the locked report card in the parent portal. The PIN is made in the same transaction that confirms the payment, shown on the receipt and emailed. Staff can issue PINs for cash payments and cancel PINs.
+- **Free with fees.** With that switch on, the payment that clears a term's invoice (online or at the bursary) also creates the term's PIN and sends it to the family; **Send free PINs** catches up families who paid before it was switched on.
+- **Checking.** `/results/check` takes the admission number, term and 12-digit PIN, uses the PIN once and keeps the result open for 30 minutes through an HttpOnly cookie (refreshing or printing does not use it again). Wrong guesses are rate limited per address and per admission number. PINs are stored only as a keyed hash plus an encrypted copy (for the receipt page).
+
+## Student records
+
+- **Archive** (`/admin/records`). Every student the school has had, including graduated, withdrawn and archived records: search by name, admission number or parent's phone, list a session's class, export CSV (audited; health notes are left out of the file).
+- **Record sheet.** Photo, personal details (state of origin, LGA, religion, blood group, genotype, previous school, medical notes), family, the class in each session, and results, attendance and fees term by term. Printable.
+- **Photos.** Passport photos are uploaded on the student's page, cropped to 3:4, stripped of location data and served only to signed-in staff. An enrolled applicant keeps the photo sent with the application.
+- **Class history.** `student_class_history` records the class each student sat each session in (taken from their scores), so the record still reads correctly after promotions and renamed classes. It updates when a student is added or moved, after a promotion, and nightly.
+- **ID cards** (`/admin/records/id-cards`). Credit-card size cards for a whole class or one student, two across on A4.
+
+## Backups
+
+- **Schedule.** The nightly job (`/api/cron/daily`) makes a weekly backup, one the night after each term ends and one the night after each session ends. Admins (`backup.manage`: Super Admin, Principal) can also back up on demand at `/admin/backups`. Kept: 8 weekly, 9 end-of-term, 10 on-demand, every end-of-session.
+- **Contents.** Every school table, including stored files and photos, as gzipped JSON with a SHA-256. Live sign-ins, one-time tokens, rate-limit counters and the payment gateway keys are left out. Password hashes are included so a restore is complete: treat downloaded files as confidential.
+- **Off-site copies.** Backups are stored in the same database. Download the end-of-term and end-of-session files and keep them elsewhere. On Neon, watch the storage quota: each backup is a full copy (about 7 MB for the sample data).
+- **Restoring.** `pnpm backup:restore <file> --dry-run` checks a file. `pnpm backup:restore <file> --confirm <database name> --wipe` replaces the school's data in one transaction; without `--wipe` it only restores into an empty database (after `pnpm prisma migrate deploy`). Everyone signs in again afterwards, and the payment keys must be entered again.
 
 ## Deploying (Vercel + Neon)
 
@@ -154,4 +176,3 @@ Measured on the production build with gzipped client JavaScript per route, again
 ## Not included yet
 
 - **Entra ID single sign-on.** `CLAUDE.md` lists it as optional, and it is not built.
-- **Promotion and graduation tools.** Moving every student up a class at the end of a session is done one record at a time.

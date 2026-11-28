@@ -15,7 +15,7 @@ import {
 } from '@/lib/rbac/permissions';
 
 /** Permissions added after the first release, by the recommendation modules. */
-const MODULE_PERMISSION_COUNT = 21;
+const MODULE_PERMISSION_COUNT = 22;
 
 const principal = (permissions: PermissionKey[], level = 50, roleKeys = ['teacher']) => ({
   permissions,

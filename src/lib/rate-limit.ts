@@ -30,6 +30,7 @@ export type RateLimitBucket =
   | 'mfa-verify'
   | 'payment-init'
   | 'result-check'
+  | 'backup-create'
   | 'step-up'
   | 'payment-test'
   | 'public-form'
@@ -61,6 +62,8 @@ export const RATE_LIMITS: Record<RateLimitBucket, RateLimitRule> = {
   'payment-init': { limit: 10, windowSeconds: 600 },
   // The public result checker: per address and per admission number.
   'result-check': { limit: 12, windowSeconds: 900 },
+  // Each backup is a full copy of the database: a few an hour is plenty.
+  'backup-create': { limit: 4, windowSeconds: 3600 },
   // Wrong passwords when re-confirming a sensitive change (payment keys).
   'step-up': { limit: 5, windowSeconds: 900 },
   'payment-test': { limit: 10, windowSeconds: 600 },

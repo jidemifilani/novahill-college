@@ -210,6 +210,13 @@ const NAV: NavDefinition[] = [
     any: ['setting.read'],
   },
   {
+    href: '/admin/backups',
+    label: 'Backups',
+    icon: 'backups',
+    section: 'Administration',
+    any: ['backup.manage'],
+  },
+  {
     href: '/admin/privacy',
     label: 'Privacy & retention',
     icon: 'privacy',

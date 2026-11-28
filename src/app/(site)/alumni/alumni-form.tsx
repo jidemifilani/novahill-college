@@ -2,18 +2,16 @@
 
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, lazySchema, useForm } from '@/components/forms/form-lite';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
 import { Checkbox, ErrorSummary, Field, Input, Textarea } from '@/components/ui/form';
 import { toast } from '@/components/ui/toast';
 import { api } from '@/lib/client/api';
-import { ALUMNI_OFFER_LABEL } from '@/lib/labels';
+import { ALUMNI_OFFER_LABEL, ALUMNI_OFFER_VALUES } from '@/lib/form-options';
 import type { AlumniRegistrationInput } from '@/lib/validation/community';
-import { ALUMNI_OFFER_VALUES } from '@/lib/validation/values';
 
 const id = (field: string) => `alumni-${field}`;
 
@@ -30,7 +28,7 @@ export const AlumniForm = () => {
   const [done, setDone] = useState(false);
   const form = useForm<Values>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/community').then((module) => module.alumniRegistrationSchema),
     ) as never,
     defaultValues: {

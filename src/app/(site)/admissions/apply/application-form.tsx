@@ -1,11 +1,10 @@
 'use client';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { ArrowRight, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, lazySchema, useForm, useWatch } from '@/components/forms/form-lite';
 
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button, buttonClasses } from '@/components/ui/button';
@@ -15,7 +14,7 @@ import { Card } from '@/components/ui/surface';
 import { toast } from '@/components/ui/toast';
 import { trackGoal } from '@/lib/client/analytics';
 import { api } from '@/lib/client/api';
-import { CLASS_LEVEL_LABEL, CLASS_LEVELS, NIGERIAN_STATES, STREAM_LABEL } from '@/lib/labels';
+import { CLASS_LEVEL_LABEL, CLASS_LEVELS, NIGERIAN_STATES, STREAM_LABEL } from '@/lib/form-options';
 import type { ApplicationInput } from '@/lib/validation/public';
 
 const id = (field: string) => `apply-${field}`;
@@ -67,7 +66,7 @@ export const ApplicationForm = ({ session }: { session: string }) => {
 
   const form = useForm<ApplicationInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/public').then((module) => module.applicationSchema),
     ),
     defaultValues: DEFAULTS,

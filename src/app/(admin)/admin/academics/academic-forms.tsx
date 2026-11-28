@@ -4,7 +4,7 @@ import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { Pencil, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { Controller, useForm, type FieldValues, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
@@ -28,13 +28,13 @@ import type {
 
 /** Small dialog forms for the academic structure. All four feedback states, each. */
 
-const useDialogSubmit = <T extends FieldValues>(
-  setError: Parameters<typeof useFormFeedback<T>>[0],
+const useDialogSubmit = (
+  setError: Parameters<typeof useFormFeedback>[0],
   close: () => void,
   success: string,
 ) => {
   const router = useRouter();
-  const { formError, bindAlert, onServerError, reset } = useFormFeedback<T>(setError);
+  const { formError, bindAlert, onServerError, reset } = useFormFeedback(setError);
   const submit = async (call: () => Promise<unknown>) => {
     reset();
     try {

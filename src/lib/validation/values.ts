@@ -7,7 +7,6 @@
 export const CLASS_LEVEL_VALUES = ['JSS1', 'JSS2', 'JSS3', 'SSS1', 'SSS2', 'SSS3'] as const;
 export const STREAM_VALUES = ['GENERAL', 'SCIENCE', 'COMMERCIAL', 'HUMANITIES'] as const;
 export const GENDER_VALUES = ['FEMALE', 'MALE'] as const;
-export const TOPIC_VALUES = ['ADMISSIONS', 'ACADEMICS', 'FEES', 'VISIT', 'GENERAL'] as const;
 export const APPLICATION_STATUS_VALUES = [
   'SUBMITTED',
   'UNDER_REVIEW',
@@ -51,14 +50,6 @@ export const JOB_APPLICATION_STATUS_VALUES = [
   'REJECTED',
   'WITHDRAWN',
 ] as const;
-export const ALUMNI_OFFER_VALUES = [
-  'mentoring',
-  'talks',
-  'internships',
-  'donations',
-  'events',
-] as const;
-export const REPORTER_ROLE_VALUES = ['PARENT', 'STUDENT', 'STAFF', 'OTHER'] as const;
 export const CONCERN_STATUS_VALUES = ['NEW', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CLOSED'] as const;
 
 // Clubs meet on school days and Saturdays.
@@ -70,3 +61,5 @@ export const WEEKDAY_VALUES = [
   'Friday',
   'Saturday',
 ] as const;
+
+export { ALUMNI_OFFER_VALUES, REPORTER_ROLE_VALUES, TOPIC_VALUES } from '../form-options';

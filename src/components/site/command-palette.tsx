@@ -47,6 +47,7 @@ export const CommandPalette = () => {
         onFocus={() => void loadDialog()}
         aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
+        aria-expanded={open}
         className="text-muted gap-2"
       >
         <Search aria-hidden size={20} strokeWidth={1.75} />

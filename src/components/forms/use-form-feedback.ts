@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FieldErrors, FieldValues, Path, UseFormSetError } from 'react-hook-form';
 
 import { ApiError, toErrorMessage } from '@/lib/client/api';
 
@@ -21,19 +20,27 @@ import { ApiError, toErrorMessage } from '@/lib/client/api';
 
 export type SummaryItem = { field: string; message: string };
 
-const flatten = (errors: FieldErrors, prefix = ''): SummaryItem[] =>
+/**
+ * Works with React Hook Form (staff forms) and form-lite (public forms):
+ * all it needs is a way to mark a field as wrong. The name parameter is
+ * `never` so either library's stricter setError fits.
+ */
+type SetError = (name: never, error: { type: string; message: string }) => void;
+type ErrorTree = { readonly [key: string]: unknown };
+
+const flatten = (errors: ErrorTree, prefix = ''): SummaryItem[] =>
   Object.entries(errors).flatMap(([key, value]) => {
     if (!value) return [];
     const path = prefix ? `${prefix}.${key}` : key;
     if (typeof value === 'object' && 'message' in value && typeof value.message === 'string') {
       return [{ field: path, message: value.message }];
     }
-    return typeof value === 'object' ? flatten(value as FieldErrors, path) : [];
+    return typeof value === 'object' ? flatten(value as ErrorTree, path) : [];
   });
 
 type FocusTarget = 'summary' | 'alert' | null;
 
-export const useFormFeedback = <T extends FieldValues>(setError: UseFormSetError<T>) => {
+export const useFormFeedback = (setError: SetError) => {
   const [summary, setSummary] = useState<SummaryItem[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   // A counter rather than a boolean so two identical failures in a row still refocus.
@@ -61,9 +68,9 @@ export const useFormFeedback = <T extends FieldValues>(setError: UseFormSetError
   }, []);
 
   const onInvalid = useCallback(
-    (errors: FieldErrors<T>) => {
+    (errors: object) => {
       setFormError(null);
-      setSummary(flatten(errors));
+      setSummary(flatten(errors as ErrorTree));
       requestFocus('summary');
     },
     [requestFocus],
@@ -73,7 +80,7 @@ export const useFormFeedback = <T extends FieldValues>(setError: UseFormSetError
     (error: unknown) => {
       if (error instanceof ApiError && error.fieldErrors.length > 0) {
         for (const item of error.fieldErrors) {
-          setError(item.path as Path<T>, { type: 'server', message: item.message });
+          setError(item.path as never, { type: 'server', message: item.message });
         }
         setSummary(error.fieldErrors.map((item) => ({ field: item.path, message: item.message })));
         setFormError(null);

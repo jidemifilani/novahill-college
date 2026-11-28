@@ -1,9 +1,8 @@
 'use client';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { Send } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { lazySchema, useForm } from '@/components/forms/form-lite';
 
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
@@ -12,8 +11,7 @@ import { ErrorSummary, Field, Input, Select, Textarea } from '@/components/ui/fo
 import { toast } from '@/components/ui/toast';
 import { trackGoal } from '@/lib/client/analytics';
 import { api } from '@/lib/client/api';
-import { MESSAGE_TOPIC_LABEL } from '@/lib/labels';
-import { TOPIC_VALUES } from '@/lib/validation/values';
+import { MESSAGE_TOPIC_LABEL, TOPIC_VALUES } from '@/lib/form-options';
 import type { ContactInput } from '@/lib/validation/public';
 
 const id = (field: string) => `contact-${field}`;
@@ -22,7 +20,7 @@ export const ContactForm = ({ initialTopic }: { initialTopic: ContactInput['topi
   const [sent, setSent] = useState(false);
   const form = useForm<ContactInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/public').then((module) => module.contactSchema),
     ),
     defaultValues: {

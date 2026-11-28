@@ -3,9 +3,8 @@
 import { UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { lazySchema, useForm } from '@/components/forms/form-lite';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
@@ -33,7 +32,7 @@ export const PickupForm = ({
   const [inputKey, setInputKey] = useState(0);
   const form = useForm<PickupContactInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/operations').then((module) => module.pickupContactSchema),
     ),
     defaultValues: { fullName: '', relationship: '', phone: '', idNote: '', validUntil: '' },

@@ -44,7 +44,7 @@ export default async function StaffLoginPage({
           Are you a student?{' '}
           <Link
             href="/portal/login"
-            className="text-accent-text font-semibold underline-offset-2 hover:underline"
+            className="text-accent-text font-semibold underline underline-offset-2 hover:decoration-2"
           >
             Use the student portal
           </Link>

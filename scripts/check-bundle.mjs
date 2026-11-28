@@ -11,6 +11,11 @@
  *
  *   pnpm build && pnpm start -p 3007
  *   node scripts/check-bundle.mjs http://localhost:3007
+ *   node scripts/check-bundle.mjs http://localhost:3007 --staff
+ *
+ * `--staff` signs in as the seeded administrator (SEED_STAFF_PASSWORD) and
+ * measures the staff pages instead. Start the server with
+ * MFA_ENFORCEMENT=optional, or the sign-in stops at two-factor setup.
  *
  * Exits 1 when any route is over budget. Development servers are refused:
  * their bundles are unminified and meaningless for this check.
@@ -20,8 +25,13 @@ import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 
 const BUDGET_KB = 170;
-const base = (process.argv[2] ?? 'http://localhost:3007').replace(/\/$/, '');
-const ROUTES = [
+const args = process.argv.slice(2);
+const base = (args.find((arg) => !arg.startsWith('--')) ?? 'http://localhost:3007').replace(
+  /\/$/,
+  '',
+);
+const staff = args.includes('--staff');
+const PUBLIC_ROUTES = [
   '/',
   '/about',
   '/academics',
@@ -48,16 +58,49 @@ const ROUTES = [
   '/newsletter',
   '/admissions/yoruba',
 ];
+const STAFF_ROUTES = [
+  '/admin',
+  '/admin/students',
+  '/admin/students/new',
+  '/admin/records',
+  '/admin/academics',
+  '/admin/exam-results',
+  '/admin/fees',
+  '/admin/settings',
+  '/admin/content/home',
+  '/admin/result-pins',
+  '/admin/backups',
+];
+const ROUTES = staff ? STAFF_ROUTES : PUBLIC_ROUTES;
 
-// <script ... src="..."> tags in the HTML, except legacy nomodule bundles.
-const SCRIPT_TAG = /<script(?![^>]*\snomodule)[^>]*\ssrc="([^"]+)"/g;
+// <script ... src="..."> tags in the HTML, except legacy nomodule bundles
+// (React writes the attribute as noModule, hence the i flag).
+const SCRIPT_TAG = /<script(?![^>]*\snomodule)[^>]*\ssrc="([^"]+)"/gi;
 
 const browser = await chromium.launch();
 let failed = false;
+
+/** Signs in once; every staff route then starts from that session's cookies. */
+const staffSession = async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${base}/staff/login`);
+  await page.getByLabel('Email').fill('admin@novahill.example');
+  await page
+    .getByLabel('Password', { exact: true })
+    .fill(process.env.SEED_STAFF_PASSWORD ?? 'Novahill!Dev2026');
+  await page.getByRole('button', { name: /Sign in/ }).click();
+  await page.waitForURL(/\/admin(?!\/no-access)/, { timeout: 15_000 });
+  const state = await context.storageState();
+  await context.close();
+  return state;
+};
+
 try {
+  const storageState = staff ? await staffSession() : undefined;
   const rows = [];
   for (const route of ROUTES) {
-    const context = await browser.newContext();
+    const context = await browser.newContext(storageState ? { storageState } : {});
     const page = await context.newPage();
     const sizes = new Map();
     page.on('response', async (response) => {

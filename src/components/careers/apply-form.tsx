@@ -2,9 +2,8 @@
 
 import { Send } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, lazySchema, useForm } from '@/components/forms/form-lite';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
@@ -28,7 +27,7 @@ export const ApplyForm = ({ slug, jobTitle }: { slug: string; jobTitle: string }
   const [reference, setReference] = useState<string | null>(null);
   const form = useForm<Values>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/community').then((module) => module.jobApplicationSchema),
     ) as never,
     defaultValues: {

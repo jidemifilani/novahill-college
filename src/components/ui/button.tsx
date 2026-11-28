@@ -1,4 +1,3 @@
-import { Slot } from '@radix-ui/react-slot';
 import { LoaderCircle } from 'lucide-react';
 import { forwardRef, type ButtonHTMLAttributes } from 'react';
 
@@ -34,7 +33,6 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: keyof typeof VARIANTS;
   size?: keyof typeof SIZES;
   loading?: boolean;
-  asChild?: boolean;
 };
 
 export const buttonClasses = (
@@ -56,7 +54,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     variant = 'primary',
     size = 'md',
     loading = false,
-    asChild = false,
     className,
     children,
     disabled,
@@ -65,26 +62,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref,
 ) {
-  const Component = asChild ? Slot : 'button';
   return (
-    <Component
+    <button
       ref={ref}
       className={cn(buttonClasses(variant, size), className)}
-      disabled={asChild ? undefined : disabled || loading}
+      disabled={disabled || loading}
       aria-busy={loading || undefined}
-      {...(asChild ? {} : { type: type ?? 'button' })}
+      type={type ?? 'button'}
       {...props}
     >
-      {asChild ? (
-        children
-      ) : (
-        <>
-          {loading ? (
-            <LoaderCircle aria-hidden size={16} strokeWidth={1.75} className="animate-spin" />
-          ) : null}
-          {children}
-        </>
-      )}
-    </Component>
+      {loading ? (
+        <LoaderCircle aria-hidden size={16} strokeWidth={1.75} className="animate-spin" />
+      ) : null}
+      {children}
+    </button>
   );
 });

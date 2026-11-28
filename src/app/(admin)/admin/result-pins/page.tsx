@@ -57,7 +57,7 @@ export default async function ResultPinsPage({
             Parents pay for a PIN online on the{' '}
             <Link
               href="/results/buy"
-              className="text-accent-text underline-offset-2 hover:underline"
+              className="text-accent-text underline underline-offset-2 hover:decoration-2"
             >
               result checker
             </Link>{' '}

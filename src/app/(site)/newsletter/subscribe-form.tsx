@@ -2,9 +2,8 @@
 
 import { MailPlus } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { lazySchema, useForm } from '@/components/forms/form-lite';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
@@ -18,7 +17,7 @@ export const SubscribeForm = () => {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useForm<SubscribeInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/newsletter').then((module) => module.subscribeSchema),
     ),
     defaultValues: { email: '', name: '', website: '' },

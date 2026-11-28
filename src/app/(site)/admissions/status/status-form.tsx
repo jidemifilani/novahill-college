@@ -1,10 +1,9 @@
 'use client';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { ArrowRight, CalendarClock, CircleDot, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { lazySchema, useForm } from '@/components/forms/form-lite';
 
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button, buttonClasses } from '@/components/ui/button';
@@ -44,7 +43,7 @@ export const StatusForm = ({ initialReference }: { initialReference: string }) =
   const [result, setResult] = useState<StatusResult | null>(null);
   const form = useForm<ApplicationStatusQuery>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/public').then((module) => module.applicationStatusQuerySchema),
     ),
     defaultValues: { reference: initialReference, guardianEmail: '' },

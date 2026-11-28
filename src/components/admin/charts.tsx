@@ -46,7 +46,11 @@ export const ApplicationsChart = ({ data }: { data: Point[] }) => {
     <figure className="flex flex-col gap-3">
       <div className="h-64 w-full" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
+          {/* The chart is hidden from screen readers (the table below carries the
+              numbers), so Recharts' keyboard layer would be a focus stop that
+              announces nothing: turn it off. */}
           <BarChart
+            accessibilityLayer={false}
             data={rows}
             margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
             barCategoryGap="38%"

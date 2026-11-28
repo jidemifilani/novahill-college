@@ -2,17 +2,15 @@
 
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, lazySchema, useForm, useWatch } from '@/components/forms/form-lite';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
 import { Checkbox, ErrorSummary, Field, Input, Select, Textarea } from '@/components/ui/form';
 import { api } from '@/lib/client/api';
-import { REPORTER_ROLE_LABEL } from '@/lib/labels';
+import { REPORTER_ROLE_LABEL, REPORTER_ROLE_VALUES } from '@/lib/form-options';
 import type { SafeguardingConcernInput } from '@/lib/validation/community';
-import { REPORTER_ROLE_VALUES } from '@/lib/validation/values';
 
 const id = (field: string) => `concern-${field}`;
 
@@ -29,7 +27,7 @@ export const ConcernForm = () => {
   const [reference, setReference] = useState<string | null>(null);
   const form = useForm<Values>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/community').then((module) => module.safeguardingConcernSchema),
     ) as never,
     defaultValues: {

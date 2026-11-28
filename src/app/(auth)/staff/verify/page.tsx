@@ -22,7 +22,7 @@ export default async function StaffVerifyPage() {
           Not you, or started by mistake?{' '}
           <Link
             href="/staff/login"
-            className="text-accent-text font-semibold underline-offset-2 hover:underline"
+            className="text-accent-text font-semibold underline underline-offset-2 hover:decoration-2"
           >
             Start again
           </Link>

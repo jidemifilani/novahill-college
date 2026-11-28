@@ -1,9 +1,8 @@
 'use client';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { lazySchema, useForm } from '@/components/forms/form-lite';
 
 import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
@@ -39,7 +38,7 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
   // Staff and parents both sign in with an email address.
   const isStaff = variant !== 'student';
   const form = useForm<StaffValues & StudentValues>({
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/auth').then((module) =>
         isStaff ? module.staffLoginSchema : module.studentLoginSchema,
       ),

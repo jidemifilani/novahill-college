@@ -22,7 +22,7 @@ export default async function PortalLoginPage({
           Forgotten your password? Ask your form teacher or the Exams office to reset it.{' '}
           <Link
             href="/staff/login"
-            className="text-accent-text font-semibold underline-offset-2 hover:underline"
+            className="text-accent-text font-semibold underline underline-offset-2 hover:decoration-2"
           >
             Staff sign in
           </Link>

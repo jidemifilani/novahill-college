@@ -1,10 +1,9 @@
 'use client';
 
 import { CreditCard } from 'lucide-react';
-import { useForm, useWatch } from 'react-hook-form';
+import { lazySchema, useForm, useWatch } from '@/components/forms/form-lite';
 
 import type { PayOption } from '@/components/billing/pay-button';
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
@@ -30,7 +29,7 @@ export const BuyForm = ({
 }) => {
   const form = useForm<ResultPinPurchaseInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/result-pins').then((module) => module.resultPinPurchaseSchema),
     ),
     defaultValues: {

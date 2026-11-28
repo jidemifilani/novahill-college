@@ -48,6 +48,16 @@ const STAFF_PAGES = [
   '/admin/newsletter',
 ];
 
+/**
+ * Lazy parts (the dashboard chart) arrive after the page settles. Audit them
+ * too: a scan that runs before they render passes or fails by chance.
+ */
+const settle = async (page: Page) => {
+  await expect(page.locator('[role="status"][aria-label^="Loading"]')).toHaveCount(0, {
+    timeout: 15_000,
+  });
+};
+
 const audit = async (page: Page) => {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -76,6 +86,7 @@ test.describe('accessibility', () => {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         await page.waitForTimeout(400);
         await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page);
         for (const violation of await audit(page)) failures.push(`${path}: ${violation}`);
       }
       expect(failures, failures.join('\n')).toEqual([]);
@@ -93,6 +104,7 @@ test.describe('accessibility', () => {
     const failures: string[] = [];
     for (const path of STAFF_PAGES) {
       await page.goto(path, { waitUntil: 'networkidle' });
+      await settle(page);
       for (const violation of await audit(page)) failures.push(`${path}: ${violation}`);
     }
     expect(failures, failures.join('\n')).toEqual([]);

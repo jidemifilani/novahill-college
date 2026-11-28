@@ -15,7 +15,16 @@ test.describe('lazy-loaded interactions', () => {
   });
 
   test('the search palette opens with Ctrl+K and navigates with the keyboard', async ({ page }) => {
-    await page.keyboard.press('Control+k');
+    // The shortcut listener attaches when the header hydrates, so a press
+    // straight after page load can land before it and be lost. Press until the
+    // palette reports open, and never while it is open (a second press closes it).
+    const trigger = page.locator('[aria-keyshortcuts="Control+K Meta+K"]');
+    await expect(async () => {
+      if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
+        await page.keyboard.press('Control+k');
+      }
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     const search = page.getByRole('combobox', { name: 'Search pages' });
     await expect(search).toBeFocused();
     await search.fill('fees');

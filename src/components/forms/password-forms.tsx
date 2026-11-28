@@ -1,11 +1,10 @@
 'use client';
 
-import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { MailCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { lazySchema, useForm, useWatch } from '@/components/forms/form-lite';
 
 import { Button, buttonClasses } from '@/components/ui/button';
 import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
@@ -47,7 +46,7 @@ export const ForgotPasswordForm = ({ audience = 'staff' }: { audience?: Audience
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useForm<ForgotPasswordInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/auth').then((module) => module.forgotPasswordSchema),
     ),
     defaultValues: { email: '' },
@@ -126,7 +125,7 @@ export const ResetPasswordForm = ({
   const [done, setDone] = useState(false);
   const form = useForm<ResetPasswordInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/auth').then((module) => module.resetPasswordSchema),
     ),
     defaultValues: { token, password: '', confirmPassword: '' },
@@ -226,7 +225,7 @@ export const ChangePasswordForm = ({
   const [done, setDone] = useState(false);
   const form = useForm<ChangePasswordInput>({
     shouldFocusError: false,
-    resolver: lazyResolver(() =>
+    resolver: lazySchema(() =>
       import('@/lib/validation/auth').then((module) => module.changePasswordSchema),
     ),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },

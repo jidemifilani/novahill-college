@@ -30,6 +30,7 @@
     "test:integration": "vitest run --project integration",
     "test:db:setup": "node scripts/setup-test-db.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check:bundle:staff": "node scripts/check-bundle.mjs --staff",
     "check:perf": "node scripts/perf-mobile.mjs",
     "check:load": "node scripts/load-test.mjs",
     "test:e2e": "playwright test",

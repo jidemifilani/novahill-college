@@ -134,20 +134,23 @@ Staff with the **content.manage** permission (Super Admin, Principal and Communi
 
 Measured on the production build on 28 November 2026 (`pnpm check:bundle`, `pnpm check:perf`, `pnpm check:load`). Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from the JavaScript figures.
 
-| Route type                                                                                                 | Gzipped first-load JavaScript | Budget (170 KB)  |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------- |
-| Content pages (home, about, academics, news, events, gallery, careers list, school bus, translated guides) | 163–170 KB                    | Within           |
-| Sign-in pages (staff, student, parent)                                                                     | 178 KB                        | Over by 8 KB     |
-| Public forms (result checker, buy a PIN, newsletter, vacancy, alumni, safeguarding, contact)               | 182–185 KB                    | Over by 12–15 KB |
-| Application form                                                                                           | 186 KB                        | Over by 16 KB    |
+| Route type                                                                                                 | Gzipped first-load JavaScript | Budget (170 KB)         |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------- |
+| Content pages (home, about, academics, news, events, gallery, careers list, school bus, translated guides) | 160.7–167.3 KB                | Within                  |
+| Sign-in pages (staff, student, parent)                                                                     | 162.7 KB                      | Within                  |
+| Public forms (result checker, buy a PIN, newsletter, vacancy, alumni, safeguarding, contact)               | 166.6–168.1 KB                | Within                  |
+| Application form                                                                                           | 169.7 KB                      | Within, 0.3 KB to spare |
 
-Staff pages are not in the automated check (they need a signed-in browser). When last measured, the dashboard and lists were 161–167 KB, the website page editor 187 KB and Classes & subjects (four dialog forms) 192 KB.
+Every page starts from a shared 160.7 KB (React, Next.js, the header and footer), so a page has about 9 KB of its own before it reaches the budget.
+
+**Staff pages** (`pnpm check:bundle:staff`, which signs in as the seeded administrator; start the server with `MFA_ENFORCEMENT=optional`). The dashboard and the list pages are within budget at 163–169 KB. Pages with editing forms are over, because staff forms still use React Hook Form: add a student 184.5 KB, fees 184.2 KB, settings 183.3 KB, website page editor 186.2 KB, Classes & subjects 194.9 KB and exam results 216.3 KB.
 
 - **Mobile (390 px, 4x slower CPU, 4G):** every measured page paints its largest element in 0.8–1.9 s (budget 2.0 s) with no layout shift (CLS 0.000). Total blocking time on the home page is about 1 s under that throttling: the slideshow and reveal effects hydrate there. Timings on a busy laptop vary a lot between runs; measure twice.
 - **Load (one local server, 25 concurrent clients):** no errors; 95th percentile 0.4–0.7 s for most pages and 1.4 s for the home page (about 26 requests a second), whose server render runs the most queries. On Vercel each request gets its own function, so this is a floor, not a ceiling.
 - **Accessibility:** `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on 21 public pages in both themes and 9 staff pages; all pass. Automated checks catch only part of the problems, so keyboard and screen reader checks still matter.
 - **Heavy code loads on demand.** Zod and the form schemas load when someone first validates a field. The search palette, mobile menu, dialogs, pop-out panels, toaster and dashboard chart load on first use or when the browser is idle.
-- **What is over budget, and the way to fix it.** Every page with a form carries React Hook Form and the form components (about 15 KB). Getting under 170 KB would mean replacing React Hook Form on public forms with a small purpose-built form hook, or rendering those forms as plain HTML forms that work before any JavaScript loads.
+- **Public forms use a small form hook.** `components/forms/form-lite.tsx` (about 2 KB) stands in for React Hook Form (about 14 KB) on every public and sign-in form, with the same register / handleSubmit / setError / Controller shape, and `lib/form-options.ts` holds just the choices those forms show, so a form page does not download every label in the app.
+- **What is still over budget, and the way to fix it.** The staff editing pages above. Moving the simpler staff forms (student, fees, settings, page editor) to form-lite would bring most of them close to the budget; Classes & subjects and exam results also need their dialogs and grid to load on demand. React Hook Form stays where a form uses field arrays.
 - **Repeat local runs.** End-to-end runs against localhost clear the loopback rate-limit counters first (`tests/e2e/global-setup.ts`). Against a production build, start it with `MFA_ENFORCEMENT=optional`, or senior staff test accounts are sent to set up two-factor sign-in first.
 
 ## Result PINs

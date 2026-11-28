@@ -1,0 +1,15 @@
+# Never upload local secrets, personal data or build output to Vercel.
+# Vercel builds from source; the environment comes from the project settings.
+.env
+.env.*
+!.env.example
+/backups
+node_modules
+.next
+src/generated
+coverage
+playwright-report
+test-results
+blob-report
+*.log
+*.pem

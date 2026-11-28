@@ -103,7 +103,7 @@ export default async function EventsPage() {
           <h2 id="past-heading" className="text-title text-fg mb-4 flex items-center gap-2">
             <History aria-hidden size={20} strokeWidth={1.75} className="text-subtle" /> Recently
           </h2>
-          <ul className="grid gap-3 opacity-80 lg:grid-cols-2">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {past.map((event) => (
               <EventRow key={event.id} event={event} />
             ))}

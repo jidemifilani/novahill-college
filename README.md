@@ -71,6 +71,10 @@ The seed is a target-state seed. A second run writes nothing, and the fingerprin
 | `pnpm test:e2e`                | Playwright on port 3100 (`E2E_PORT` to change, `PW_CHANNEL=chrome` to use installed Chrome) |
 | `pnpm db:seed`                 | Seed or top up the sample school                                                            |
 | `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 62 routes; prints a VERDICT line          |
+| `pnpm check:bundle [url]`      | Gzipped first-load JavaScript per route on a production server (170 KB budget)              |
+| `pnpm check:perf [url]`        | Mobile LCP and layout shift (4x CPU, 4G) per page; `ROUTES=a,b` limits the run              |
+| `pnpm check:load [url]`        | Read-only load test: requests per second and latency percentiles per route                  |
+| `pnpm backup:restore <file>`   | Restore a records backup (see Backups)                                                      |
 
 ## How it is organised
 
@@ -128,20 +132,23 @@ Staff with the **content.manage** permission (Super Admin, Principal and Communi
 
 ## Performance
 
-Measured on the production build with gzipped client JavaScript per route, against the 170 KB budget in `CLAUDE.md`. Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from these figures.
+Measured on the production build on 28 November 2026 (`pnpm check:bundle`, `pnpm check:perf`, `pnpm check:load`). Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from the JavaScript figures.
 
-| Route type                                 | Gzipped JavaScript | Budget          |
-| ------------------------------------------ | ------------------ | --------------- |
-| Home, about, news, calendar                | 160 KB             | Within          |
-| Admissions overview                        | 170 KB             | Within          |
-| Staff dashboard, lists, score sheet, roles | 161–167 KB         | Within          |
-| Apply, contact, staff sign-in              | 175–180 KB         | Over by 5–10 KB |
-| Classes & subjects (four dialog forms)     | 192 KB             | Over by 22 KB   |
+| Route type                                                                                                 | Gzipped first-load JavaScript | Budget (170 KB)  |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------- |
+| Content pages (home, about, academics, news, events, gallery, careers list, school bus, translated guides) | 163–170 KB                    | Within           |
+| Sign-in pages (staff, student, parent)                                                                     | 178 KB                        | Over by 8 KB     |
+| Public forms (result checker, buy a PIN, newsletter, vacancy, alumni, safeguarding, contact)               | 182–185 KB                    | Over by 12–15 KB |
+| Application form                                                                                           | 186 KB                        | Over by 16 KB    |
 
-- **Heavy code loads on demand.** Zod and the form schemas load when someone first validates a field. The search palette, mobile menu, dialogs, toaster and dashboard chart load on first use or when the browser is idle, pre-warmed on hover or focus.
-- **What is left over budget.** It is mostly React Hook Form, which the stack requires. Splitting each Classes & subjects dialog form into its own lazily loaded module would bring that page in.
-- **Server response times.** About 10–60 ms per page on a laptop.
-- **Repeat local runs.** End-to-end runs against localhost clear the loopback rate-limit counters first (`tests/e2e/global-setup.ts`). Otherwise repeated local runs hit the real "5 applications per hour" limit.
+Staff pages are not in the automated check (they need a signed-in browser). When last measured, the dashboard and lists were 161–167 KB, the website page editor 187 KB and Classes & subjects (four dialog forms) 192 KB.
+
+- **Mobile (390 px, 4x slower CPU, 4G):** every measured page paints its largest element in 0.8–1.9 s (budget 2.0 s) with no layout shift (CLS 0.000). Total blocking time on the home page is about 1 s under that throttling: the slideshow and reveal effects hydrate there. Timings on a busy laptop vary a lot between runs; measure twice.
+- **Load (one local server, 25 concurrent clients):** no errors; 95th percentile 0.4–0.7 s for most pages and 1.4 s for the home page (about 26 requests a second), whose server render runs the most queries. On Vercel each request gets its own function, so this is a floor, not a ceiling.
+- **Accessibility:** `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on 21 public pages in both themes and 9 staff pages; all pass. Automated checks catch only part of the problems, so keyboard and screen reader checks still matter.
+- **Heavy code loads on demand.** Zod and the form schemas load when someone first validates a field. The search palette, mobile menu, dialogs, pop-out panels, toaster and dashboard chart load on first use or when the browser is idle.
+- **What is over budget, and the way to fix it.** Every page with a form carries React Hook Form and the form components (about 15 KB). Getting under 170 KB would mean replacing React Hook Form on public forms with a small purpose-built form hook, or rendering those forms as plain HTML forms that work before any JavaScript loads.
+- **Repeat local runs.** End-to-end runs against localhost clear the loopback rate-limit counters first (`tests/e2e/global-setup.ts`). Against a production build, start it with `MFA_ENFORCEMENT=optional`, or senior staff test accounts are sent to set up two-factor sign-in first.
 
 ## Result PINs
 
@@ -190,4 +197,6 @@ News stories and vacancies opened from a list on the public site, and messages, 
 
 ## Not included yet
 
-- **Entra ID single sign-on.** `CLAUDE.md` lists it as optional, and it is not built.
+- **Not in this site:** online exams (CBT), payroll and HR records, automatic timetable generation and a native mobile app.
+- **Draft translations.** The Yoruba, Hausa and Igbo admissions guides need checking by fluent speakers.
+- **Everything that needs the school's own accounts or decisions** is ready but switched off until configured: payment provider keys, SMTP email, SMS and WhatsApp (Meta template approval), `CRON_SECRET` for the nightly jobs and backups, Entra ID single sign-on (`AUTH_ENTRA_ENABLED`), the safeguarding lead's contact, and the result PIN settings.

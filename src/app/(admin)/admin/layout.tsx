@@ -349,9 +349,11 @@ export default async function AdminLayout({
             <Link
               href="/admin/account"
               className="text-fg hover:bg-glass-strong inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm sm:px-3"
-              aria-label={`My account: ${user.fullName}`}
             >
               <UserRound aria-hidden size={20} strokeWidth={1.75} />
+              {/* The visible name and role are part of the link's name (WCAG 2.5.3). */}
+              <span className="sr-only">My account: </span>
+              <span className="sr-only sm:hidden">{user.fullName}</span>
               <span className="hidden flex-col leading-tight sm:flex">
                 <span className="font-semibold">{user.fullName}</span>
                 <span className="text-subtle text-xs">

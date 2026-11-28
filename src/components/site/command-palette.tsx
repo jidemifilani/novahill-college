@@ -45,14 +45,18 @@ export const CommandPalette = () => {
         onClick={() => show(true)}
         onPointerEnter={() => void loadDialog()}
         onFocus={() => void loadDialog()}
-        aria-label="Search the website"
         aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
         className="text-muted gap-2"
       >
         <Search aria-hidden size={20} strokeWidth={1.75} />
-        <span className="hidden xl:inline">Search</span>
-        <kbd className="border-line text-subtle hidden rounded border px-1.5 text-[0.7rem] font-medium xl:inline">
+        {/* The name comes from the text (WCAG 2.5.3, label in name): "Search the website". */}
+        <span className="sr-only xl:not-sr-only">Search</span>
+        <span className="sr-only"> the website</span>
+        <kbd
+          aria-hidden
+          className="border-line text-subtle hidden rounded border px-1.5 text-[0.7rem] font-medium xl:inline"
+        >
           Ctrl K
         </kbd>
       </Button>

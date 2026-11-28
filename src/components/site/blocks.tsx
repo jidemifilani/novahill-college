@@ -37,7 +37,7 @@ export const PageHero = ({
       ) : null}
       {actions ? <div className="mt-2 flex flex-wrap items-center gap-3">{actions}</div> : null}
     </div>
-    {aside ? <div className="rise-in [animation-delay:120ms]">{aside}</div> : null}
+    {aside ? <div className="rise-move">{aside}</div> : null}
   </div>
 );
 

@@ -68,7 +68,7 @@ export default async function CareersPage() {
                     <Link
                       href={`/careers/${job.slug}`}
                       className="text-accent-text inline-flex min-h-11 items-center gap-1 font-semibold"
-                      aria-label={`Read more and apply: ${job.title}`}
+                      aria-label={`Read and apply: ${job.title}`}
                     >
                       Read and apply <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
                     </Link>

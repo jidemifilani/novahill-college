@@ -37,6 +37,16 @@ const ROUTES = [
   '/contact',
   '/portal/login',
   '/staff/login',
+  '/parent/login',
+  '/results/check',
+  '/results/buy',
+  '/careers',
+  '/careers/mathematics-teacher-sample',
+  '/alumni',
+  '/safeguarding',
+  '/transport',
+  '/newsletter',
+  '/admissions/yoruba',
 ];
 
 // <script ... src="..."> tags in the HTML, except legacy nomodule bundles.

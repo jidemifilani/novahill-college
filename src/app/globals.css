@@ -407,6 +407,17 @@ html[data-theme='light'] .ambient-backdrop::before {
   animation: rise-in 420ms var(--ease-out-expo) both;
 }
 
+/* The same rise without the fade, for the hero photo: a picture that starts
+   invisible counts as painted later (LCP), so it moves in already visible. */
+@keyframes rise-move {
+  from {
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.rise-move {
+  animation: rise-move 420ms var(--ease-out-expo) both;
+}
+
 /* Photo slideshow: the showing photo drifts closer over its 6.5 s (transform only). */
 @keyframes slide-zoom {
   from {

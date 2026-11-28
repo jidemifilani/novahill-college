@@ -2,7 +2,7 @@ import { CalendarDays, Clock, MapPin } from 'lucide-react';
 import { ViewTransition, type ReactNode } from 'react';
 
 import { HoverSheen } from '@/components/motion/hover-sheen';
-import { Badge, Card, Eyebrow } from '@/components/ui/surface';
+import { Badge, Card, Eyebrow, FRAME } from '@/components/ui/surface';
 import { HoloArt } from '@/components/ui/holo-art';
 import { EVENT_CATEGORY_LABEL, NEWS_CATEGORY_LABEL } from '@/lib/labels';
 import { cn, dateChip, formatDate, formatTime } from '@/lib/utils';
@@ -28,7 +28,12 @@ export const PageHero = ({
   actions?: ReactNode;
   aside?: ReactNode;
 }) => (
-  <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 pt-14 pb-10 sm:px-6 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:px-8">
+  <div
+    className={cn(
+      FRAME,
+      'grid gap-10 pt-14 pb-10 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center',
+    )}
+  >
     <div className="rise-in flex flex-col gap-5">
       <Eyebrow>{eyebrow}</Eyebrow>
       <h1 className="text-display text-fg font-bold">{title}</h1>

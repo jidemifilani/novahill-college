@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { Mail, MapPin, Phone } from 'lucide-react';
 
+import { FRAME } from '@/components/ui/surface';
 import { PUBLIC_NAV } from '@/content/site';
+import { cn } from '@/lib/utils';
 import type { SchoolProfile } from '@/server/settings-service';
 
 import { Crest } from './crest';
 import { LowDataToggle } from './low-data-toggle';
 
 export const SiteFooter = ({ school, lite }: { school: SchoolProfile; lite: boolean }) => (
-  <footer className="mx-auto mt-24 w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+  <footer className={cn(FRAME, 'mt-24 pb-10')}>
     <div className="glass rounded-xl p-6 sm:p-8">
       <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="flex flex-col gap-3">

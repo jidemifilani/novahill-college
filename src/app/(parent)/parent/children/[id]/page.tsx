@@ -157,7 +157,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
                   </div>
                   <h3 className="text-fg font-semibold">{notice.title}</h3>
                   {paragraphs(notice.body).map((text, index) => (
-                    <p key={index} className="text-muted text-sm">
+                    <p key={index} className="text-muted max-w-prose text-sm">
                       {text}
                     </p>
                   ))}

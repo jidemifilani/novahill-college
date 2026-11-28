@@ -324,7 +324,7 @@ export default async function AdminLayout({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] gap-4 p-3 sm:p-4">
+    <div className="mx-auto flex w-full max-w-(--frame-max) gap-4 p-3 sm:p-4">
       <AdminSidebar items={items} />
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <header className="glass-strong shadow-depth sticky top-3 z-30 flex items-center justify-between gap-2 rounded-xl py-2 pr-2 pl-3">

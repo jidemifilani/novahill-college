@@ -26,7 +26,7 @@ const isActive = (pathname: string, href: string) =>
 export const DesktopNav = () => {
   const pathname = usePathname();
   return (
-    <ul className="hidden items-center gap-1 lg:flex">
+    <ul className="hidden items-center gap-1 xl:flex">
       {PUBLIC_NAV.map((item) => {
         const active = isActive(pathname, item.href);
         return (
@@ -63,7 +63,7 @@ export const MobileNav = () => {
       <Button
         variant="ghost"
         size="icon"
-        className="lg:hidden"
+        className="xl:hidden"
         aria-label="Open menu"
         aria-expanded={open}
         onClick={() => {

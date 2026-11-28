@@ -130,7 +130,7 @@ export default async function PortalHome() {
                     <span className="text-subtle text-sm">{formatDate(notice.publishedAt)}</span>
                   </div>
                   <h3 className="text-fg font-semibold">{notice.title}</h3>
-                  <div className="prose-school text-muted text-[0.9375rem]">
+                  <div className="prose-school text-muted max-w-prose text-[0.9375rem]">
                     {paragraphs(notice.body).map((text, index) => (
                       <p key={index}>{text}</p>
                     ))}

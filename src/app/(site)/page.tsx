@@ -19,10 +19,10 @@ import { slidesFromContent } from '@/components/site/photo-slides';
 import { Testimonials } from '@/components/site/testimonials';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
-import { Badge, Card, Eyebrow, Section, Stat } from '@/components/ui/surface';
+import { Badge, Card, Eyebrow, FRAME, Section, Stat } from '@/components/ui/surface';
 import { fillTokens } from '@/lib/content/fields';
 import { serverEnv } from '@/lib/env';
-import { formatNumber } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { latestNews, upcomingEvents } from '@/server/content-service';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
@@ -72,19 +72,27 @@ export default async function HomePage() {
         }}
       />
       <PrefetchNext href="/admissions/apply" />
-      <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+      {/* Full screen: the photos run edge to edge and up behind the floating header.
+          Chrome ignores a photo that fills the screen when timing the largest paint
+          (LCP), so the headline is what counts: its card moves in already visible. */}
+      <div className="-mt-(--site-header-h)">
         <PhotoSlider
           label="School life in pictures"
           variant="hero"
           lite={lite}
           slides={slidesFromContent(page.hero.slides, images, {
-            sizes: '(min-width: 1280px) 1216px, 100vw',
+            sizes: '100vw',
             lite,
             priority: true,
           })}
         >
-          <div className="relative z-10 flex h-full min-h-[inherit] items-end p-3 pt-56 pb-20 sm:p-6 sm:pt-48 sm:pb-24 lg:items-center lg:p-10">
-            <div className="glass-strong bg-canvas/90 rise-in flex max-w-xl flex-col gap-4 rounded-xl p-6 sm:p-8">
+          <div
+            className={cn(
+              FRAME,
+              'relative z-10 flex h-full min-h-[inherit] items-end pt-[calc(var(--site-header-h)+12rem)] pb-24 sm:pb-28 lg:items-center lg:pt-[calc(var(--site-header-h)+2rem)]',
+            )}
+          >
+            <div className="glass-strong bg-canvas/90 rise-move flex max-w-xl flex-col gap-4 rounded-xl p-6 sm:p-8">
               <Eyebrow>
                 {school.admissionsOpen
                   ? `Admissions open for ${school.admissionsSession}`
@@ -117,11 +125,7 @@ export default async function HomePage() {
       </div>
 
       <Section labelledBy="why-heading" className="mt-10">
-        <SectionHeading
-          id="why-heading"
-          eyebrow={t(page.why.eyebrow)}
-          title={t(page.why.title)}
-        />
+        <SectionHeading id="why-heading" eyebrow={t(page.why.eyebrow)} title={t(page.why.title)} />
         <div className="grid grid-flow-dense auto-rows-[minmax(11rem,auto)] gap-4 md:grid-cols-4">
           <Card holo className="flex flex-col justify-between gap-6 md:col-span-2 md:row-span-2">
             <div className="flex flex-col gap-3">
@@ -291,9 +295,7 @@ export default async function HomePage() {
             <h2 className="text-headline text-fg">
               {school.admissionsOpen ? t(page.cta.openTitle) : t(page.cta.closedTitle)}
             </h2>
-            <p className="text-muted">
-              {t(page.cta.body)}
-            </p>
+            <p className="text-muted">{t(page.cta.body)}</p>
           </div>
           <IntentLink href="/admissions" className={buttonClasses('primary', 'lg')}>
             {t(page.cta.buttonLabel)} <ArrowRight aria-hidden size={20} strokeWidth={1.75} />

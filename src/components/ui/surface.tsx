@@ -90,6 +90,13 @@ export const Stat = ({
   </div>
 );
 
+/**
+ * The page frame: full width with a fluid gutter, capped at 1920px (tokens in
+ * globals.css). Every page container uses it so pages fill the screen the
+ * same way. A narrower `max-w-*` passed after it (forms, articles) wins.
+ */
+export const FRAME = 'mx-auto w-full max-w-(--frame-max) px-(--frame-gutter)';
+
 export const Section = ({
   children,
   className,
@@ -101,11 +108,7 @@ export const Section = ({
   id?: string;
   labelledBy?: string;
 }) => (
-  <section
-    id={id}
-    aria-labelledby={labelledBy}
-    className={cn('mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8', className)}
-  >
+  <section id={id} aria-labelledby={labelledBy} className={cn(FRAME, className)}>
     {children}
   </section>
 );

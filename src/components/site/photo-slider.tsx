@@ -130,8 +130,9 @@ export const PhotoSlider = ({
         if (event.key === 'ArrowLeft') choose(index - 1);
       }}
       className={cn(
-        'bg-surface relative isolate touch-pan-y overflow-hidden rounded-xl',
-        hero ? 'min-h-[36rem] sm:min-h-[38rem] lg:h-[min(78svh,46rem)]' : 'aspect-[4/3]',
+        'bg-surface relative isolate touch-pan-y overflow-hidden',
+        // The hero fills the whole first screen (and grows if its text needs more room).
+        hero ? 'min-h-[max(38rem,100svh)]' : 'aspect-[4/3] rounded-xl',
       )}
     >
       {slides.map((slide, position) =>
@@ -164,7 +165,14 @@ export const PhotoSlider = ({
 
       {children}
 
-      <div className="absolute right-3 bottom-3 left-3 z-20 flex flex-wrap items-end justify-between gap-2 sm:right-4 sm:bottom-4 sm:left-auto sm:justify-end">
+      <div
+        className={cn(
+          'absolute z-20 flex flex-wrap items-end justify-between gap-2 sm:left-auto sm:justify-end',
+          hero
+            ? 'right-(--frame-gutter) bottom-6 left-(--frame-gutter)'
+            : 'right-3 bottom-3 left-3 sm:right-4 sm:bottom-4',
+        )}
+      >
         <p
           aria-live={playing ? 'off' : 'polite'}
           className={cn(
@@ -211,7 +219,13 @@ export const PhotoSlider = ({
 
       {count > 1 ? (
         <div
-          className="absolute top-2 right-2 z-20 hidden sm:flex"
+          className={cn(
+            'absolute z-20 hidden sm:flex',
+            // Below the floating header, in line with the page frame.
+            hero
+              ? 'top-[calc(var(--site-header-h)+0.5rem)] right-(--frame-gutter)'
+              : 'top-2 right-2',
+          )}
           role="group"
           aria-label="Choose a photo"
         >

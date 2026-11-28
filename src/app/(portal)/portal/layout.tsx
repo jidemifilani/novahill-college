@@ -8,6 +8,8 @@ import { ThemeToggle } from '@/components/site/theme-toggle';
 import { requireStudentPage } from '@/lib/auth/guards';
 import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
 import { getSchoolProfile } from '@/server/settings-service';
+import { FRAME } from '@/components/ui/surface';
+import { cn } from '@/lib/utils';
 
 /** Student portal shell. Every page below re-checks the student session. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -20,10 +22,10 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <>
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
+      <header className={cn(FRAME, 'sticky top-0 z-40 pt-3')}>
         <nav
           aria-label="Portal"
-          className="glass-strong shadow-depth mx-auto flex max-w-5xl items-center justify-between gap-2 rounded-xl py-2 pr-2 pl-3"
+          className="glass-strong shadow-depth flex items-center justify-between gap-2 rounded-xl py-2 pr-2 pl-3"
         >
           <IntentLink href="/portal" className="flex min-h-11 items-center gap-2.5 rounded-md pr-2">
             <Crest size={32} />
@@ -51,11 +53,7 @@ export default async function PortalLayout({ children }: { children: React.React
         </nav>
       </header>
       <ViewTransition default="page-enter">
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-5xl px-4 pt-10 pb-20 outline-none sm:px-6"
-        >
+        <main id="main" tabIndex={-1} className={cn(FRAME, 'pt-10 pb-20 outline-none')}>
           {children}
         </main>
       </ViewTransition>

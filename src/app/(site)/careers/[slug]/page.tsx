@@ -10,7 +10,7 @@ import { JOB_TYPE_LABEL } from '@/lib/labels';
 import { formatDate } from '@/lib/utils';
 import { getJobForPublic } from '@/server/careers-service';
 
-import { ApplyForm } from './apply-form';
+import { ApplyForm } from '@/components/careers/apply-form';
 
 type Params = { params: Promise<{ slug: string }> };
 

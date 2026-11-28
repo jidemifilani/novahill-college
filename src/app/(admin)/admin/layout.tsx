@@ -285,7 +285,14 @@ const NAV: NavDefinition[] = [
  * Staff shell. The menu only lists areas the signed-in person may open; each
  * page and API route still checks its own permission on the server.
  */
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+/** The staff shell. `modal` is the pop-out slot (messages, applications, records). */
+export default async function AdminLayout({
+  children,
+  modal,
+}: {
+  children: React.ReactNode;
+  modal: React.ReactNode;
+}) {
   const [user, school, store] = await Promise.all([
     requireStaffPage({ allowPasswordChange: true, allowMfaSetup: true }),
     getSchoolProfile(),
@@ -359,6 +366,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <main id="main" tabIndex={-1} className="min-w-0 pb-16 outline-none">
             {children}
           </main>
+          {modal}
         </ViewTransition>
       </div>
     </div>

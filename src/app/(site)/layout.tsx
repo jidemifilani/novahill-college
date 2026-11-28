@@ -8,8 +8,18 @@ import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
 
-/** Public website shell: floating header, morphing page content, footer. */
-export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Public website shell: floating header, morphing page content, footer, and
+ * the pop-out slot (`@modal`): news stories and vacancies opened from a list
+ * appear in a panel over it instead of replacing the page.
+ */
+export default async function SiteLayout({
+  children,
+  modal,
+}: {
+  children: React.ReactNode;
+  modal: React.ReactNode;
+}) {
   const [school, store, lite] = await Promise.all([getSchoolProfile(), cookies(), isLiteRequest()]);
   const theme = themeAttribute(store.get(THEME_COOKIE)?.value) ?? 'system';
 
@@ -22,6 +32,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </main>
       </ViewTransition>
       <SiteFooter school={school} lite={lite} />
+      {modal}
       <SiteAnalytics />
     </>
   );

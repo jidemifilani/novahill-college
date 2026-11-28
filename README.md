@@ -176,6 +176,10 @@ Measured on the production build with gzipped client JavaScript per route, again
 - **Newsletter** (`/newsletter`, staff: Newsletter, `newsletter.manage`). A termly email built from published news. It goes to parents with a portal account (they can switch it off) and to website subscribers who confirmed by email. Every email has a signed one-click unsubscribe link; an interrupted send resumes without repeats.
 - **Translated admissions guide** (`/admissions/yoruba`, `/hausa`, `/igbo`). Every word is editable under Website pages. **The original wording is a draft translation: have a fluent speaker of each language check it before relying on it.** The application form itself stays in English, and the guide says so.
 
+## Pop-out panels
+
+News stories and vacancies opened from a list on the public site, and messages, job applications and student records opened from their lists in the staff area, appear in a panel over the list (intercepted routes in the `@modal` slots of `src/app/(site)` and `src/app/(admin)/admin`). The address is the real page's, so it can be shared or bookmarked; Escape, the close button or Back closes the panel; reloading the address, or the panel's "Open as a full page" button, shows the ordinary full page. Do not add a catch-all route to a `@modal` slot at the top of a route group: it claims every URL for that layout and turns other sections' pages into 404s. The panel hides itself whenever the address is not its own instead.
+
 ## Deploying (Vercel + Neon)
 
 1. Create a Neon database and set `DATABASE_URL`.

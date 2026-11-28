@@ -11,6 +11,7 @@ import { SWIPE } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 import { Button } from './button';
+import { overlayClasses } from './overlay';
 
 /**
  * Radix Dialog wrappers. Radix supplies focus trapping, focus return,
@@ -44,8 +45,7 @@ export const useFocusReturn = () => {
   };
 };
 
-export const overlayClasses =
-  'fixed inset-0 z-50 bg-canvas/70 backdrop-blur-sm data-[state=open]:animate-[rise-in_200ms_var(--ease-out-expo)]';
+export { overlayClasses } from './overlay';
 
 export const Dialog = ({
   open,

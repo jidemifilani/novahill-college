@@ -378,4 +378,123 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
       body: 'Sports days, prize-givings, cultural days and everyday moments in the classroom.',
     },
   },
+  careers: {
+    intro: {
+      eyebrow: 'Careers',
+      title: 'Teach and work at {school}',
+      body: 'We look for teachers and staff who care about young people, know their subject and keep learning. Every vacancy is listed here; apply online with your CV.',
+    },
+    why: {
+      eyebrow: 'Why join us',
+      title: 'What we offer our staff',
+      items: [
+        {
+          title: 'Small classes',
+          body: 'Classes of at most 30 students, so you can know every student you teach.',
+        },
+        {
+          title: 'Training every term',
+          body: 'Paid professional development each term, and support to complete TRCN registration and further qualifications.',
+        },
+        {
+          title: 'Fair pay, on time',
+          body: 'Salaries paid on the 25th of every month, with pension and health insurance from the first month.',
+        },
+        {
+          title: 'Modern classrooms',
+          body: 'Laboratories, an ICT suite and a staff portal for scores, registers and lesson notes.',
+        },
+      ],
+    },
+    empty: {
+      title: 'No vacancies at the moment',
+      body: 'We advertise every post here first. You are welcome to send a CV to the school office at any time; we keep it for six months and contact you if a suitable post opens.',
+    },
+  },
+
+  alumni: {
+    hero: {
+      eyebrow: 'Alumni',
+      title: 'Once {short}, always {short}',
+      intro:
+        'Thousands of old students have passed through our gates in {years} years. Join the alumni network to stay in touch with classmates, hear school news and help the students who come after you.',
+      photo: 'builtin:prize-trophies',
+    },
+    support: {
+      eyebrow: 'Give back',
+      title: 'Ways to stay involved',
+      items: [
+        {
+          title: 'Mentor a student',
+          body: 'An hour a month with an SSS student thinking about university and careers.',
+        },
+        {
+          title: 'Give a careers talk',
+          body: 'Tell students about your work at our careers day each second term.',
+        },
+        {
+          title: 'Offer work experience',
+          body: 'A week of work experience for SSS 2 students during the long vacation.',
+        },
+        {
+          title: 'Support a scholarship',
+          body: 'Help a bright student whose family cannot meet the full fees.',
+        },
+      ],
+    },
+    stories: { eyebrow: 'Where they are now', title: 'Stories from our alumni' },
+    signup: {
+      title: 'Join the alumni network',
+      intro:
+        'Tell us when you left and what you do now. A member of staff confirms each sign-up. We only use your details to keep in touch, and you can ask us to remove them at any time.',
+    },
+  },
+
+  safeguarding: {
+    intro: {
+      eyebrow: 'Safeguarding',
+      title: 'Keeping every child safe',
+      body: 'The safety and wellbeing of our students comes before everything else. This page sets out how we protect children at {school}, and how anyone can raise a concern in confidence.',
+    },
+    policy: {
+      title: 'Our safeguarding policy',
+      sections: [
+        {
+          heading: 'Our commitment',
+          body: 'Every member of staff, volunteer and visitor shares responsibility for keeping children safe. We act in the best interests of the child, follow the Child Rights Act 2003 and the Lagos State Child\u2019s Rights Law, and work with parents, health services and the authorities when a child needs protection.',
+        },
+        {
+          heading: 'The designated safeguarding lead',
+          body: 'A senior member of staff is the designated safeguarding lead (DSL), trained to deal with concerns, keep records and contact the relevant agencies. Their name and contact are shown on this page. A deputy acts when the lead is away.',
+        },
+        {
+          heading: 'Safer recruitment and training',
+          body: 'All staff are checked before they start: identity, references, qualifications and a police report. Every member of staff completes safeguarding training when they join and every year after that.',
+        },
+        {
+          heading: 'Recognising and responding',
+          body: 'Staff are trained to notice signs of abuse, neglect, bullying or harm, and to listen to a child without promising secrecy. They pass every concern to the DSL the same day and write down what they saw or heard.',
+        },
+        {
+          heading: 'Bullying and online safety',
+          body: 'Bullying, including online, is never acceptable. Students learn to stay safe online, phones are kept away during lessons, and the school network filters harmful content.',
+        },
+        {
+          heading: 'Confidentiality and records',
+          body: 'Concerns are shared only with the people who need to know to protect the child. Records are kept securely and separately from the main student file.',
+        },
+        {
+          heading: 'Concerns about a member of staff',
+          body: 'A concern about a member of staff goes straight to the principal, or to the chair of the governing board if it concerns the principal. Staff can raise concerns about colleagues without fear of losing their job.',
+        },
+      ],
+      reviewed: 'Reviewed every September by the governing board.',
+    },
+    report: {
+      title: 'Report a concern in confidence',
+      body: 'Use this form if you are worried about a student\u2019s safety or wellbeing, or about how an adult behaves towards students. Only the safeguarding lead and the principal can read it. You may stay anonymous, but if you leave a phone number or email the lead can ask you more and tell you what happens next.',
+      emergency:
+        'If a child is in immediate danger, call the police on 112 now. Do not wait for a reply to this form.',
+    },
+  },
 };

@@ -4,6 +4,7 @@ import {
   Archive,
   BookMarked,
   BookOpenText,
+  BriefcaseBusiness,
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
@@ -11,6 +12,8 @@ import {
   DatabaseBackup,
   CreditCard,
   FilePenLine,
+  ShieldHalf,
+  GraduationCap,
   FileSpreadsheet,
   ImagePlus,
   KeyRound,
@@ -87,6 +90,9 @@ const ICONS = {
   resultPins: KeyRound,
   records: Archive,
   backups: DatabaseBackup,
+  careers: BriefcaseBusiness,
+  alumni: GraduationCap,
+  safeguarding: ShieldHalf,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

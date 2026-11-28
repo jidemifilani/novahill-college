@@ -44,9 +44,23 @@ const staleApplicationsWhere = (cutoff: Date) => ({
   createdAt: { lt: cutoff },
 });
 
+/** Job applications from candidates who were not offered the post. */
+const staleJobApplicationsWhere = (cutoff: Date) => ({
+  createdAt: { lt: cutoff },
+  status: { not: 'OFFERED' as const },
+});
+
+/** Alumni sign-ups that were never approved. */
+const staleAlumniWhere = (cutoff: Date) => ({
+  createdAt: { lt: cutoff },
+  status: { in: ['PENDING' as const, 'REJECTED' as const] },
+});
+
 export type RetentionPreview = {
   applications: number;
   messages: number;
+  jobApplications: number;
+  alumni: number;
   applicationCutoff: Date;
   messageCutoff: Date;
   applicationRetentionMonths: number;
@@ -56,13 +70,17 @@ export type RetentionPreview = {
 export const previewRetention = async (actor: ServiceActor): Promise<RetentionPreview> => {
   assertCan(actor, 'privacy.manage');
   const { ops, applicationCutoff, messageCutoff } = await retentionWindows();
-  const [applications, messages] = await Promise.all([
+  const [applications, messages, jobApplications, alumni] = await Promise.all([
     db.application.count({ where: staleApplicationsWhere(applicationCutoff) }),
     db.contactMessage.count({ where: { createdAt: { lt: messageCutoff } } }),
+    db.jobApplication.count({ where: staleJobApplicationsWhere(applicationCutoff) }),
+    db.alumniProfile.count({ where: staleAlumniWhere(messageCutoff) }),
   ]);
   return {
     applications,
     messages,
+    jobApplications,
+    alumni,
     applicationCutoff,
     messageCutoff,
     applicationRetentionMonths: ops.applicationRetentionMonths,
@@ -73,6 +91,8 @@ export const previewRetention = async (actor: ServiceActor): Promise<RetentionPr
 export type RetentionResult = {
   applicationsAnonymised: number;
   messagesDeleted: number;
+  jobApplicationsDeleted: number;
+  alumniDeleted: number;
   sessionsDeleted: number;
   loginAttemptsDeleted: number;
   countersDeleted: number;
@@ -134,6 +154,20 @@ export const runRetention = async (
     const messages = await tx.contactMessage.deleteMany({
       where: { createdAt: { lt: messageCutoff } },
     });
+    // Unsuccessful job applications go with their CVs; safeguarding records are never removed.
+    const oldJobs = await tx.jobApplication.findMany({
+      where: staleJobApplicationsWhere(applicationCutoff),
+      select: { id: true },
+      take: 5000,
+    });
+    if (oldJobs.length > 0) {
+      const ids = oldJobs.map((row) => row.id);
+      await tx.storedFile.deleteMany({
+        where: { ownerType: 'JobApplication', ownerId: { in: ids } },
+      });
+      await tx.jobApplication.deleteMany({ where: { id: { in: ids } } });
+    }
+    const alumni = await tx.alumniProfile.deleteMany({ where: staleAlumniWhere(messageCutoff) });
     const sessions = await tx.session.deleteMany({
       where: {
         OR: [{ absoluteExpiresAt: { lt: sessionCutoff } }, { revokedAt: { lt: sessionCutoff } }],
@@ -148,6 +182,8 @@ export const runRetention = async (
     const result: RetentionResult = {
       applicationsAnonymised: stale.length,
       messagesDeleted: messages.count,
+      jobApplicationsDeleted: oldJobs.length,
+      alumniDeleted: alumni.count,
       sessionsDeleted: sessions.count,
       loginAttemptsDeleted: attempts.count,
       countersDeleted: counters.count,

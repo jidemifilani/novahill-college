@@ -55,6 +55,13 @@ const NAV: NavDefinition[] = [
     any: ['student.read'],
   },
   {
+    href: '/admin/safeguarding',
+    label: 'Safeguarding',
+    icon: 'safeguarding',
+    section: 'People',
+    any: ['safeguarding.manage'],
+  },
+  {
     href: '/admin/records',
     label: 'Student records',
     icon: 'records',
@@ -123,6 +130,13 @@ const NAV: NavDefinition[] = [
     icon: 'media',
     section: 'Website',
     any: ['content.manage'],
+  },
+  {
+    href: '/admin/alumni',
+    label: 'Alumni',
+    icon: 'alumni',
+    section: 'Website',
+    any: ['alumni.manage'],
   },
   { href: '/admin/news', label: 'News', icon: 'news', section: 'Website', any: ['news.read'] },
   {
@@ -208,6 +222,13 @@ const NAV: NavDefinition[] = [
     icon: 'settings',
     section: 'Administration',
     any: ['setting.read'],
+  },
+  {
+    href: '/admin/careers',
+    label: 'Careers',
+    icon: 'careers',
+    section: 'Administration',
+    any: ['career.manage'],
   },
   {
     href: '/admin/backups',

@@ -80,6 +80,10 @@ export const PERMISSIONS = {
     group: 'Website',
     description: 'Edit website pages, slideshows and pictures, and the media library',
   },
+  'alumni.manage': {
+    group: 'Website',
+    description: 'Approve alumni sign-ups, publish their stories and download the alumni list',
+  },
 
   'announcement.read': { group: 'Portal', description: 'View student portal announcements' },
   'announcement.create': {
@@ -98,6 +102,11 @@ export const PERMISSIONS = {
   'student.promote': {
     group: 'Students',
     description: 'Move every class up at the end of a session, and undo the last promotion',
+  },
+  'safeguarding.manage': {
+    group: 'Students',
+    description:
+      'Read and act on confidential safeguarding concerns (the designated safeguarding lead)',
   },
   'guardian.manage': {
     group: 'Students',
@@ -189,6 +198,10 @@ export const PERMISSIONS = {
   'user.reset_mfa': {
     group: 'Staff access',
     description: "Clear a staff member's two-factor sign-in after a lost phone",
+  },
+  'career.manage': {
+    group: 'Staff access',
+    description: 'Advertise vacancies on the careers page and read job applications and CVs',
   },
   'role.read': { group: 'Staff access', description: 'View roles and their permissions' },
   'role.create': { group: 'Staff access', description: 'Create roles' },
@@ -331,6 +344,7 @@ const COMMUNICATIONS_PERMISSIONS = [
   'gallery.manage',
   'testimonial.manage',
   'content.manage',
+  'alumni.manage',
   'announcement.read',
   'announcement.create',
   'announcement.update',

@@ -91,3 +91,25 @@ export const nextResultPinSerial = async (client: DbClient, sessionName: string)
   const value = await nextValue(client, `rpn:${sessionName}`, row?.max ?? 0);
   return `${prefix}${String(value).padStart(6, '0')}`;
 };
+
+/** JOB-2026-00042 / SG-2026-00042: calendar year and a 5-digit sequence. */
+const nextYearNumber = async (
+  client: DbClient,
+  kind: 'JOB' | 'SG',
+  table: 'job_applications' | 'safeguarding_concerns',
+  year: number,
+) => {
+  const prefix = `${kind}-${year}-`;
+  const [row] = await client.$queryRawUnsafe<{ max: number | null }[]>(
+    `SELECT MAX(CAST(split_part("reference", '-', 3) AS integer)) AS max FROM ${table} WHERE "reference" LIKE $1`,
+    `${prefix}%`,
+  );
+  const value = await nextValue(client, `${kind.toLowerCase()}:${year}`, row?.max ?? 0);
+  return `${prefix}${String(value).padStart(5, '0')}`;
+};
+
+export const nextJobApplicationReference = (client: DbClient, year: number) =>
+  nextYearNumber(client, 'JOB', 'job_applications', year);
+
+export const nextConcernReference = (client: DbClient, year: number) =>
+  nextYearNumber(client, 'SG', 'safeguarding_concerns', year);

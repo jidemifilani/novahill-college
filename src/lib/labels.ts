@@ -163,3 +163,42 @@ export const NIGERIAN_STATES = [
   'Yobe',
   'Zamfara',
 ] as const;
+
+export const JOB_TYPE_LABEL = {
+  FULL_TIME: 'Full time',
+  PART_TIME: 'Part time',
+  CONTRACT: 'Contract',
+} as const;
+
+export const JOB_STATUS_LABEL = { DRAFT: 'Draft', OPEN: 'Open', CLOSED: 'Closed' } as const;
+
+export const JOB_APPLICATION_STATUS_LABEL = {
+  NEW: 'New',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  OFFERED: 'Offered',
+  REJECTED: 'Not taken forward',
+  WITHDRAWN: 'Withdrawn',
+} as const;
+
+export const ALUMNI_OFFER_LABEL = {
+  mentoring: 'Mentoring current students',
+  talks: 'Careers talks',
+  internships: 'Internships or work experience',
+  donations: 'Supporting a scholarship or project',
+  events: 'Reunions and events',
+} as const;
+
+export const REPORTER_ROLE_LABEL = {
+  PARENT: 'A parent or guardian',
+  STUDENT: 'A student',
+  STAFF: 'A member of staff',
+  OTHER: 'Someone else',
+} as const;
+
+export const CONCERN_STATUS_LABEL = {
+  NEW: 'New',
+  ACKNOWLEDGED: 'Acknowledged',
+  IN_PROGRESS: 'Being dealt with',
+  CLOSED: 'Closed',
+} as const;

@@ -1371,3 +1371,155 @@ model Counter {
 
   @@map("counters")
 }
+
+// ── Careers, alumni and safeguarding (recommendations 52, 53, 56) ──────────
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+}
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+enum JobApplicationStatus {
+  NEW
+  SHORTLISTED
+  INTERVIEW
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+/// A vacancy on the careers page.
+model JobPosting {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug         String    @unique @db.VarChar(120)
+  title        String    @db.VarChar(120)
+  department   String    @db.VarChar(80)
+  type         JobType
+  summary      String    @db.VarChar(300)
+  description  String    @db.Text
+  requirements String    @db.Text
+  salaryNote   String?   @db.VarChar(160)
+  /// Applications close at the end of this day (Lagos time); null = until filled.
+  closesOn     DateTime? @db.Date
+  status       JobStatus @default(DRAFT)
+  publishedAt  DateTime?
+  createdById  String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  applications JobApplication[]
+
+  @@index([status, closesOn])
+  @@map("job_postings")
+}
+
+/// Someone applying for a vacancy. The CV is a private StoredFile (PDF).
+model JobApplication {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// e.g. JOB-2026-00042, quoted in emails.
+  reference       String               @unique @db.VarChar(24)
+  jobId           String               @db.Uuid
+  firstName       String               @db.VarChar(80)
+  lastName        String               @db.VarChar(80)
+  email           String               @db.VarChar(255)
+  phone           String               @db.VarChar(32)
+  qualification   String               @db.VarChar(200)
+  experienceYears Int                  @db.SmallInt
+  coverNote       String               @db.Text
+  cvFileId        String?              @db.Uuid
+  status          JobApplicationStatus @default(NEW)
+  staffNotes      String?              @db.VarChar(2000)
+  ipAddress       String?              @db.VarChar(64)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  job JobPosting @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  @@index([jobId, status])
+  @@index([createdAt])
+  @@map("job_applications")
+}
+
+enum AlumniStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A former student who registered on the alumni page.
+model AlumniProfile {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  firstName      String       @db.VarChar(80)
+  lastName       String       @db.VarChar(80)
+  email          String       @unique @db.VarChar(255)
+  phone          String?      @db.VarChar(32)
+  graduationYear Int          @db.SmallInt
+  lastClass      String?      @db.VarChar(64)
+  occupation     String?      @db.VarChar(120)
+  city           String?      @db.VarChar(80)
+  story          String?      @db.VarChar(1500)
+  /// They agreed the story may appear on the website.
+  storyConsent   Boolean      @default(false)
+  /// Staff chose to show it.
+  storyPublished Boolean      @default(false)
+  /// mentoring, talks, internships, donations, events
+  offers         String[]     @db.VarChar(40)
+  contactConsent Boolean      @default(false)
+  status         AlumniStatus @default(PENDING)
+  reviewedById   String?      @db.Uuid
+  reviewedAt     DateTime?
+  ipAddress      String?      @db.VarChar(64)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([status, graduationYear])
+  @@map("alumni_profiles")
+}
+
+enum ConcernStatus {
+  NEW
+  ACKNOWLEDGED
+  IN_PROGRESS
+  CLOSED
+}
+
+enum ReporterRole {
+  PARENT
+  STUDENT
+  STAFF
+  OTHER
+}
+
+/// A safeguarding concern from the confidential form. Seen only by holders
+/// of safeguarding.manage; never emailed, and an anonymous report keeps no
+/// name, contact or IP address.
+model SafeguardingConcern {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// e.g. SG-2026-00042, given to the reporter.
+  reference       String        @unique @db.VarChar(24)
+  reporterRole    ReporterRole
+  anonymous       Boolean
+  reporterName    String?       @db.VarChar(160)
+  reporterContact String?       @db.VarChar(255)
+  /// Who the concern is about, as the reporter wrote it.
+  aboutName       String?       @db.VarChar(160)
+  concern         String        @db.Text
+  urgent          Boolean       @default(false)
+  status          ConcernStatus @default(NEW)
+  handledById     String?       @db.Uuid
+  actionNotes     String?       @db.Text
+  closedAt        DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@map("safeguarding_concerns")
+}

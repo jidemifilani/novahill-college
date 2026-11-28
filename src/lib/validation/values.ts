@@ -39,3 +39,24 @@ export const FEE_FREQUENCY_VALUES = ['PER_TERM', 'PER_SESSION', 'ONE_TIME'] as c
 export const TERM_VALUES = ['FIRST', 'SECOND', 'THIRD'] as const;
 export const BLOOD_GROUP_VALUES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 export const GENOTYPE_VALUES = ['AA', 'AS', 'AC', 'SS', 'SC'] as const;
+
+// Careers, alumni and safeguarding.
+export const JOB_TYPE_VALUES = ['FULL_TIME', 'PART_TIME', 'CONTRACT'] as const;
+export const JOB_STATUS_VALUES = ['DRAFT', 'OPEN', 'CLOSED'] as const;
+export const JOB_APPLICATION_STATUS_VALUES = [
+  'NEW',
+  'SHORTLISTED',
+  'INTERVIEW',
+  'OFFERED',
+  'REJECTED',
+  'WITHDRAWN',
+] as const;
+export const ALUMNI_OFFER_VALUES = [
+  'mentoring',
+  'talks',
+  'internships',
+  'donations',
+  'events',
+] as const;
+export const REPORTER_ROLE_VALUES = ['PARENT', 'STUDENT', 'STAFF', 'OTHER'] as const;
+export const CONCERN_STATUS_VALUES = ['NEW', 'ACKNOWLEDGED', 'IN_PROGRESS', 'CLOSED'] as const;

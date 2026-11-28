@@ -26,7 +26,8 @@ export default async function PrivacyAdminPage() {
     lastRetentionRun(),
     getOperations(),
   ]);
-  const pending = preview.applications + preview.messages;
+  const pending =
+    preview.applications + preview.messages + preview.jobApplications + preview.alumni;
 
   return (
     <>
@@ -51,7 +52,7 @@ export default async function PrivacyAdminPage() {
               title: 'Run the clean-up now?',
               description:
                 pending > 0
-                  ? `${preview.applications} application(s) will be anonymised and ${preview.messages} message(s) deleted. This cannot be undone.`
+                  ? `${preview.applications} application(s) will be anonymised; ${preview.messages} message(s), ${preview.jobApplications} job application(s) and ${preview.alumni} unapproved alumni sign-up(s) deleted. This cannot be undone.`
                   : 'Nothing is old enough to remove yet. Expired sessions and old sign-in records will still be cleared.',
               confirmLabel: 'Run clean-up',
               tone: pending > 0 ? 'danger' : 'primary',
@@ -80,6 +81,22 @@ export default async function PrivacyAdminPage() {
             from before {formatDate(preview.messageCutoff)}.
           </p>
         </Card>
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-fg font-semibold">Job applications</h2>
+          <Stat label="Due for deletion" value={String(preview.jobApplications)} />
+          <p className="text-muted text-sm">
+            Applications (with CVs) from candidates who were not offered the post are deleted{' '}
+            {preview.applicationRetentionMonths} months after they arrive.
+          </p>
+        </Card>
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-fg font-semibold">Alumni sign-ups</h2>
+          <Stat label="Due for deletion" value={String(preview.alumni)} />
+          <p className="text-muted text-sm">
+            Sign-ups that were never approved are deleted {preview.messageRetentionMonths} months
+            after they arrive. Safeguarding records are never removed automatically.
+          </p>
+        </Card>
         <Card className="flex flex-col gap-2 md:col-span-2">
           <h2 className="text-fg font-semibold">Last run</h2>
           {last ? (
@@ -87,6 +104,7 @@ export default async function PrivacyAdminPage() {
               {formatDateTime(last.createdAt)} · {last.entityLabel} by {last.actorLabel}.{' '}
               {readCount(last.after, 'applicationsAnonymised')} application(s) anonymised,{' '}
               {readCount(last.after, 'messagesDeleted')} message(s) deleted,{' '}
+              {readCount(last.after, 'jobApplicationsDeleted')} job application(s) deleted,{' '}
               {readCount(last.after, 'sessionsDeleted')} old session(s) cleared.
             </p>
           ) : (

@@ -9,6 +9,7 @@ import { fileResponseHeaders } from '@/server/storage-service';
 /** Which permission opens which kind of private file. */
 const OWNER_PERMISSION: Partial<Record<string, PermissionKey>> = {
   Application: 'application.read',
+  JobApplication: 'career.manage',
 };
 
 /** Private uploads, for staff whose role covers what the file belongs to. */

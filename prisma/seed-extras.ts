@@ -830,6 +830,101 @@ const seedShowcase = async (db: PrismaClient, { note, isProduction }: SeedHelper
 
 // ── Run ─────────────────────────────────────────────────────────────────────
 
+// ── Careers and alumni (development only) ───────────────────────────────────
+
+const SAMPLE_JOBS = [
+  {
+    slug: 'mathematics-teacher-sample',
+    title: 'Mathematics Teacher (sample vacancy)',
+    department: 'Sciences',
+    type: 'FULL_TIME' as const,
+    summary: 'Teach mathematics and further mathematics to JSS 3 to SSS 3 classes of up to thirty.',
+    description:
+      'We are looking for a mathematics teacher who enjoys explaining ideas clearly and helping every student make progress.\n\nYou will teach five classes, prepare SSS 3 students for WAEC and NECO, and run the mathematics club on Thursdays.',
+    requirements:
+      'A degree in Mathematics or Mathematics Education\nTRCN registration\nAt least three years of secondary teaching\nExperience preparing WAEC candidates',
+    salaryNote: 'Competitive, with pension and health insurance',
+  },
+  {
+    slug: 'school-nurse-sample',
+    title: 'School Nurse (sample vacancy)',
+    department: 'Welfare',
+    type: 'FULL_TIME' as const,
+    summary: 'Run the sick bay, keep health records and lead first-aid training for staff.',
+    description:
+      'You will care for students who fall ill or are injured during the school day, keep medical records up to date and work with parents on long-term conditions such as asthma and sickle cell.',
+    requirements: 'Registered nurse (NMCN)\nPaediatric experience\nCalm, kind and organised',
+    salaryNote: null,
+  },
+];
+
+const SAMPLE_ALUMNI = [
+  {
+    firstName: 'Ifeoma',
+    lastName: 'Nwosu',
+    email: 'ifeoma.alumni@example.com',
+    graduationYear: 2012,
+    lastClass: 'SSS 3 Science',
+    occupation: 'Software engineer',
+    city: 'Lagos',
+    story:
+      'The computer club started it. Mr Adeyemi let us stay after school to build our first website, and I have been building things ever since. (Sample story.)',
+  },
+  {
+    firstName: 'Musa',
+    lastName: 'Abdullahi',
+    email: 'musa.alumni@example.com',
+    graduationYear: 2016,
+    lastClass: 'SSS 3 Commercial',
+    occupation: 'Chartered accountant',
+    city: 'Abuja',
+    story:
+      'Running the school bank in SSS 2 taught me more about numbers and trust than any textbook. I now audit companies across West Africa. (Sample story.)',
+  },
+  {
+    firstName: 'Tolu',
+    lastName: 'Bakare',
+    email: 'tolu.alumni@example.com',
+    graduationYear: 2019,
+    lastClass: 'SSS 3 Humanities',
+    occupation: 'Law student',
+    city: 'Ibadan',
+    story:
+      'Debate club gave me my voice. I still remember our win at the state competition, and I mentor two SSS students every term. (Sample story.)',
+  },
+];
+
+const seedCommunity = async (db: PrismaClient, { note, isProduction }: SeedHelpers) => {
+  if (isProduction) return;
+  let jobs = 0;
+  for (const job of SAMPLE_JOBS) {
+    if (await db.jobPosting.findUnique({ where: { slug: job.slug } })) continue;
+    await db.jobPosting.create({
+      data: { ...job, status: 'OPEN', publishedAt: new Date() },
+    });
+    jobs += 1;
+  }
+  note('sample vacancies', jobs);
+
+  let alumni = 0;
+  for (const person of SAMPLE_ALUMNI) {
+    if (await db.alumniProfile.findUnique({ where: { email: person.email } })) continue;
+    await db.alumniProfile.create({
+      data: {
+        ...person,
+        storyConsent: true,
+        storyPublished: true,
+        offers: ['mentoring', 'talks'],
+        contactConsent: true,
+        status: 'APPROVED',
+        reviewedAt: new Date(),
+      },
+    });
+    alumni += 1;
+  }
+  note('sample alumni', alumni);
+};
+
 export const EXTRA_FINGERPRINT_TABLES = [
   'guardians',
   'guardian_students',
@@ -843,6 +938,8 @@ export const EXTRA_FINGERPRINT_TABLES = [
   'lesson_notes',
   'exam_results',
   'testimonials',
+  'job_postings',
+  'alumni_profiles',
   'albums',
   'photos',
 ];
@@ -858,4 +955,5 @@ export const seedExtras = async (db: PrismaClient, helpers: SeedHelpers) => {
   await seedAttendance(db, helpers);
   await seedLessonNotes(db, helpers);
   await seedShowcase(db, helpers);
+  await seedCommunity(db, helpers);
 };

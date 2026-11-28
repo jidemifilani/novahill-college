@@ -68,7 +68,8 @@ export type AuditAction =
   | 'PIN_USED'
   | 'PIN_REVOKED'
   | 'BACKUP_CREATED'
-  | 'DOWNLOADED';
+  | 'DOWNLOADED'
+  | 'VIEWED';
 
 export type AuditActorType = 'USER' | 'STUDENT' | 'PARENT' | 'PUBLIC' | 'SYSTEM';
 

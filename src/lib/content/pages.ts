@@ -360,6 +360,119 @@ export const CONTENT_PAGES = {
       },
     },
   },
+
+  careers: {
+    title: 'Careers page',
+    path: '/careers',
+    description: 'The text around the vacancies. Vacancies themselves are managed under Careers.',
+    sections: {
+      intro: {
+        title: 'Top of the page',
+        fields: {
+          eyebrow: text('Small label above the heading', 40, { optional: true }),
+          title: text('Heading', 120),
+          body: textarea('Text under the heading', 500),
+        },
+      },
+      why: {
+        title: 'Why work here',
+        fields: {
+          ...heading(),
+          items: list('Reasons', {
+            itemLabel: 'reason',
+            min: 0,
+            max: 6,
+            titleField: 'title',
+            fields: { title: text('Reason', 60), body: textarea('Explanation', 300) },
+          }),
+        },
+      },
+      empty: {
+        title: 'When nothing is open',
+        fields: {
+          title: text('Heading', 120),
+          body: textarea('Text', 400),
+        },
+      },
+    },
+  },
+
+  alumni: {
+    title: 'Alumni page',
+    path: '/alumni',
+    description: 'The alumni welcome, the ways old students help, and the sign-up form text.',
+    sections: {
+      hero: {
+        title: 'Top of the page',
+        fields: {
+          eyebrow: text('Small label above the heading', 40, { optional: true }),
+          title: text('Heading', 120),
+          intro: textarea('Introduction', 500),
+          photo: image('Photo'),
+        },
+      },
+      support: {
+        title: 'Ways to stay involved',
+        fields: {
+          ...heading(),
+          items: list('Ways', {
+            itemLabel: 'way',
+            min: 0,
+            max: 6,
+            titleField: 'title',
+            fields: { title: text('Title', 60), body: textarea('Text', 300) },
+          }),
+        },
+      },
+      stories: { title: 'Stories section', fields: heading() },
+      signup: {
+        title: 'Sign-up form',
+        fields: {
+          title: text('Heading', 120),
+          intro: textarea('Text above the form', 400),
+        },
+      },
+    },
+  },
+
+  safeguarding: {
+    title: 'Safeguarding page',
+    path: '/safeguarding',
+    description:
+      'The safeguarding policy and the text around the confidential reporting form. The lead’s name and email come from School settings.',
+    sections: {
+      intro: {
+        title: 'Top of the page',
+        fields: {
+          eyebrow: text('Small label above the heading', 40, { optional: true }),
+          title: text('Heading', 120),
+          body: textarea('Text under the heading', 600),
+        },
+      },
+      policy: {
+        title: 'The policy',
+        fields: {
+          title: text('Heading', 120),
+          sections: list('Policy sections', {
+            itemLabel: 'section',
+            min: 1,
+            max: 14,
+            titleField: 'heading',
+            fields: { heading: text('Section heading', 120), body: textarea('Text', 2000) },
+          }),
+          reviewed: text('Last reviewed (shown under the policy)', 80, { optional: true }),
+        },
+      },
+      report: {
+        title: 'Reporting a concern',
+        fields: {
+          title: text('Heading', 120),
+          body: textarea('Text above the form', 800),
+          emergency: textarea('Emergency note', 300),
+        },
+      },
+    },
+  },
 } as const satisfies Record<string, PageDef>;
 
 export type ContentPageKey = keyof typeof CONTENT_PAGES;

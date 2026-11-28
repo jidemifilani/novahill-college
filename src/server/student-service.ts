@@ -1,4 +1,7 @@
 import 'server-only';
+
+import { createHash } from 'node:crypto';
+
 import { parseWith } from '@/lib/api/validate';
 
 import { ConflictError, NotFoundError, PreconditionFailedError } from '@/lib/api/errors';
@@ -13,7 +16,9 @@ import type { Gender, Prisma, StudentStatus } from '@/generated/prisma/client';
 import { SessionScope } from '@/generated/prisma/enums';
 
 import { clearLockout } from './auth-service';
+import { syncStudentHistory } from './class-history-service';
 import { nextAdmissionNumber } from './counter';
+import { photoFromApplication } from './student-photo-service';
 import { alertSecurityEvent } from './security-alerts';
 import { auditActorFor, auditContextFor, type Paginated, type ServiceActor } from './types';
 
@@ -32,6 +37,15 @@ const snapshot = (student: {
   guardianPhone: string;
   guardianEmail: string | null;
   address: string | null;
+  stateOfOrigin: string | null;
+  lga: string | null;
+  religion: string | null;
+  bloodGroup: string | null;
+  genotype: string | null;
+  previousSchool: string | null;
+  medicalNotes: string | null;
+  leftOn: Date | null;
+  leavingNote: string | null;
 }) => ({
   firstName: student.firstName,
   middleName: student.middleName,
@@ -45,6 +59,32 @@ const snapshot = (student: {
   guardianPhone: student.guardianPhone,
   guardianEmail: student.guardianEmail,
   address: student.address,
+  stateOfOrigin: student.stateOfOrigin,
+  lga: student.lga,
+  religion: student.religion,
+  bloodGroup: student.bloodGroup,
+  genotype: student.genotype,
+  previousSchool: student.previousSchool,
+  // Health details stay out of the audit trail: a fingerprint shows they changed.
+  medicalNotes: student.medicalNotes
+    ? `changed (${createHash('sha256').update(student.medicalNotes).digest('hex').slice(0, 8)})`
+    : null,
+  leftOn: student.leftOn ? student.leftOn.toISOString().slice(0, 10) : null,
+  leavingNote: student.leavingNote,
+});
+
+const LEFT_STATUSES: readonly StudentStatus[] = ['GRADUATED', 'WITHDRAWN'];
+
+/** The record fields shared by create and update. */
+const recordFields = (data: ReturnType<typeof studentSchema.parse>) => ({
+  stateOfOrigin: data.stateOfOrigin ?? null,
+  lga: data.lga ?? null,
+  religion: data.religion ?? null,
+  bloodGroup: data.bloodGroup ?? null,
+  genotype: data.genotype ?? null,
+  previousSchool: data.previousSchool ?? null,
+  medicalNotes: data.medicalNotes ?? null,
+  leavingNote: data.leavingNote ?? null,
 });
 
 export type StudentListItem = {
@@ -188,6 +228,8 @@ export const createStudentRecord = async (
       guardianPhone: data.guardianPhone,
       guardianEmail: data.guardianEmail ?? null,
       address: data.address ?? null,
+      ...recordFields(data),
+      leftOn: data.leftOn ? isoDateToDate(data.leftOn) : null,
       passwordHash: await hashPassword(temporaryPassword),
       mustChangePassword: true,
       applicationId: data.applicationId ?? null,
@@ -206,6 +248,9 @@ export const createStudentRecord = async (
     },
     tx,
   );
+  // An enrolled applicant keeps the passport photograph sent with the application.
+  if (data.applicationId) await photoFromApplication(tx, student.id, data.applicationId);
+  await syncStudentHistory(tx, student.id);
 
   return { id: student.id, admissionNumber, temporaryPassword };
 };
@@ -241,8 +286,20 @@ export const updateStudent = async (actor: ServiceActor, id: string, input: unkn
         guardianPhone: data.guardianPhone,
         guardianEmail: data.guardianEmail ?? null,
         address: data.address ?? null,
+        ...recordFields(data),
+        // Leaving the school stamps the date unless one was entered.
+        leftOn: data.leftOn
+          ? isoDateToDate(data.leftOn)
+          : LEFT_STATUSES.includes(data.status) && !LEFT_STATUSES.includes(existing.status)
+            ? new Date(new Date().toISOString().slice(0, 10))
+            : LEFT_STATUSES.includes(data.status)
+              ? existing.leftOn
+              : null,
       },
     });
+    if (updated.classId !== existing.classId || updated.status !== existing.status) {
+      await syncStudentHistory(tx, id);
+    }
 
     const diff = diffSnapshots(snapshot(existing), snapshot(updated));
     await recordAudit(

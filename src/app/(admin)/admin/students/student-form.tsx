@@ -14,6 +14,7 @@ import { Card } from '@/components/ui/surface';
 import { toast } from '@/components/ui/toast';
 import { api } from '@/lib/client/api';
 import type { StudentInput, StudentOutput } from '@/lib/validation/admin';
+import { BLOOD_GROUP_VALUES, GENOTYPE_VALUES } from '@/lib/validation/values';
 
 const id = (field: string) => `student-${field}`;
 
@@ -224,6 +225,85 @@ export const StudentForm = ({
           <Field id={id('address')} label="Home address" error={formState.errors.address?.message}>
             <Textarea rows={2} {...register('address')} />
           </Field>
+        </Card>
+        <Card className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-fg text-lg font-semibold">Permanent record</h2>
+            <p className="text-muted text-sm">
+              Kept in the records archive for as long as the school exists, including after the
+              student leaves. All optional.
+            </p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field
+              id={id('stateOfOrigin')}
+              label="State of origin"
+              error={formState.errors.stateOfOrigin?.message}
+            >
+              <Input {...register('stateOfOrigin')} />
+            </Field>
+            <Field id={id('lga')} label="LGA" error={formState.errors.lga?.message}>
+              <Input {...register('lga')} />
+            </Field>
+            <Field id={id('religion')} label="Religion" error={formState.errors.religion?.message}>
+              <Input {...register('religion')} />
+            </Field>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field
+              id={id('bloodGroup')}
+              label="Blood group"
+              error={formState.errors.bloodGroup?.message}
+            >
+              <Select {...register('bloodGroup')}>
+                <option value="">Not known</option>
+                {BLOOD_GROUP_VALUES.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field id={id('genotype')} label="Genotype" error={formState.errors.genotype?.message}>
+              <Select {...register('genotype')}>
+                <option value="">Not known</option>
+                {GENOTYPE_VALUES.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field
+              id={id('previousSchool')}
+              label="Previous school"
+              error={formState.errors.previousSchool?.message}
+            >
+              <Input {...register('previousSchool')} />
+            </Field>
+          </div>
+          <Field
+            id={id('medicalNotes')}
+            label="Medical notes"
+            hint="Allergies, conditions, medication. Shown only to staff who can read student records."
+            error={formState.errors.medicalNotes?.message}
+          >
+            <Textarea rows={2} {...register('medicalNotes')} />
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-[1fr_2fr]">
+            <Field
+              id={id('leftOn')}
+              label="Date left"
+              hint="Filled in automatically when the status becomes Graduated or Withdrawn"
+              error={formState.errors.leftOn?.message}
+            >
+              <Input type="date" {...register('leftOn')} />
+            </Field>
+            <Field
+              id={id('leavingNote')}
+              label="Leaving note"
+              hint="For example: transferred to another school, completed SSS 3"
+              error={formState.errors.leavingNote?.message}
+            >
+              <Input {...register('leavingNote')} />
+            </Field>
+          </div>
         </Card>
       </fieldset>
       {canSave ? (

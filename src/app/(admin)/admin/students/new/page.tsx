@@ -34,6 +34,15 @@ export default async function NewStudentPage() {
           guardianPhone: '',
           guardianEmail: '',
           address: '',
+          stateOfOrigin: '',
+          lga: '',
+          religion: '',
+          bloodGroup: '',
+          genotype: '',
+          previousSchool: '',
+          medicalNotes: '',
+          leftOn: '',
+          leavingNote: '',
         }}
       />
     </>

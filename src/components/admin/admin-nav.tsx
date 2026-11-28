@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Archive,
   BookMarked,
   BookOpenText,
   CalendarDays,
@@ -83,6 +84,7 @@ const ICONS = {
   pages: FilePenLine,
   media: ImagePlus,
   resultPins: KeyRound,
+  records: Archive,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

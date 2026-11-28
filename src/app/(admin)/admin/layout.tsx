@@ -55,6 +55,13 @@ const NAV: NavDefinition[] = [
     any: ['student.read'],
   },
   {
+    href: '/admin/records',
+    label: 'Student records',
+    icon: 'records',
+    section: 'People',
+    any: ['student.read'],
+  },
+  {
     href: '/admin/results',
     label: 'Results',
     icon: 'results',

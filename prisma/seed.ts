@@ -20,6 +20,7 @@ import { hash } from 'bcryptjs';
 
 import { PrismaClient } from '../src/generated/prisma/client';
 import type { ClassLevel, Gender, Stream } from '../src/generated/prisma/enums';
+import { syncClassHistory } from '../src/lib/class-history';
 import { computeResult } from '../src/lib/grading';
 
 import { EXTRA_FINGERPRINT_TABLES, PARENT_PASSWORD, seedExtras } from './seed-extras';
@@ -1355,6 +1356,8 @@ const main = async () => {
   await seedMessages();
   await seedSettings();
   await seedExtras(db, { note, hashPassword, isProduction });
+  const history = await syncClassHistory(db);
+  note('class history', history.created);
 
   const written = Object.entries(counts).filter(([, n]) => n > 0);
   console.info(`Seed finished in ${((Date.now() - started) / 1000).toFixed(1)}s.`);

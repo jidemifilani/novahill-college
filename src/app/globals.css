@@ -530,6 +530,19 @@ html[data-hidden] *::after {
     box-shadow: none;
     break-inside: avoid;
   }
+  /* Student ID cards: credit-card size (ISO/IEC 7810 ID-1), two across on A4. */
+  .id-card-grid {
+    grid-template-columns: repeat(2, 85.6mm) !important;
+    gap: 6mm !important;
+  }
+  .id-card {
+    width: 85.6mm;
+    height: 54mm;
+    max-width: none;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }
 
 @keyframes sheet-in {

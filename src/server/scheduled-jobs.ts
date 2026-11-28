@@ -2,6 +2,7 @@ import 'server-only';
 
 import { logger } from '@/lib/logger';
 
+import { syncAllClassHistory } from './class-history-service';
 import { runRetention } from './privacy-service';
 import { SYSTEM_ACTOR } from './types';
 
@@ -23,4 +24,5 @@ const run = async (name: string, job: () => Promise<unknown>): Promise<JobResult
 
 export const runDailyJobs = async (now = new Date()) => ({
   retention: await run('retention', () => runRetention(SYSTEM_ACTOR, { now, scheduled: true })),
+  classHistory: await run('class-history', () => syncAllClassHistory()),
 });

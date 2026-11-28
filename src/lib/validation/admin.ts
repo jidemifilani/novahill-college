@@ -37,7 +37,13 @@ import {
   requiredText,
   uuid,
 } from './common';
-import { CLASS_LEVEL_VALUES, GENDER_VALUES, STREAM_VALUES } from './values';
+import {
+  BLOOD_GROUP_VALUES,
+  CLASS_LEVEL_VALUES,
+  GENDER_VALUES,
+  GENOTYPE_VALUES,
+  STREAM_VALUES,
+} from './values';
 
 /**
  * Schemas for the staff back office.
@@ -112,6 +118,27 @@ export const announcementSchema = z.object({
 
 // ── Students ────────────────────────────────────────────────────────────────
 
+/** A choice from a fixed list, or blank. */
+const optionalChoice = <const T extends readonly [string, ...string[]]>(values: T, label: string) =>
+  z
+    .union([z.enum(values, `Choose a ${label} from the list.`), z.literal('')])
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
+const optionalIsoDate = (label: string) =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value === '' ||
+        (/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+          !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime())),
+      `Enter ${label} as a full date, or leave it blank.`,
+    )
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
 export const studentSchema = z.object({
   firstName: personName('the first name'),
   middleName: optionalPersonName('the middle name'),
@@ -134,6 +161,16 @@ export const studentSchema = z.object({
     .transform((value) => (value === '' ? undefined : value))
     .optional(),
   address: optionalText(400),
+  // The permanent record: kept for as long as the school exists.
+  stateOfOrigin: optionalText(40),
+  lga: optionalText(80),
+  religion: optionalText(40),
+  bloodGroup: optionalChoice(BLOOD_GROUP_VALUES, 'blood group'),
+  genotype: optionalChoice(GENOTYPE_VALUES, 'genotype'),
+  previousSchool: optionalText(160),
+  medicalNotes: optionalText(600),
+  leftOn: optionalIsoDate('the date the student left'),
+  leavingNote: optionalText(300),
 });
 
 // ── Results ─────────────────────────────────────────────────────────────────

@@ -2,9 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { FileText, IdCard } from 'lucide-react';
+
 import { ApiAction } from '@/components/admin/api-action';
 import { AdminPageHeader } from '@/components/admin/page-header';
 import { StudentStatusBadge } from '@/components/admin/status-badges';
+import { buttonClasses } from '@/components/ui/button';
 import { Badge, Card } from '@/components/ui/surface';
 import { NotFoundError } from '@/lib/api/errors';
 import { actorFromUser } from '@/lib/auth/actor';
@@ -16,10 +19,12 @@ import { formatDate, formatDateTime } from '@/lib/utils';
 import { listClasses } from '@/server/academic-service';
 import { listGuardiansForStudent } from '@/server/parent-service';
 import { listPublishedTermsForStudent } from '@/server/result-service';
+import { studentPhotoUrl } from '@/server/student-photo-service';
 import { getStudent } from '@/server/student-service';
 
 import { StudentForm } from '../student-form';
 import { GuardianDialog } from './guardian-dialog';
+import { PhotoCard } from './photo-card';
 import { StudentPasswordReset } from './student-account-actions';
 
 export const metadata: Metadata = { title: 'Student' };
@@ -58,22 +63,36 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           </span>
         }
         actions={
-          can(user, 'student.delete') ? (
-            <ApiAction
-              endpoint={`/api/admin/students/${student.id}`}
-              method="DELETE"
-              success="Student archived"
-              redirectTo="/admin/students"
-              confirm={{
-                title: 'Archive this student?',
-                description:
-                  'The record leaves the register and portal access ends. Scores are kept for transcripts, and the audit log records the change.',
-                confirmLabel: 'Archive student',
-              }}
+          <>
+            <Link
+              href={`/admin/records/${student.id}`}
+              className={buttonClasses('secondary', 'sm')}
             >
-              Archive
-            </ApiAction>
-          ) : null
+              <FileText aria-hidden size={16} strokeWidth={1.75} /> Record sheet
+            </Link>
+            <Link
+              href={`/admin/records/id-cards?studentId=${student.id}`}
+              className={buttonClasses('secondary', 'sm')}
+            >
+              <IdCard aria-hidden size={16} strokeWidth={1.75} /> ID card
+            </Link>
+            {can(user, 'student.delete') ? (
+              <ApiAction
+                endpoint={`/api/admin/students/${student.id}`}
+                method="DELETE"
+                success="Student archived"
+                redirectTo="/admin/students"
+                confirm={{
+                  title: 'Archive this student?',
+                  description:
+                    'The record leaves the register and portal access ends. It stays in Student records with its scores, photo and history, and the audit log records the change.',
+                  confirmLabel: 'Archive student',
+                }}
+              >
+                Archive
+              </ApiAction>
+            ) : null}
+          </>
         }
       />
       <div className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
@@ -94,9 +113,24 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             guardianPhone: student.guardianPhone,
             guardianEmail: student.guardianEmail ?? '',
             address: student.address ?? '',
+            stateOfOrigin: student.stateOfOrigin ?? '',
+            lga: student.lga ?? '',
+            religion: student.religion ?? '',
+            bloodGroup: (student.bloodGroup ?? '') as never,
+            genotype: (student.genotype ?? '') as never,
+            previousSchool: student.previousSchool ?? '',
+            medicalNotes: student.medicalNotes ?? '',
+            leftOn: student.leftOn ? dateToIso(student.leftOn) : '',
+            leavingNote: student.leavingNote ?? '',
           }}
         />
         <div className="flex flex-col gap-4">
+          <PhotoCard
+            studentId={student.id}
+            name={`${student.firstName} ${student.lastName}`}
+            src={studentPhotoUrl(student.id, student.photoFileId)}
+            canEdit={can(user, 'student.update')}
+          />
           <Card as="section" aria-labelledby="portal-heading" className="flex flex-col gap-3">
             <h2 id="portal-heading" className="text-fg text-lg font-semibold">
               Portal access

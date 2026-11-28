@@ -37,3 +37,5 @@ export const STUDENT_STATUS_VALUES = ['ACTIVE', 'SUSPENDED', 'GRADUATED', 'WITHD
 export const FEE_GROUP_VALUES = ['ALL', 'JUNIOR', 'SENIOR'] as const;
 export const FEE_FREQUENCY_VALUES = ['PER_TERM', 'PER_SESSION', 'ONE_TIME'] as const;
 export const TERM_VALUES = ['FIRST', 'SECOND', 'THIRD'] as const;
+export const BLOOD_GROUP_VALUES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
+export const GENOTYPE_VALUES = ['AA', 'AS', 'AC', 'SS', 'SC'] as const;

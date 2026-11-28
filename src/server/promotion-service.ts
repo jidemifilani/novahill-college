@@ -17,6 +17,7 @@ import type { ClassLevel, StudentStatus } from '@/generated/prisma/enums';
 import type { Prisma } from '@/generated/prisma/client';
 
 import { getCurrentTerm } from './academic-service';
+import { syncAllClassHistory } from './class-history-service';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
 /**
@@ -114,7 +115,7 @@ export const runPromotion = async (actor: ServiceActor, input: unknown) => {
   const data = parseWith(runSchema, input);
   const repeaters = new Set(data.repeaters);
 
-  return db.$transaction(
+  const outcome = await db.$transaction(
     async (tx) => {
       const duplicate = await tx.promotionBatch.findFirst({
         where: { label: data.label, revertedAt: null },
@@ -215,12 +216,15 @@ export const runPromotion = async (actor: ServiceActor, input: unknown) => {
     },
     { timeout: 60_000 },
   );
+  // The class record follows the move (the session just ended keeps its class from the scores).
+  await syncAllClassHistory();
+  return outcome;
 };
 
 /** Undoes the most recent promotion, for students nobody has moved since. */
 export const revertPromotion = async (actor: ServiceActor, batchId: string) => {
   assertCan(actor, 'student.promote');
-  return db.$transaction(
+  const outcome = await db.$transaction(
     async (tx) => {
       const latest = await tx.promotionBatch.findFirst({
         where: { revertedAt: null },
@@ -260,4 +264,6 @@ export const revertPromotion = async (actor: ServiceActor, batchId: string) => {
     },
     { timeout: 60_000 },
   );
+  await syncAllClassHistory();
+  return outcome;
 };

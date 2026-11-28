@@ -523,6 +523,15 @@ export const enrollApplicant = async (actor: ServiceActor, id: string, classId: 
       guardianPhone: application.guardianPhone,
       guardianEmail: application.guardianEmail,
       address: application.address,
+      previousSchool: application.previousSchool || undefined,
+      stateOfOrigin: application.stateOfOrigin ?? undefined,
+      medicalNotes: application.medicalNotes?.slice(0, 600) ?? undefined,
+      lga: undefined,
+      religion: undefined,
+      bloodGroup: undefined,
+      genotype: undefined,
+      leftOn: undefined,
+      leavingNote: undefined,
       applicationId: application.id,
     });
 

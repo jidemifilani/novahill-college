@@ -9,6 +9,7 @@ import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { imageQuality } from '@/lib/low-data';
 import { formatDateLong } from '@/lib/utils';
 import { listPublishedAlbums } from '@/server/gallery-service';
+import { getPageContent } from '@/server/site-content';
 import { isLiteRequest } from '@/server/low-data';
 
 export const metadata: Metadata = {
@@ -17,15 +18,17 @@ export const metadata: Metadata = {
 };
 
 export default async function GalleryPage() {
-  const [albums, lite] = await Promise.all([listPublishedAlbums(), isLiteRequest()]);
+  const [albums, lite, page] = await Promise.all([
+    listPublishedAlbums(),
+    isLiteRequest(),
+    getPageContent('gallery'),
+  ]);
   return (
     <Section className="pt-14 pb-16 sm:pt-20">
       <div className="rise-in mb-10 flex max-w-3xl flex-col gap-4">
-        <Eyebrow>Gallery</Eyebrow>
-        <h1 className="text-headline text-fg">School life in pictures</h1>
-        <p className="text-muted text-lg">
-          Sports days, prize-givings, cultural days and everyday moments in the classroom.
-        </p>
+        {page.intro.eyebrow ? <Eyebrow>{page.intro.eyebrow}</Eyebrow> : null}
+        <h1 className="text-headline text-fg">{page.intro.title}</h1>
+        <p className="text-muted text-lg">{page.intro.body}</p>
       </div>
       {albums.length === 0 ? (
         <Card>

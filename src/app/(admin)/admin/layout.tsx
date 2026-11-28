@@ -103,6 +103,20 @@ const NAV: NavDefinition[] = [
     section: 'Teaching',
     any: ['announcement.read'],
   },
+  {
+    href: '/admin/content',
+    label: 'Website pages',
+    icon: 'pages',
+    section: 'Website',
+    any: ['content.manage'],
+  },
+  {
+    href: '/admin/media',
+    label: 'Media library',
+    icon: 'media',
+    section: 'Website',
+    any: ['content.manage'],
+  },
   { href: '/admin/news', label: 'News', icon: 'news', section: 'Website', any: ['news.read'] },
   {
     href: '/admin/events',

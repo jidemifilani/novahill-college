@@ -1,70 +1,80 @@
-import { creditLine, photo, type PhotoKey } from '@/content/photos';
 import { ServerImage } from '@/components/ui/server-image';
 import { imageQuality } from '@/lib/low-data';
 import { cn } from '@/lib/utils';
+import type { ResolvedImage } from '@/server/site-content';
 
 import type { Slide } from './photo-slider';
 
 /**
- * Builds slideshow slides from the photo catalogue. The <Image> elements are
- * rendered here, on the server, so next/image adds nothing to the page's
- * JavaScript; the slider only decides which ones are in the page.
+ * Turns slideshow content from the website editor into slides. The images
+ * are rendered here, on the server (ServerImage), so they add nothing to the
+ * page's JavaScript; the slider only decides which ones are in the page.
+ * A slide whose picture has gone missing is skipped rather than shown broken.
  */
-export const buildSlides = (
-  items: { key: PhotoKey; caption: string }[],
+export const slidesFromContent = (
+  items: readonly { image: string; caption: string }[],
+  images: Map<string, ResolvedImage>,
   { sizes, lite, priority = false }: { sizes: string; lite: boolean; priority?: boolean },
 ): Slide[] =>
-  items.map(({ key, caption }, position) => {
-    const { image, alt } = photo(key);
-    return {
-      id: key,
-      caption,
-      credit: creditLine(key),
-      media: (
-        <ServerImage
-          src={image}
-          alt={alt}
-          fill
-          sizes={sizes}
-          quality={imageQuality(lite)}
-          eager={priority && position === 0}
-          className="object-cover"
-        />
-      ),
-    };
+  items.flatMap((item, position) => {
+    const picture = images.get(item.image);
+    if (!picture) return [];
+    return [
+      {
+        id: `${position}-${item.image}`,
+        caption: item.caption,
+        credit: picture.credit ?? '',
+        media: (
+          <ServerImage
+            src={picture.src}
+            alt={picture.alt}
+            fill
+            sizes={sizes}
+            quality={imageQuality(lite)}
+            eager={priority && position === 0}
+            className="object-cover"
+          />
+        ),
+      },
+    ];
   });
 
-/** One captioned photo in a rounded frame, with its credit. */
-export const PhotoFrame = ({
-  photoKey,
+/** One captioned picture in a rounded frame, with its credit when it has one. */
+export const ContentPhoto = ({
+  image,
   caption,
   sizes,
   lite,
-  priority = false,
+  eager = false,
   className,
 }: {
-  photoKey: PhotoKey;
+  image: ResolvedImage | undefined;
   caption?: string;
   sizes: string;
   lite: boolean;
-  priority?: boolean;
+  eager?: boolean;
   className?: string;
 }) => {
-  const { image, alt } = photo(photoKey);
+  if (!image) return null;
+  const hasCaption = Boolean(caption) || Boolean(image.credit);
   return (
     <figure className={cn('bg-surface relative overflow-hidden rounded-xl', className)}>
       <ServerImage
-        src={image}
-        alt={alt}
+        src={image.src}
+        alt={image.alt}
+        width={image.width}
+        height={image.height}
         sizes={sizes}
         quality={imageQuality(lite)}
-        eager={priority}
+        eager={eager}
         className="h-full w-full object-cover"
       />
-      <figcaption className="bg-canvas/85 text-fg absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg px-3 py-1.5 text-xs leading-snug shadow-md">
-        {caption ? <span className="block font-semibold">{caption}</span> : null}
-        <span className="text-muted">{creditLine(photoKey)}</span>
-      </figcaption>
+      {hasCaption ? (
+        <figcaption className="bg-canvas/85 text-fg absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg px-3 py-1.5 text-xs leading-snug shadow-md">
+          {caption ? <span className="block font-semibold">{caption}</span> : null}
+          {image.credit ? <span className="text-muted">{image.credit}</span> : null}
+        </figcaption>
+      ) : null}
     </figure>
   );
 };

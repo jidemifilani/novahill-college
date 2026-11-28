@@ -110,12 +110,21 @@ Routes stay thin. Each one reads the body, calls a service and returns the resul
 - **How money is confirmed.** Never on the browser's word: the return page and the webhooks both ask the provider to verify the transaction, and the amount and currency must match exactly. Each payment remembers its provider, so switching one off never strands a payment in progress.
 - **Development.** With no provider switched on, a built-in test checkout stands in (never in production). Environment variables (`PAYSTACK_SECRET_KEY`, `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_SECRET_HASH`) still work as a fallback, and `PAYMENTS_PROVIDER=off` switches online payment off entirely.
 
+## Website editor
+
+Staff with the **content.manage** permission (Super Admin, Principal and Communications Officer) change the public website without touching code:
+
+- **Website pages** (`/admin/content`). Home, About, Academics, Admissions, Student life, Contact and the Gallery page: every headline, paragraph and section heading, every slideshow (add, remove, reorder slides, change their photos and captions), the page photos, and the lists on each page (values, milestones, leadership with optional portraits, junior subjects, senior streams, admission steps, what to bring, FAQ, clubs, houses, facilities). Text can use placeholders such as `{school}`, `{years}` or `{session}`, filled in from School settings.
+- **Media library** (`/admin/media`). Upload pictures (resized, location data removed, a description required, consent confirmed), edit their descriptions and credits, and delete them. A picture still used on a page cannot be deleted. New pictures can also be uploaded from inside the editor's picture picker, without losing unsaved edits.
+- **Safety.** The editor and the server validate with the same schema; each section can be reset to its original text; every save is audited with the before and after of the sections that changed. If a saved section ever becomes invalid, that section shows its original text and the rest of the page keeps the edits.
+- **Where things live.** Page definitions are in `src/lib/content/pages.ts`, the original text in `src/lib/content/defaults.ts`. News, the calendar, gallery albums, exam results, testimonials and fees keep their own staff pages; the school name, contacts and figures are in School settings.
+
 ## Photos and slideshows
 
 - **Where they are.** Website photos live in `src/assets/photos/` and are catalogued in `src/content/photo-credits.ts` (alt text, author, licence, source) and `src/content/photos.ts` (the image imports). Every one is credited on `/credits`; a unit test fails if a photo has no credit or an unsuitable licence.
 - **Slideshows.** The home page hero and the About, Academics and Student life heroes are photo slideshows (`PhotoSlider`). They advance every 6.5 s, stop on hover, focus, pause or a chosen slide, never autoplay under reduced motion or in low-data mode, and only put the current and next photo in the page.
 - **Gallery.** Staff manage albums under **Gallery**. The development seed creates five sample albums from the same photos, each credited in the photo viewer, which also has a play-slideshow button.
-- **Replacing them.** Put the school's own photos (taken with parents' consent) in `src/assets/photos/` under the same names, or change the keys used on each page, then update `photo-credits.ts`. For the school's own photos, set the author to the school and the licence line to suit; `/credits` lists whatever the catalogue holds. Upload event photos through **Gallery** instead of the code.
+- **Replacing them.** Upload the school's own photos (taken with parents' consent) to the **Media library**, then choose them for each slideshow and page photo under **Website pages**: no code changes needed. Event photos go in **Gallery**. The built-in sample photos stay available in the picker; `/credits` lists them and any uploaded picture that has a credit.
 
 ## Performance
 

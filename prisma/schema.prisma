@@ -1163,6 +1163,26 @@ model Photo {
   @@map("photos")
 }
 
+/// A picture in the website media library, chosen in the page editor for
+/// slideshows and page photos. The image is a public StoredFile, resized and
+/// stripped of location data on upload.
+model MediaAsset {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileId       String   @unique @db.Uuid
+  /// Describes the picture for screen-reader users. Required.
+  altText      String   @db.VarChar(200)
+  /// Who took it, and the licence if it is not the school's own photo.
+  credit       String?  @db.VarChar(200)
+  width        Int
+  height       Int
+  uploadedById String?  @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([createdAt])
+  @@map("media_assets")
+}
+
 /// Published external exam results, year by year.
 model ExamResultSummary {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

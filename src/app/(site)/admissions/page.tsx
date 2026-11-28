@@ -4,20 +4,21 @@ import { ArrowRight, CheckCircle2, FileCheck2, Wallet } from 'lucide-react';
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
 import { CampusTour } from '@/components/site/campus-tour';
-import { PhotoFrame } from '@/components/site/photo-slides';
+import { ContentPhoto } from '@/components/site/photo-slides';
 import { Testimonials } from '@/components/site/testimonials';
 import { WhatsAppButton } from '@/components/site/whatsapp-button';
 import { buttonClasses } from '@/components/ui/button';
 import { Accordion } from '@/components/ui/accordion';
 import { EmptyState, InlineAlert } from '@/components/ui/feedback';
 import { Badge, Card, Section } from '@/components/ui/surface';
-import { ADMISSION_FAQ, ADMISSION_REQUIREMENTS, ADMISSION_STEPS } from '@/content/site';
+import { fillTokens } from '@/lib/content/fields';
 import { FEE_FREQUENCY_LABEL, FEE_GROUP_LABEL } from '@/lib/labels';
 import { formatNaira } from '@/lib/money';
 import { upcomingEvents } from '@/server/content-service';
 import { listActiveFees } from '@/server/fee-service';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
+import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 import { formatDateLong } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -26,12 +27,16 @@ export const metadata: Metadata = {
 };
 
 export default async function AdmissionsPage() {
-  const [school, fees, events, lite] = await Promise.all([
+  const [school, fees, events, lite, page] = await Promise.all([
     getSchoolProfile(),
     listActiveFees(),
     upcomingEvents(12),
     isLiteRequest(),
+    getPageContent('admissions'),
   ]);
+  const images = await resolveImages(page);
+  const tokens = contentTokens(school);
+  const t = (value: string) => fillTokens(value, tokens);
   const admissionDates = events.filter((event) => event.category === 'ADMISSIONS');
   const groups = (['ALL', 'JUNIOR', 'SENIOR'] as const)
     .map((group) => ({ group, items: fees.filter((fee) => fee.group === group) }))
@@ -42,19 +47,19 @@ export default async function AdmissionsPage() {
       {school.admissionsOpen ? <PrefetchNext href="/admissions/apply" /> : null}
       <PageHero
         aside={
-          <PhotoFrame
-            photoKey="class-seated"
-            caption="Settling into a new classroom"
+          <ContentPhoto
+            image={images.get(page.hero.photo)}
+            caption={t(page.hero.photoCaption)}
             sizes="(min-width: 1024px) 40vw, 100vw"
             lite={lite}
-            priority
+            eager
             className="aspect-[4/3]"
           />
         }
         eyebrow={
           school.admissionsOpen ? `Now admitting for ${school.admissionsSession}` : 'Admissions'
         }
-        title="Joining the school, step by step"
+        title={t(page.hero.title)}
         actions={
           <>
             {school.admissionsOpen ? (
@@ -78,11 +83,7 @@ export default async function AdmissionsPage() {
           </>
         }
       >
-        <p>
-          We admit students into JSS 1 and SSS 1 each September, and into other classes when places
-          are available. The online application takes about ten minutes and there is nothing to pay
-          until your child sits the entrance assessment.
-        </p>
+        <p>{t(page.hero.intro)}</p>
       </PageHero>
 
       {!school.admissionsOpen ? (
@@ -94,16 +95,20 @@ export default async function AdmissionsPage() {
       ) : null}
 
       <Section labelledBy="steps-heading">
-        <SectionHeading id="steps-heading" eyebrow="The process" title="Four steps to a place" />
+        <SectionHeading
+          id="steps-heading"
+          eyebrow={t(page.steps.eyebrow)}
+          title={t(page.steps.title)}
+        />
         <ol className="grid gap-4 md:grid-cols-4">
-          {ADMISSION_STEPS.map((step, index) => (
-            <li key={step.title}>
+          {page.steps.items.map((step, index) => (
+            <li key={`${index}-${step.title}`}>
               <Card holo={index === 0} className="flex h-full flex-col gap-3">
                 <span className="bg-accent text-on-accent grid size-9 place-items-center rounded-full text-sm font-bold">
                   {index + 1}
                 </span>
-                <h3 className="text-fg font-semibold">{step.title}</h3>
-                <p className="text-muted text-sm">{step.body}</p>
+                <h3 className="text-fg font-semibold">{t(step.title)}</h3>
+                <p className="text-muted text-sm">{t(step.body)}</p>
               </Card>
             </li>
           ))}
@@ -134,10 +139,10 @@ export default async function AdmissionsPage() {
             )}
           </Card>
           <Card className="flex flex-col gap-4">
-            <h2 className="text-title text-fg">What to bring to the assessment</h2>
+            <h2 className="text-title text-fg">{t(page.requirements.title)}</h2>
             <ul className="flex flex-col gap-2.5">
-              {ADMISSION_REQUIREMENTS.map((item) => (
-                <li key={item} className="text-muted flex gap-2.5 text-[0.9375rem]">
+              {page.requirements.items.map((item, index) => (
+                <li key={`${index}-${item}`} className="text-muted flex gap-2.5 text-[0.9375rem]">
                   <CheckCircle2
                     aria-hidden
                     size={20}
@@ -155,11 +160,10 @@ export default async function AdmissionsPage() {
       <Section labelledBy="fees-heading" id="fees" className="mt-24 scroll-mt-28">
         <SectionHeading
           id="fees-heading"
-          eyebrow="Fees"
+          eyebrow={t(page.fees.eyebrow)}
           title={`School fees for ${school.admissionsSession}`}
         >
-          Fees are reviewed once a year. Tuition can be paid in two instalments within a term by
-          agreement with the bursary.
+          {t(page.fees.intro)}
         </SectionHeading>
         {groups.length === 0 ? (
           <Card>
@@ -199,11 +203,19 @@ export default async function AdmissionsPage() {
       <Testimonials className="mt-24" title="Parents on choosing us" />
 
       <Section labelledBy="faq-heading" className="mt-24">
-        <SectionHeading id="faq-heading" eyebrow="Questions" title="What parents ask us" />
+        <SectionHeading
+          id="faq-heading"
+          eyebrow={t(page.faq.eyebrow)}
+          title={t(page.faq.title)}
+        />
         <div className="max-w-3xl">
           <Accordion
             name="admission-faq"
-            items={ADMISSION_FAQ.map((item) => ({ ...item, answer: <p>{item.answer}</p> }))}
+            items={page.faq.items.map((item, index) => ({
+              id: String(index),
+              question: t(item.question),
+              answer: <p>{t(item.answer)}</p>,
+            }))}
           />
         </div>
       </Section>

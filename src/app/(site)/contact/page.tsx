@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 
-import { PhotoFrame } from '@/components/site/photo-slides';
+import { ContentPhoto } from '@/components/site/photo-slides';
 import { WhatsAppButton } from '@/components/site/whatsapp-button';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { TOPIC_VALUES, type ContactInput } from '@/lib/validation/public';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
+import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
+import { fillTokens } from '@/lib/content/fields';
 
 import { ContactForm } from './contact-form';
 
@@ -20,11 +22,15 @@ export default async function ContactPage({
 }: {
   searchParams: Promise<{ topic?: string }>;
 }) {
-  const [school, params, lite] = await Promise.all([
+  const [school, params, lite, page] = await Promise.all([
     getSchoolProfile(),
     searchParams,
     isLiteRequest(),
+    getPageContent('contact'),
   ]);
+  const images = await resolveImages(page);
+  const tokens = contentTokens(school);
+  const t = (value: string) => fillTokens(value, tokens);
   const topic = (TOPIC_VALUES as readonly string[]).includes(params.topic ?? '')
     ? (params.topic as ContactInput['topic'])
     : 'GENERAL';
@@ -34,12 +40,10 @@ export default async function ContactPage({
       <div className="rise-in mb-10 flex max-w-2xl flex-col gap-4">
         <Eyebrow>Contact</Eyebrow>
         <h1 className="text-headline text-fg">
-          {topic === 'VISIT' ? 'Book a school tour' : 'How can we help?'}
+          {topic === 'VISIT' ? t(page.intro.visitTitle) : t(page.intro.title)}
         </h1>
         <p className="text-muted text-lg">
-          {topic === 'VISIT'
-            ? 'Tell us which days suit you. Tours run on weekday mornings and on the first Saturday of each month.'
-            : 'Send a message and the right person will reply, usually within one working day.'}
+          {topic === 'VISIT' ? t(page.intro.visitBody) : t(page.intro.body)}
         </p>
       </div>
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -47,9 +51,9 @@ export default async function ContactPage({
           <ContactForm initialTopic={topic} />
         </Card>
         <div className="flex flex-col gap-4">
-          <PhotoFrame
-            photoKey="campus-buildings"
-            caption="The campus from the playing field"
+          <ContentPhoto
+            image={images.get(page.sidebar.photo)}
+            caption={t(page.sidebar.photoCaption)}
             sizes="(min-width: 1024px) 33vw, 100vw"
             lite={lite}
             className="aspect-[16/10]"
@@ -101,16 +105,13 @@ export default async function ContactPage({
                   strokeWidth={1.75}
                   className="text-accent-text mt-0.5 shrink-0"
                 />
-                Office hours: Monday to Friday, 7:30 a.m. to 4:00 p.m.
+                {t(page.sidebar.officeHours)}
               </li>
             </ul>
           </Card>
           <Card>
-            <h2 className="text-fg text-lg font-semibold">Getting here</h2>
-            <p className="text-muted mt-2 text-[0.9375rem]">
-              We are off Admiralty Way in Lekki Phase 1, five minutes from the Lekki toll gate.
-              Visitor parking is inside the main gate; please sign in at reception.
-            </p>
+            <h2 className="text-fg text-lg font-semibold">{t(page.sidebar.directionsTitle)}</h2>
+            <p className="text-muted mt-2 text-[0.9375rem]">{t(page.sidebar.directions)}</p>
           </Card>
         </div>
       </div>

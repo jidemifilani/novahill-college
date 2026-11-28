@@ -14,7 +14,17 @@ import { listPublishedAlbums } from '@/server/gallery-service';
  * "Life in pictures": the latest albums as a bento grid (the newest one
  * large), each opening its album. Hidden until the gallery has an album.
  */
-export const HomeGallery = async ({ lite, className }: { lite: boolean; className?: string }) => {
+export const HomeGallery = async ({
+  lite,
+  className,
+  eyebrow = 'Gallery',
+  title = 'Life in pictures',
+}: {
+  lite: boolean;
+  className?: string;
+  eyebrow?: string;
+  title?: string;
+}) => {
   const albums = (await listPublishedAlbums()).filter((album) => album.cover).slice(0, 5);
   if (albums.length === 0) return null;
 
@@ -22,8 +32,8 @@ export const HomeGallery = async ({ lite, className }: { lite: boolean; classNam
     <Section labelledBy="pictures-heading" className={className}>
       <SectionHeading
         id="pictures-heading"
-        eyebrow="Gallery"
-        title="Life in pictures"
+        eyebrow={eyebrow}
+        title={title}
         action={
           <IntentLink href="/gallery" className={buttonClasses('secondary', 'sm')}>
             All albums <ArrowRight aria-hidden size={16} strokeWidth={1.75} />

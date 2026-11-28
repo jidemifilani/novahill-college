@@ -1,9 +1,5 @@
 import 'server-only';
 
-import { createHash } from 'node:crypto';
-
-import sharp from 'sharp';
-
 import { NotFoundError, ValidationError } from '@/lib/api/errors';
 import { parseWith } from '@/lib/api/validate';
 import { recordAudit } from '@/lib/audit';
@@ -12,6 +8,7 @@ import { assertCan } from '@/lib/rbac/guard';
 import { slugify } from '@/lib/utils';
 import { albumSchema, photoUpdateSchema } from '@/lib/validation/website';
 
+import { encodeWebImage, publicImageFile } from './images';
 import { checkUpload } from './storage-service';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
@@ -21,8 +18,6 @@ import { auditActorFor, auditContextFor, type ServiceActor } from './types';
  * removed, so no photo of a child can leak the GPS position of a home or the
  * school. The uploader must confirm parental consent for each photo.
  */
-
-const MAX_EDGE = 2400;
 
 // ── Public ──────────────────────────────────────────────────────────────────
 
@@ -195,29 +190,17 @@ export const uploadPhoto = async (actor: ServiceActor, albumId: string, form: Fo
   });
   const album = await getAlbum(actor, albumId);
 
-  const { data, info } = await sharp(upload.bytes, { failOn: 'error' })
-    .rotate()
-    .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 82 })
-    .toBuffer({ resolveWithObject: true });
-  const bytes = new Uint8Array(data);
+  const info = await encodeWebImage(upload.bytes);
 
   return db.$transaction(async (tx) => {
     const file = await tx.storedFile.create({
-      data: {
+      data: publicImageFile(info, {
         ownerType: 'Photo',
         ownerId: albumId,
         purpose: 'gallery_photo',
-        fileName: upload.fileName.replace(/\.[a-z0-9]+$/i, '.webp'),
-        contentType: 'image/webp',
-        sizeBytes: bytes.length,
-        sha256: createHash('sha256').update(bytes).digest('hex'),
-        data: bytes,
-        isPublic: true,
-        width: info.width,
-        height: info.height,
+        fileName: upload.fileName,
         uploadedById: actor.id,
-      },
+      }),
       select: { id: true },
     });
     const photo = await tx.photo.create({

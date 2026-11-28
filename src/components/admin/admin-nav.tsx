@@ -8,7 +8,9 @@ import {
   ClipboardCheck,
   ClipboardList,
   CreditCard,
+  FilePenLine,
   FileSpreadsheet,
+  ImagePlus,
   Images,
   LayoutDashboard,
   LockKeyhole,
@@ -77,6 +79,8 @@ const ICONS = {
   testimonials: MessageSquareQuote,
   examResults: Trophy,
   payments: CreditCard,
+  pages: FilePenLine,
+  media: ImagePlus,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminIcon = keyof typeof ICONS;

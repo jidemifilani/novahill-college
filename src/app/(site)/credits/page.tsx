@@ -6,6 +6,7 @@ import { Eyebrow, Section } from '@/components/ui/surface';
 import { photo, PHOTO_KEYS } from '@/content/photos';
 import { imageQuality } from '@/lib/low-data';
 import { isLiteRequest } from '@/server/low-data';
+import { listCreditedMedia } from '@/server/media-service';
 
 export const metadata: Metadata = {
   title: 'Photo credits',
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
  * their own credit in the photo viewer.
  */
 export default async function CreditsPage() {
-  const lite = await isLiteRequest();
+  const [lite, uploaded] = await Promise.all([isLiteRequest(), listCreditedMedia()]);
   return (
     <Section className="pt-14 pb-16 sm:pt-20">
       <div className="rise-in mb-10 flex max-w-3xl flex-col gap-4">
@@ -71,6 +72,32 @@ export default async function CreditsPage() {
           );
         })}
       </ul>
+      {uploaded.length > 0 ? (
+        <section aria-labelledby="uploaded-credits" className="mt-12 flex flex-col gap-4">
+          <h2 id="uploaded-credits" className="text-title text-fg">
+            Pictures added by the school
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {uploaded.map((item) => (
+              <li key={item.id} className="glass flex gap-4 rounded-lg p-3">
+                <ServerImage
+                  src={`/files/${item.fileId}`}
+                  alt=""
+                  width={item.width}
+                  height={item.height}
+                  sizes="96px"
+                  quality={imageQuality(lite)}
+                  className="size-24 shrink-0 rounded-md object-cover"
+                />
+                <div className="flex min-w-0 flex-col gap-1 text-sm">
+                  <p className="text-fg font-semibold">{item.altText}</p>
+                  <p className="text-muted">{item.credit}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </Section>
   );
 }

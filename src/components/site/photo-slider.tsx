@@ -173,7 +173,7 @@ export const PhotoSlider = ({
           )}
         >
           <span className="block font-semibold">{current.caption}</span>
-          <span className="text-muted">{current.credit}</span>
+          {current.credit ? <span className="text-muted">{current.credit}</span> : null}
         </p>
         {count > 1 ? (
           <div className="flex items-center gap-1.5">

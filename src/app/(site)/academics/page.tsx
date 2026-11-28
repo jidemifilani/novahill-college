@@ -1,31 +1,44 @@
 import type { Metadata } from 'next';
-import { ArrowRight, BookOpen, Calculator, FlaskConical, Landmark, Scale } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  BookText,
+  Calculator,
+  FlaskConical,
+  Landmark,
+  Scale,
+} from 'lucide-react';
 
 import { PageHero, SectionHeading } from '@/components/site/blocks';
 import { IntentLink } from '@/components/site/intent-link';
 import { PhotoSlider } from '@/components/site/photo-slider';
-import { buildSlides, PhotoFrame } from '@/components/site/photo-slides';
+import { ContentPhoto, slidesFromContent } from '@/components/site/photo-slides';
 import { buttonClasses } from '@/components/ui/button';
 import { Badge, Card, Section } from '@/components/ui/surface';
-import { JUNIOR_SUBJECTS, STREAMS } from '@/content/site';
-import type { PhotoKey } from '@/content/photos';
+import { fillTokens } from '@/lib/content/fields';
 import { GRADE_SCALE, SCORE_LIMITS } from '@/lib/grading';
 import { isLiteRequest } from '@/server/low-data';
+import { getSchoolProfile } from '@/server/settings-service';
+import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 
 export const metadata: Metadata = {
   title: 'Academics',
   description: 'Junior and senior secondary curriculum, streams, examinations and assessment.',
 };
 
-const STREAM_ICON = { SCIENCE: FlaskConical, COMMERCIAL: Calculator, HUMANITIES: Scale } as const;
-const STREAM_PHOTO: Record<'SCIENCE' | 'COMMERCIAL' | 'HUMANITIES', PhotoKey> = {
-  SCIENCE: 'lab-practical',
-  COMMERCIAL: 'class-whiteboard',
-  HUMANITIES: 'class-map-of-nigeria',
-};
+// Streams take their icon by position: first, second, third, fourth.
+const STREAM_ICONS = [FlaskConical, Calculator, Scale, BookText] as const;
 
+/** Edited under Website → Pages → Academics; the grading rules stay in code. */
 export default async function AcademicsPage() {
-  const lite = await isLiteRequest();
+  const [lite, school, page] = await Promise.all([
+    isLiteRequest(),
+    getSchoolProfile(),
+    getPageContent('academics'),
+  ]);
+  const images = await resolveImages(page);
+  const tokens = contentTokens(school);
+  const t = (value: string) => fillTokens(value, tokens);
   return (
     <>
       <PageHero
@@ -33,20 +46,15 @@ export default async function AcademicsPage() {
           <PhotoSlider
             label="Learning at the school"
             lite={lite}
-            slides={buildSlides(
-              [
-                { key: 'class-physics', caption: 'Physics with the senior science class' },
-                { key: 'lab-science', caption: 'The science laboratory' },
-                { key: 'ict-laptops', caption: 'Coding in the ICT suite' },
-                { key: 'library-stacks', caption: 'The library' },
-                { key: 'class-seated', caption: 'A junior class at work' },
-              ],
-              { sizes: '(min-width: 1024px) 40vw, 100vw', lite, priority: true },
-            )}
+            slides={slidesFromContent(page.hero.slides, images, {
+              sizes: '(min-width: 1024px) 40vw, 100vw',
+              lite,
+              priority: true,
+            })}
           />
         }
-        eyebrow="Academics"
-        title="A broad start, then a clear path"
+        eyebrow={t(page.hero.eyebrow)}
+        title={t(page.hero.title)}
         actions={
           <>
             <IntentLink href="/admissions/apply" className={buttonClasses('primary', 'lg')}>
@@ -67,24 +75,17 @@ export default async function AcademicsPage() {
           </>
         }
       >
-        <p>
-          We follow the Nigerian national curriculum for the 6-3-3-4 system. Three junior years
-          build strong foundations for the Basic Education Certificate Examination. Three senior
-          years prepare students for WASSCE and NECO in the stream that suits them.
-        </p>
+        <p>{t(page.hero.intro)}</p>
       </PageHero>
 
       <Section labelledBy="junior-heading" className="mt-8">
         <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
           <Card holo className="flex flex-col gap-4">
-            <Badge tone="accent">JSS 1 to JSS 3</Badge>
+            <Badge tone="accent">{t(page.junior.badge)}</Badge>
             <h2 id="junior-heading" className="text-headline text-fg">
-              Junior secondary
+              {t(page.junior.title)}
             </h2>
-            <p className="text-muted">
-              Every junior student takes the same broad programme, including coding and robotics
-              from JSS 1, and sits the BECE at the end of JSS 3.
-            </p>
+            <p className="text-muted">{t(page.junior.intro)}</p>
           </Card>
           <Card>
             <h3 className="text-fg mb-4 flex items-center gap-2 font-semibold">
@@ -92,7 +93,7 @@ export default async function AcademicsPage() {
               Subjects
             </h3>
             <ul className="grid gap-2 sm:grid-cols-2">
-              {JUNIOR_SUBJECTS.map((subject) => (
+              {page.junior.subjects.map((subject) => (
                 <li key={subject} className="bg-glass-strong text-fg rounded-md px-3 py-2 text-sm">
                   {subject}
                 </li>
@@ -105,19 +106,22 @@ export default async function AcademicsPage() {
       <Section labelledBy="streams-heading" className="mt-24">
         <SectionHeading
           id="streams-heading"
-          eyebrow="SSS 1 to SSS 3"
-          title="Senior secondary streams"
+          eyebrow={t(page.streams.eyebrow)}
+          title={t(page.streams.title)}
         >
-          Every senior student takes English Language, Mathematics and Civic Education, plus the
-          subjects of their stream.
+          {t(page.streams.intro)}
         </SectionHeading>
         <div className="grid gap-4 md:grid-cols-3">
-          {STREAMS.map((stream) => {
-            const Icon = STREAM_ICON[stream.key];
+          {page.streams.items.map((stream, index) => {
+            const Icon = STREAM_ICONS[index % STREAM_ICONS.length] ?? FlaskConical;
             return (
-              <Card key={stream.key} padded={false} className="flex flex-col overflow-hidden">
-                <PhotoFrame
-                  photoKey={STREAM_PHOTO[stream.key]}
+              <Card
+                key={`${index}-${stream.name}`}
+                padded={false}
+                className="flex flex-col overflow-hidden"
+              >
+                <ContentPhoto
+                  image={images.get(stream.photo)}
                   sizes="(min-width: 768px) 33vw, 100vw"
                   lite={lite}
                   className="aspect-[16/10] rounded-none"
@@ -127,8 +131,8 @@ export default async function AcademicsPage() {
                     <Icon aria-hidden size={24} strokeWidth={1.75} />
                   </span>
                   <div>
-                    <h3 className="text-title text-fg">{stream.name}</h3>
-                    <p className="text-muted mt-1">{stream.summary}</p>
+                    <h3 className="text-title text-fg">{t(stream.name)}</h3>
+                    <p className="text-muted mt-1">{t(stream.summary)}</p>
                   </div>
                   <ul className="flex flex-wrap gap-2">
                     {stream.subjects.map((subject) => (
@@ -147,11 +151,10 @@ export default async function AcademicsPage() {
       <Section labelledBy="assessment-heading" id="assessment" className="mt-24 scroll-mt-28">
         <SectionHeading
           id="assessment-heading"
-          eyebrow="Assessment"
-          title="How every term is graded"
+          eyebrow={t(page.assessment.eyebrow)}
+          title={t(page.assessment.title)}
         >
-          Two continuous-assessment tests and an end-of-term examination. Report cards are published
-          on the student portal.
+          {t(page.assessment.intro)}
         </SectionHeading>
         <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
           <Card className="flex flex-col gap-4">

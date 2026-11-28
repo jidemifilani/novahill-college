@@ -76,6 +76,10 @@ export const PERMISSIONS = {
     group: 'Website',
     description: 'Publish yearly WAEC, NECO and BECE results',
   },
+  'content.manage': {
+    group: 'Website',
+    description: 'Edit website pages, slideshows and pictures, and the media library',
+  },
 
   'announcement.read': { group: 'Portal', description: 'View student portal announcements' },
   'announcement.create': {
@@ -316,6 +320,7 @@ const COMMUNICATIONS_PERMISSIONS = [
   'event.delete',
   'gallery.manage',
   'testimonial.manage',
+  'content.manage',
   'announcement.read',
   'announcement.create',
   'announcement.update',

@@ -15,34 +15,31 @@ import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
 import { HomeGallery } from '@/components/site/home-gallery';
 import { JsonLd } from '@/components/site/json-ld';
 import { PhotoSlider } from '@/components/site/photo-slider';
-import { buildSlides } from '@/components/site/photo-slides';
+import { slidesFromContent } from '@/components/site/photo-slides';
 import { Testimonials } from '@/components/site/testimonials';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Badge, Card, Eyebrow, Section, Stat } from '@/components/ui/surface';
-import type { PhotoKey } from '@/content/photos';
-import { VALUES } from '@/content/site';
+import { fillTokens } from '@/lib/content/fields';
 import { serverEnv } from '@/lib/env';
 import { formatNumber } from '@/lib/utils';
 import { latestNews, upcomingEvents } from '@/server/content-service';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
-
-const HERO_SLIDES: { key: PhotoKey; caption: string }[] = [
-  { key: 'sports-senior-100m', caption: 'Inter-house sports day' },
-  { key: 'class-physics', caption: 'Physics with the senior science class' },
-  { key: 'lab-science', caption: 'Practical work in the science laboratory' },
-  { key: 'culture-dance-troupe', caption: 'Cultural day on the sports field' },
-  { key: 'ict-library-computers', caption: 'An ICT practical in the library' },
-];
+import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 
 export default async function HomePage() {
-  const [school, news, events, lite] = await Promise.all([
+  const [school, news, events, lite, page, about] = await Promise.all([
     getSchoolProfile(),
     latestNews(3),
     upcomingEvents(4),
     isLiteRequest(),
+    getPageContent('home'),
+    getPageContent('about'),
   ]);
+  const images = await resolveImages(page);
+  const tokens = contentTokens(school);
+  const t = (value: string) => fillTokens(value, tokens);
   const ratio =
     school.teacherCount > 0 ? Math.round(school.studentCount / school.teacherCount) : null;
   const nextEvent = events[0];
@@ -80,7 +77,7 @@ export default async function HomePage() {
           label="School life in pictures"
           variant="hero"
           lite={lite}
-          slides={buildSlides(HERO_SLIDES, {
+          slides={slidesFromContent(page.hero.slides, images, {
             sizes: '(min-width: 1280px) 1216px, 100vw',
             lite,
             priority: true,
@@ -94,22 +91,19 @@ export default async function HomePage() {
                   : 'Secondary school · JSS 1 to SSS 3'}
               </Eyebrow>
               <h1 className="text-fg text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] leading-[1.06] font-bold tracking-tight">
-                Where curious minds grow into confident leaders
+                {t(page.hero.title)}
               </h1>
-              <p className="text-muted text-lg leading-relaxed">
-                {school.schoolName} is a co-educational day secondary school in Lagos. For over{' '}
-                {new Date().getFullYear() - school.foundedYear} years we have paired strong Nigerian
-                curriculum teaching with science, technology and the arts.
-              </p>
+              <p className="text-muted text-lg leading-relaxed">{t(page.hero.intro)}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <IntentLink href="/admissions/apply" className={buttonClasses('primary', 'lg')}>
-                  Apply for admission <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
+                  {t(page.hero.primaryLabel)}{' '}
+                  <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
                 </IntentLink>
                 <IntentLink
                   href="/contact?topic=VISIT"
                   className="text-accent-text inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold underline-offset-4 hover:underline"
                 >
-                  Book a school tour
+                  {t(page.hero.secondaryLabel)}
                 </IntentLink>
               </div>
               <div className="border-line grid grid-cols-3 gap-3 border-t pt-4">
@@ -125,8 +119,8 @@ export default async function HomePage() {
       <Section labelledBy="why-heading" className="mt-10">
         <SectionHeading
           id="why-heading"
-          eyebrow="Why families choose us"
-          title="A school that measures what matters"
+          eyebrow={t(page.why.eyebrow)}
+          title={t(page.why.title)}
         />
         <div className="grid grid-flow-dense auto-rows-[minmax(11rem,auto)] gap-4 md:grid-cols-4">
           <Card holo className="flex flex-col justify-between gap-6 md:col-span-2 md:row-span-2">
@@ -134,11 +128,8 @@ export default async function HomePage() {
               <span className="bg-gold-soft text-gold grid size-11 place-items-center rounded-md">
                 <Trophy aria-hidden size={24} strokeWidth={1.75} />
               </span>
-              <h3 className="text-title text-fg">Results that open university doors</h3>
-              <p className="text-muted">
-                {school.waecCreditRate}% of our most recent WASSCE candidates earned five or more
-                credits including English Language and Mathematics.
-              </p>
+              <h3 className="text-title text-fg">{t(page.why.resultsTitle)}</h3>
+              <p className="text-muted">{t(page.why.resultsBody)}</p>
             </div>
             <p className="text-fg text-[clamp(3.5rem,2.5rem+4vw,6rem)] leading-none font-bold tracking-tight tabular-nums">
               {school.waecCreditRate}
@@ -149,16 +140,13 @@ export default async function HomePage() {
             <span className="bg-accent-soft text-accent-text grid size-11 place-items-center rounded-md">
               <Atom aria-hidden size={24} strokeWidth={1.75} />
             </span>
-            <h3 className="text-fg text-lg font-semibold">Three senior streams</h3>
-            <p className="text-muted text-[0.9375rem]">
-              Science, Commercial and Humanities from SSS 1, after a broad junior curriculum with
-              coding and robotics.
-            </p>
+            <h3 className="text-fg text-lg font-semibold">{t(page.why.streamsTitle)}</h3>
+            <p className="text-muted text-[0.9375rem]">{t(page.why.streamsBody)}</p>
             <Link
               href="/academics"
               className="text-accent-text mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
             >
-              Explore academics <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
+              {t(page.why.streamsLink)} <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
             </Link>
           </Card>
           <Card className="flex flex-col gap-2">
@@ -200,15 +188,13 @@ export default async function HomePage() {
             <span className="bg-accent-soft text-accent-text grid size-11 place-items-center rounded-md">
               <GraduationCap aria-hidden size={24} strokeWidth={1.75} />
             </span>
-            <h3 className="text-fg text-lg font-semibold">Results and notices online</h3>
-            <p className="text-muted text-[0.9375rem]">
-              Students sign in to the portal to see report cards as soon as each term is published.
-            </p>
+            <h3 className="text-fg text-lg font-semibold">{t(page.why.portalTitle)}</h3>
+            <p className="text-muted text-[0.9375rem]">{t(page.why.portalBody)}</p>
             <Link
               href="/portal/login"
               className="text-accent-text mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
             >
-              Open the student portal <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
+              {t(page.why.portalLink)} <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
             </Link>
           </Card>
         </div>
@@ -217,8 +203,8 @@ export default async function HomePage() {
       <Section labelledBy="news-heading" className="mt-24">
         <SectionHeading
           id="news-heading"
-          eyebrow="News"
-          title="Life at the school this term"
+          eyebrow={t(page.news.eyebrow)}
+          title={t(page.news.title)}
           action={
             <Link href="/news" className={buttonClasses('secondary', 'sm')}>
               All news
@@ -242,13 +228,22 @@ export default async function HomePage() {
         )}
       </Section>
 
-      <HomeGallery lite={lite} className="mt-24" />
+      <HomeGallery
+        lite={lite}
+        className="mt-24"
+        eyebrow={t(page.pictures.eyebrow)}
+        title={t(page.pictures.title)}
+      />
 
       <Section labelledBy="calendar-heading" className="mt-24">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
           <div>
-            <SectionHeading id="calendar-heading" eyebrow="Calendar" title="Dates for your diary">
-              Term dates, sports, parents&apos; meetings and admissions events.
+            <SectionHeading
+              id="calendar-heading"
+              eyebrow={t(page.calendar.eyebrow)}
+              title={t(page.calendar.title)}
+            >
+              {t(page.calendar.intro)}
             </SectionHeading>
             <Link href="/events" className={buttonClasses('secondary', 'md')}>
               Full calendar
@@ -271,10 +266,10 @@ export default async function HomePage() {
       </Section>
 
       <Section labelledBy="values-heading" className="mt-24">
-        <SectionHeading id="values-heading" eyebrow="Our motto" title={school.motto} />
+        <SectionHeading id="values-heading" eyebrow={t(page.values.eyebrow)} title={school.motto} />
         <RevealGroup as="div" className="grid gap-4 md:grid-cols-3">
-          {VALUES.map((value, index) => (
-            <RevealItem as="div" key={value.title}>
+          {about.values.items.map((value, index) => (
+            <RevealItem as="div" key={`${index}-${value.title}`}>
               <Card className="flex h-full flex-col gap-2">
                 <Badge tone={index === 1 ? 'gold' : 'accent'}>0{index + 1}</Badge>
                 <h3 className="text-fg text-lg font-semibold">{value.title}</h3>
@@ -294,16 +289,14 @@ export default async function HomePage() {
         >
           <div className="flex max-w-2xl flex-col gap-3">
             <h2 className="text-headline text-fg">
-              {school.admissionsOpen
-                ? `Applications for ${school.admissionsSession} are open`
-                : 'Join the waiting list'}
+              {school.admissionsOpen ? t(page.cta.openTitle) : t(page.cta.closedTitle)}
             </h2>
             <p className="text-muted">
-              Apply online in about ten minutes and track every step with your reference number.
+              {t(page.cta.body)}
             </p>
           </div>
           <IntentLink href="/admissions" className={buttonClasses('primary', 'lg')}>
-            How admission works <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
+            {t(page.cta.buttonLabel)} <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
           </IntentLink>
         </Card>
       </Section>

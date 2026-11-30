@@ -35,14 +35,14 @@ export const DesktopNav = () => {
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'nav-weight focus-visible:ring-accent relative isolate inline-flex min-h-11 items-center rounded-md px-3 text-[0.9375rem] outline-none focus-visible:ring-2',
+                'nav-weight focus-visible:ring-accent relative isolate inline-flex min-h-11 items-center rounded-full px-3.5 text-[0.9375rem] outline-none focus-visible:ring-2',
                 active ? 'text-fg' : 'text-muted hover:text-fg',
               )}
             >
               {active ? (
                 <span
                   aria-hidden
-                  className="bg-glass-strong absolute inset-0 -z-10 rounded-md [view-transition-name:site-nav-pill]"
+                  className="bg-accent-soft absolute inset-0 -z-10 rounded-full [view-transition-name:site-nav-pill]"
                 />
               ) : null}
               {item.label}

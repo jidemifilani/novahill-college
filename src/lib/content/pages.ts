@@ -84,6 +84,10 @@ export const CONTENT_PAGES = {
         description: 'The headline panel over the slideshow.',
         fields: {
           title: text('Headline', 120),
+          highlight: text('Words on the yellow marker', 60, {
+            optional: true,
+            hint: 'Copied exactly from the headline, e.g. "confident leaders". Leave empty for none.',
+          }),
           intro: textarea('Introduction', 400, { hint: 'Placeholders: {school}, {years}.' }),
           primaryLabel: text('Main button (goes to the application form)', 40),
           secondaryLabel: text('Second link (goes to book a tour)', 40),
@@ -105,7 +109,12 @@ export const CONTENT_PAGES = {
         },
       },
       news: { title: 'News section', fields: heading() },
-      pictures: { title: 'Gallery section', fields: heading() },
+      pictures: {
+        title: 'Pictures section',
+        description:
+          'Once the photo gallery has albums, the newest appear here; until then these photos do.',
+        fields: { ...heading(), photos: slides('Photos') },
+      },
       calendar: {
         title: 'Calendar section',
         fields: { ...heading(), intro: textarea('Text under the heading', 200) },

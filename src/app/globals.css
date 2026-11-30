@@ -1,89 +1,113 @@
 @import 'tailwindcss';
 
 /*
- * Novahill College design tokens (CLAUDE.md section 1).
+ * Novahill College design tokens: "Campus Bright" (chosen 2026-11-30; see the
+ * project CLAUDE.md). Bright white and school green with sun-yellow blocks,
+ * solid surfaces, big rounded shapes.
  *
- * - Colours are OKLCH variables. Themes and the ambient hue shift change the
- *   variables; components never swap classes or use raw colour values (ESLint
- *   rejects a hex or oklch() literal inside className).
- * - Dark is the default. prefers-color-scheme: light, an explicit
- *   data-theme="light" and prefers-contrast: more each redefine the same names.
- * - --accent-h drifts from 220 (morning) to 260 (evening). It is registered with
- *   @property so the browser can transition it instead of jumping.
+ * - Colours are OKLCH variables. Themes change the variables; components never
+ *   swap classes or use raw colour values (ESLint rejects a hex or oklch()
+ *   literal inside className).
+ * - Light is the default. prefers-color-scheme: dark, an explicit
+ *   data-theme="dark" and prefers-contrast: more each redefine the same names.
+ * - .scheme-dark and .scheme-sun redefine the text tokens for a region that
+ *   sits on a photo, a forest-green band or a sun-yellow block, so text there
+ *   keeps AA contrast in either theme.
+ * - --accent-h drifts a few degrees with the time of day (ambient controller),
+ *   registered with @property so it transitions instead of jumping.
  */
 
 @property --accent-h {
   syntax: '<number>';
   inherits: true;
-  initial-value: 240;
+  initial-value: 150;
 }
 
 @theme {
-  /* Colour --------------------------------------------------------------- */
-  --color-canvas: oklch(0.16 0.02 260);
-  --color-canvas-raised: oklch(0.19 0.025 260);
-  --color-surface: oklch(0.215 0.028 262);
-  --color-surface-strong: oklch(0.26 0.032 262);
-  --color-fg: oklch(0.97 0.01 260);
-  --color-muted: oklch(0.79 0.022 260);
-  --color-subtle: oklch(0.7 0.025 260);
-  --color-line: oklch(1 0 0 / 0.1);
-  --color-line-strong: oklch(1 0 0 / 0.2);
+  /* Colour (light, the default) ------------------------------------------- */
+  --color-canvas: oklch(0.995 0.004 155);
+  --color-canvas-raised: oklch(0.972 0.025 158);
+  --color-surface: oklch(1 0 0);
+  --color-surface-strong: oklch(0.948 0.028 158);
+  --color-fg: oklch(0.235 0.045 155);
+  --color-muted: oklch(0.43 0.035 155);
+  --color-subtle: oklch(0.51 0.035 155);
+  --color-line: oklch(0.235 0.045 155 / 0.12);
+  --color-line-strong: oklch(0.235 0.045 155 / 0.24);
 
-  --color-accent: oklch(0.72 0.17 var(--accent-h));
-  --color-accent-strong: oklch(0.8 0.15 var(--accent-h));
-  --color-on-accent: oklch(0.17 0.04 262);
-  --color-accent-soft: oklch(0.72 0.17 var(--accent-h) / 0.16);
-  --color-accent-text: oklch(0.82 0.13 var(--accent-h));
-  /* Single-series chart marks: validated with the dataviz checks (dark band L 0.48-0.67). */
-  --color-chart: oklch(0.63 0.15 var(--accent-h));
+  --color-accent: oklch(0.53 0.14 var(--accent-h));
+  --color-accent-strong: oklch(0.47 0.13 var(--accent-h));
+  --color-on-accent: oklch(0.995 0 0);
+  --color-accent-soft: oklch(0.53 0.14 var(--accent-h) / 0.12);
+  --color-accent-text: oklch(0.47 0.13 var(--accent-h));
+  /* Single-series chart marks (dataviz checks: one hue, mid lightness). */
+  --color-chart: oklch(0.53 0.14 var(--accent-h));
 
-  --color-gold: oklch(0.84 0.13 84);
-  --color-gold-soft: oklch(0.84 0.13 84 / 0.14);
-  --color-on-gold: oklch(0.2 0.04 70);
+  /* Sun: the yellow fill for highlights, blocks and the travelling line.
+     Never text on a light background (it fails contrast); --color-gold is the
+     text-safe partner. */
+  --color-sun: oklch(0.87 0.17 95);
+  --color-on-sun: oklch(0.235 0.045 155);
+  --color-sun-soft: oklch(0.87 0.17 95 / 0.3);
+  --color-gold: oklch(0.5 0.11 75);
+  --color-gold-soft: oklch(0.87 0.17 95 / 0.3);
+  --color-on-gold: oklch(0.995 0 0);
 
-  --color-success: oklch(0.79 0.15 152);
-  --color-success-soft: oklch(0.75 0.16 150 / 0.15);
-  --color-danger: oklch(0.73 0.17 25);
-  --color-danger-strong: oklch(0.65 0.21 25);
-  --color-danger-soft: oklch(0.65 0.21 25 / 0.16);
+  /* Fixed colours: the same in both themes. Forest for deep bands, ink for
+     the footer and photo overlays, paper for pills laid over photos. */
+  --color-forest: oklch(0.33 0.075 155);
+  --color-ink: oklch(0.2 0.04 155);
+  --color-paper: oklch(0.995 0.003 155);
+
+  --color-success: oklch(0.47 0.13 152);
+  --color-success-soft: oklch(0.6 0.14 150 / 0.14);
+  --color-danger: oklch(0.52 0.2 25);
+  --color-danger-strong: oklch(0.52 0.2 25);
+  --color-danger-soft: oklch(0.6 0.2 25 / 0.12);
   --color-on-danger: oklch(0.99 0 0);
-  --color-warning: oklch(0.85 0.14 78);
-  --color-warning-soft: oklch(0.85 0.14 78 / 0.15);
+  --color-warning: oklch(0.5 0.12 65);
+  --color-warning-soft: oklch(0.8 0.14 80 / 0.22);
 
-  --color-glass: oklch(1 0 0 / 0.05);
-  --color-glass-strong: oklch(1 0 0 / 0.08);
+  /* "Glass" is solid in this style: the names stay so every component keeps working. */
+  --color-glass: oklch(1 0 0);
+  --color-glass-strong: oklch(1 0 0);
 
   /* Type ------------------------------------------------------------------ */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display:
+    var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-display: clamp(2.5rem, 1.55rem + 3.9vw, 4.75rem);
-  --text-display--line-height: 1.06;
+  --text-display: clamp(2.75rem, 1.45rem + 4.4vw, 5.5rem);
+  --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.035em;
-  --text-headline: clamp(1.875rem, 1.4rem + 1.9vw, 3rem);
-  --text-headline--line-height: 1.12;
-  --text-headline--letter-spacing: -0.025em;
+  --text-headline: clamp(2rem, 1.35rem + 2.5vw, 3.5rem);
+  --text-headline--line-height: 1.05;
+  --text-headline--letter-spacing: -0.03em;
   --text-title: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
   --text-title--line-height: 1.2;
   --text-body: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
   --text-body--line-height: 1.6;
 
-  /* Shape ----------------------------------------------------------------- */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.25rem;
+  /* Shape: big, friendly radii; buttons are pills. ------------------------ */
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
   --radius-xl: 2rem;
+  --radius-2xl: 2.5rem;
 
-  /* Motion (section 2.2) --------------------------------------------------- */
+  /* Motion (section 2.2; --ease-scroll is section 12) --------------------- */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
   --ease-spring: linear(0, 0.6 18%, 1.05 40%, 0.98 60%, 1);
+  --ease-scroll: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --shadow-depth: 0 1px 0 0 oklch(1 0 0 / 0.06) inset, 0 24px 48px -24px oklch(0 0 0 / 0.55);
+  --shadow-depth:
+    0 1px 2px oklch(0.3 0.05 155 / 0.06), 0 20px 44px -28px oklch(0.3 0.06 155 / 0.32);
   --shadow-glow:
-    0 0 0 1px oklch(0.72 0.17 var(--accent-h) / 0.45),
-    0 8px 32px -8px oklch(0.72 0.17 var(--accent-h) / 0.55);
+    0 0 0 1px oklch(0.53 0.14 var(--accent-h) / 0.35),
+    0 10px 28px -12px oklch(0.53 0.14 var(--accent-h) / 0.6);
 }
 
 /* Page frame ---------------------------------------------------------------
@@ -99,70 +123,111 @@
   --site-header-h: 4.625rem;
 }
 
-/* Light theme ------------------------------------------------------------- */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    --color-canvas: oklch(0.965 0.008 260);
-    --color-canvas-raised: oklch(0.985 0.005 260);
-    --color-surface: oklch(1 0 0);
-    --color-surface-strong: oklch(0.94 0.012 260);
-    --color-fg: oklch(0.21 0.035 262);
-    --color-muted: oklch(0.42 0.035 262);
-    --color-subtle: oklch(0.5 0.03 262);
-    --color-line: oklch(0.21 0.035 262 / 0.12);
-    --color-line-strong: oklch(0.21 0.035 262 / 0.24);
-    --color-accent: oklch(0.5 0.19 var(--accent-h));
-    --color-accent-strong: oklch(0.44 0.2 var(--accent-h));
-    --color-on-accent: oklch(0.99 0 0);
-    --color-accent-soft: oklch(0.5 0.19 var(--accent-h) / 0.1);
-    --color-accent-text: oklch(0.45 0.19 var(--accent-h));
-    --color-chart: oklch(0.5 0.19 var(--accent-h));
-    --color-gold: oklch(0.52 0.12 70);
-    --color-gold-soft: oklch(0.75 0.14 80 / 0.2);
-    --color-on-gold: oklch(0.99 0 0);
-    --color-success: oklch(0.47 0.13 152);
-    --color-success-soft: oklch(0.6 0.14 150 / 0.14);
-    --color-danger: oklch(0.52 0.2 25);
-    --color-danger-strong: oklch(0.52 0.2 25);
-    --color-danger-soft: oklch(0.6 0.2 25 / 0.12);
-    --color-warning: oklch(0.5 0.12 65);
-    --color-warning-soft: oklch(0.8 0.14 80 / 0.22);
-    --color-glass: oklch(1 0 0 / 0.6);
-    --color-glass-strong: oklch(1 0 0 / 0.75);
-    --shadow-depth:
-      0 1px 0 0 oklch(1 0 0 / 0.8) inset, 0 24px 48px -28px oklch(0.3 0.05 262 / 0.35);
+/* Dark theme: the same school colours at night. ---------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-canvas: oklch(0.175 0.022 160);
+    --color-canvas-raised: oklch(0.205 0.028 160);
+    --color-surface: oklch(0.225 0.03 160);
+    --color-surface-strong: oklch(0.27 0.035 160);
+    --color-fg: oklch(0.97 0.01 150);
+    --color-muted: oklch(0.82 0.025 150);
+    --color-subtle: oklch(0.74 0.03 150);
+    --color-line: oklch(1 0 0 / 0.1);
+    --color-line-strong: oklch(1 0 0 / 0.2);
+    --color-accent: oklch(0.76 0.17 var(--accent-h));
+    --color-accent-strong: oklch(0.82 0.15 var(--accent-h));
+    --color-on-accent: oklch(0.2 0.04 155);
+    --color-accent-soft: oklch(0.76 0.17 var(--accent-h) / 0.16);
+    --color-accent-text: oklch(0.82 0.15 var(--accent-h));
+    --color-chart: oklch(0.68 0.16 var(--accent-h));
+    --color-sun-soft: oklch(0.87 0.17 95 / 0.16);
+    --color-gold: oklch(0.87 0.17 95);
+    --color-gold-soft: oklch(0.87 0.17 95 / 0.16);
+    --color-on-gold: oklch(0.2 0.04 155);
+    --color-forest: oklch(0.3 0.07 156);
+    --color-ink: oklch(0.14 0.02 160);
+    --color-success: oklch(0.79 0.15 152);
+    --color-success-soft: oklch(0.75 0.16 150 / 0.15);
+    --color-danger: oklch(0.73 0.17 25);
+    --color-danger-strong: oklch(0.65 0.21 25);
+    --color-danger-soft: oklch(0.65 0.21 25 / 0.16);
+    --color-warning: oklch(0.85 0.14 78);
+    --color-warning-soft: oklch(0.85 0.14 78 / 0.15);
+    --color-glass: oklch(0.225 0.03 160);
+    --color-glass-strong: oklch(0.225 0.03 160);
+    --shadow-depth: 0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 24px 48px -24px oklch(0 0 0 / 0.6);
+    --shadow-glow:
+      0 0 0 1px oklch(0.76 0.17 var(--accent-h) / 0.4),
+      0 10px 28px -12px oklch(0.76 0.17 var(--accent-h) / 0.5);
   }
 }
 
-:root[data-theme='light'] {
-  --color-canvas: oklch(0.965 0.008 260);
-  --color-canvas-raised: oklch(0.985 0.005 260);
-  --color-surface: oklch(1 0 0);
-  --color-surface-strong: oklch(0.94 0.012 260);
-  --color-fg: oklch(0.21 0.035 262);
-  --color-muted: oklch(0.42 0.035 262);
-  --color-subtle: oklch(0.5 0.03 262);
-  --color-line: oklch(0.21 0.035 262 / 0.12);
-  --color-line-strong: oklch(0.21 0.035 262 / 0.24);
-  --color-accent: oklch(0.5 0.19 var(--accent-h));
-  --color-accent-strong: oklch(0.44 0.2 var(--accent-h));
-  --color-on-accent: oklch(0.99 0 0);
-  --color-accent-soft: oklch(0.5 0.19 var(--accent-h) / 0.1);
-  --color-accent-text: oklch(0.45 0.19 var(--accent-h));
-  --color-chart: oklch(0.5 0.19 var(--accent-h));
-  --color-gold: oklch(0.52 0.12 70);
-  --color-gold-soft: oklch(0.75 0.14 80 / 0.2);
-  --color-on-gold: oklch(0.99 0 0);
-  --color-success: oklch(0.47 0.13 152);
-  --color-success-soft: oklch(0.6 0.14 150 / 0.14);
-  --color-danger: oklch(0.52 0.2 25);
-  --color-danger-strong: oklch(0.52 0.2 25);
-  --color-danger-soft: oklch(0.6 0.2 25 / 0.12);
-  --color-warning: oklch(0.5 0.12 65);
-  --color-warning-soft: oklch(0.8 0.14 80 / 0.22);
-  --color-glass: oklch(1 0 0 / 0.6);
-  --color-glass-strong: oklch(1 0 0 / 0.75);
-  --shadow-depth: 0 1px 0 0 oklch(1 0 0 / 0.8) inset, 0 24px 48px -28px oklch(0.3 0.05 262 / 0.35);
+:root[data-theme='dark'] {
+  --color-canvas: oklch(0.175 0.022 160);
+  --color-canvas-raised: oklch(0.205 0.028 160);
+  --color-surface: oklch(0.225 0.03 160);
+  --color-surface-strong: oklch(0.27 0.035 160);
+  --color-fg: oklch(0.97 0.01 150);
+  --color-muted: oklch(0.82 0.025 150);
+  --color-subtle: oklch(0.74 0.03 150);
+  --color-line: oklch(1 0 0 / 0.1);
+  --color-line-strong: oklch(1 0 0 / 0.2);
+  --color-accent: oklch(0.76 0.17 var(--accent-h));
+  --color-accent-strong: oklch(0.82 0.15 var(--accent-h));
+  --color-on-accent: oklch(0.2 0.04 155);
+  --color-accent-soft: oklch(0.76 0.17 var(--accent-h) / 0.16);
+  --color-accent-text: oklch(0.82 0.15 var(--accent-h));
+  --color-chart: oklch(0.68 0.16 var(--accent-h));
+  --color-sun-soft: oklch(0.87 0.17 95 / 0.16);
+  --color-gold: oklch(0.87 0.17 95);
+  --color-gold-soft: oklch(0.87 0.17 95 / 0.16);
+  --color-on-gold: oklch(0.2 0.04 155);
+  --color-forest: oklch(0.3 0.07 156);
+  --color-ink: oklch(0.14 0.02 160);
+  --color-success: oklch(0.79 0.15 152);
+  --color-success-soft: oklch(0.75 0.16 150 / 0.15);
+  --color-danger: oklch(0.73 0.17 25);
+  --color-danger-strong: oklch(0.65 0.21 25);
+  --color-danger-soft: oklch(0.65 0.21 25 / 0.16);
+  --color-warning: oklch(0.85 0.14 78);
+  --color-warning-soft: oklch(0.85 0.14 78 / 0.15);
+  --color-glass: oklch(0.225 0.03 160);
+  --color-glass-strong: oklch(0.225 0.03 160);
+  --shadow-depth: 0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 24px 48px -24px oklch(0 0 0 / 0.6);
+  --shadow-glow:
+    0 0 0 1px oklch(0.76 0.17 var(--accent-h) / 0.4),
+    0 10px 28px -12px oklch(0.76 0.17 var(--accent-h) / 0.5);
+}
+
+/* Regions on a photo, a forest band or the footer: light text in either theme. */
+.scheme-dark {
+  --color-fg: oklch(0.98 0.008 150);
+  --color-muted: oklch(0.9 0.02 150);
+  --color-subtle: oklch(0.84 0.025 150);
+  --color-line: oklch(1 0 0 / 0.16);
+  --color-line-strong: oklch(1 0 0 / 0.32);
+  --color-surface: oklch(0.26 0.04 156);
+  --color-surface-strong: oklch(0.31 0.045 156);
+  --color-accent: oklch(0.76 0.17 var(--accent-h));
+  --color-accent-strong: oklch(0.82 0.15 var(--accent-h));
+  --color-on-accent: oklch(0.2 0.04 155);
+  --color-accent-soft: oklch(0.76 0.17 var(--accent-h) / 0.18);
+  --color-accent-text: oklch(0.85 0.14 var(--accent-h));
+  --color-gold: oklch(0.87 0.17 95);
+  color: var(--color-fg);
+}
+
+/* Regions on a sun-yellow block: ink text in either theme. */
+.scheme-sun {
+  --color-fg: oklch(0.235 0.045 155);
+  --color-muted: oklch(0.3 0.04 155);
+  --color-subtle: oklch(0.3 0.04 155);
+  --color-line: oklch(0.235 0.045 155 / 0.2);
+  --color-line-strong: oklch(0.235 0.045 155 / 0.36);
+  --color-surface: oklch(0.995 0.003 155);
+  --color-accent-text: oklch(0.33 0.075 155);
+  color: var(--color-fg);
 }
 
 /* High contrast (prefers-contrast: more): solid surfaces, stronger lines. */
@@ -179,26 +244,22 @@
   .glass-strong {
     backdrop-filter: none !important;
   }
-  .holo::before,
-  .ambient-backdrop {
-    display: none !important;
-  }
 }
 
 /* Base -------------------------------------------------------------------- */
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-canvas);
     transition: --accent-h 2.4s var(--ease-in-out-quint);
     -webkit-text-size-adjust: 100%;
   }
-  html[data-theme='light'] {
-    color-scheme: light;
+  html[data-theme='dark'] {
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: light) {
-    html:not([data-theme='dark']) {
-      color-scheme: light;
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme='light']) {
+      color-scheme: dark;
     }
   }
 
@@ -217,8 +278,13 @@
   h2,
   h3,
   h4 {
+    font-family: var(--font-display);
     font-weight: 700;
     text-wrap: balance;
+  }
+  h1,
+  h2 {
+    font-weight: 800;
   }
   p {
     text-wrap: pretty;
@@ -240,67 +306,29 @@
   }
 }
 
-/* Layers (section 1.1): base -> glass -> holo, three at most ----------------- */
+/* Surfaces ------------------------------------------------------------------
+ * Campus Bright uses solid surfaces with a soft shadow, no blur. The old
+ * "glass" class names stay, so every component keeps working. */
 @layer components {
   .glass {
-    background: var(--color-glass);
+    background: var(--color-surface);
     border: 1px solid var(--color-line);
-    backdrop-filter: blur(24px) saturate(140%);
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
   }
   .glass-strong {
-    background: var(--color-glass-strong);
+    background: var(--color-surface);
     border: 1px solid var(--color-line);
-    backdrop-filter: blur(28px) saturate(150%);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
-  }
-  /* Low-end devices and Save-Data: solid translucent fill instead of blur. */
-  html[data-lowend] .glass,
-  html[data-lowend] .glass-strong,
-  html[data-lite] .glass,
-  html[data-lite] .glass-strong {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: color-mix(in oklab, var(--color-surface) 94%, transparent);
   }
 
-  /* Holographic sheen: a 4-8% conic gradient that drifts very slowly. */
+  /* A card with a little colour: a soft wash of the school green. */
   .holo {
     position: relative;
     isolation: isolate;
-  }
-  .holo::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0.07;
-    background: conic-gradient(
-      from 210deg at 70% 20%,
-      oklch(0.8 0.15 var(--accent-h)),
-      oklch(0.84 0.13 84),
-      oklch(0.78 0.14 190),
-      oklch(0.8 0.15 var(--accent-h))
-    );
-    background-size: 220% 220%;
-    animation: holo-drift 200s linear infinite alternate;
-  }
-  @keyframes holo-drift {
-    from {
-      background-position: 0% 0%;
-    }
-    to {
-      background-position: 100% 100%;
-    }
+    background-image: linear-gradient(135deg, var(--color-accent-soft), transparent 62%);
   }
 
-  /* Holographic edge for the primary button. */
+  /* The primary button's lift: a soft shadow in its own colour. */
   .holo-edge {
-    box-shadow:
-      0 0 0 1px oklch(1 0 0 / 0.22) inset,
-      0 10px 30px -12px oklch(0.72 0.17 var(--accent-h) / 0.9);
+    box-shadow: 0 10px 24px -12px color-mix(in oklab, var(--color-accent) 75%, transparent);
   }
 
   .skip-link {
@@ -341,44 +369,6 @@
 
   .prose-school p + p {
     margin-top: 1.1em;
-  }
-}
-
-/* Ambient backdrop: decorative blobs on the base layer. ------------------- */
-.ambient-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
-.ambient-backdrop::before,
-.ambient-backdrop::after {
-  content: '';
-  position: absolute;
-  width: 60vmax;
-  height: 60vmax;
-  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
-  filter: blur(80px);
-  opacity: 0.32;
-}
-.ambient-backdrop::before {
-  top: -22vmax;
-  right: -18vmax;
-  background: radial-gradient(circle at 30% 30%, oklch(0.6 0.19 var(--accent-h)), transparent 65%);
-}
-.ambient-backdrop::after {
-  bottom: -28vmax;
-  left: -20vmax;
-  background: radial-gradient(circle at 60% 40%, oklch(0.7 0.13 84 / 0.7), transparent 65%);
-  opacity: 0.16;
-}
-html[data-theme='light'] .ambient-backdrop::before {
-  opacity: 0.18;
-}
-@media (prefers-color-scheme: light) {
-  html:not([data-theme='dark']) .ambient-backdrop::before {
-    opacity: 0.18;
   }
 }
 
@@ -477,11 +467,7 @@ html[data-theme='light'] .ambient-backdrop::before {
   animation-timing-function: var(--ease-out-expo);
 }
 
-/* Low-data mode (recommendation 45): no blurred backdrop, no drifting sheen. */
-html[data-lite] .ambient-backdrop {
-  display: none;
-}
-/* ...and no scroll reveals: content is simply there (Motion's inline styles lose to !important). */
+/* Low-data mode (recommendation 45): no scroll reveals: content is simply there (Motion's inline styles lose to !important). */
 html[data-lite] [data-reveal] {
   opacity: 1 !important;
   transform: none !important;
@@ -492,10 +478,6 @@ html[data-lite] [data-reveal] {
     transform: none !important;
   }
 }
-html[data-lite] .holo::before {
-  animation: none;
-}
-
 html[data-hidden] *,
 html[data-hidden] *::before,
 html[data-hidden] *::after {
@@ -512,9 +494,6 @@ html[data-hidden] *::after {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .holo::before {
-    animation: none !important;
-  }
   /* Instant state: the tick is simply there, with no delayed draw. */
   .check-draw {
     animation: none !important;
@@ -527,7 +506,6 @@ html[data-hidden] *::after {
 }
 
 @media print {
-  .ambient-backdrop,
   .no-print {
     display: none !important;
   }
@@ -573,5 +551,231 @@ html[data-hidden] *::after {
   from {
     opacity: 0.4;
     transform: translateX(32px);
+  }
+}
+
+/* Home: one scroll story (CLAUDE.md section 12) ------------------------------
+ *
+ * The home page is a stack of full-width sections (components/site/story.tsx).
+ *  - Pins: from 768px, with JavaScript and without reduced motion, each section
+ *    sticks once its bottom reaches the bottom of the screen (--stick-top,
+ *    measured by StoryPins) and the next one slides up over it.
+ *  - Colour hand-off: as the next section slides in, a shade in the outgoing
+ *    one fades to the incoming section's colour and its content recedes
+ *    slightly, so the background interpolates instead of cutting.
+ *  - The shared element: a sun-yellow line down the page's left edge draws
+ *    itself as you scroll, its glowing tip always at the middle of the screen,
+ *    lighting a marker at each section as it passes.
+ *  - Content builds in with the scroll (scrub), staggered by --i.
+ * All of it is transform and opacity, driven by CSS scroll timelines (no
+ * JavaScript per frame). Phones get stacked reveals; reduced motion and
+ * browsers without scroll timelines get the plain page (and the usual reveal). */
+.story-section {
+  position: relative;
+  background: var(--story-bg);
+}
+.story-shade,
+.story-spine,
+.story-marker {
+  display: none;
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  [data-pins='on'] > .story-section {
+    position: sticky;
+    top: var(--stick-top, 0px);
+  }
+  [data-pins='on'] > .story-section + .story-section {
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    box-shadow: 0 -28px 56px -40px oklch(0.2 0.04 155 / 0.45);
+  }
+  /* Keyboard focus inside a covered section brings it back on top (WCAG 2.4.11). */
+  [data-pins='on'] > .story-section:focus-within {
+    z-index: 3;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Content builds in with the scroll, each item a little after the last. */
+    .story [data-scrub] {
+      animation: story-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 7%) entry calc(75% + var(--i, 0) * 7%);
+      animation-timing-function: var(--ease-scroll);
+    }
+  }
+
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .story {
+      timeline-scope: var(--story-names);
+    }
+    .story-section {
+      view-timeline-name: var(--story-self);
+      view-timeline-axis: block;
+    }
+
+    /* Colour hand-off and recede, driven by the NEXT section sliding in. */
+    [data-pins='on'] .story-shade {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      background: var(--story-next-bg);
+      opacity: 0;
+      pointer-events: none;
+      animation: story-shade linear both;
+      animation-timeline: var(--story-next);
+      animation-range: cover 0% cover 100vh;
+    }
+    [data-pins='on'] .story-recede {
+      transform-origin: 50% 0;
+      animation: story-recede linear both;
+      animation-timeline: var(--story-next);
+      animation-range: cover 0% cover 100vh;
+    }
+
+    /* The shared element: one line from the first section to the last. */
+    .story-spine {
+      display: block;
+      position: absolute;
+      z-index: 5;
+      top: max(38rem, 100svh);
+      bottom: 0;
+      /* Half way across the page frame's left gutter, wherever the frame sits. */
+      left: calc(max(0px, (100% - var(--frame-max)) / 2) + var(--frame-gutter) / 2 - 2px);
+      width: 4px;
+      pointer-events: none;
+      view-timeline: --story-spine block;
+    }
+    .story-spine-track,
+    .story-spine-fill {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+    }
+    .story-spine-track {
+      background: var(--color-line-strong);
+    }
+    .story-spine-fill {
+      background: var(--color-sun);
+      transform-origin: 50% 0;
+      animation: story-draw linear both;
+      animation-timeline: --story-spine;
+      /* From the line's top at mid-screen to its bottom at mid-screen. */
+      animation-range: cover 50vh cover calc(100% - 50vh);
+    }
+    .story-spine-rail {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 0;
+      height: 100%;
+      animation: story-travel linear both;
+      animation-timeline: --story-spine;
+      animation-range: cover 50vh cover calc(100% - 50vh);
+    }
+    .story-spine-tip {
+      position: absolute;
+      left: -11px;
+      bottom: -11px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--color-sun);
+      box-shadow:
+        0 0 0 6px var(--color-sun-soft),
+        0 0 28px 4px var(--color-sun-soft);
+    }
+
+    /* A bead beside each section's label (its box is relative, inside the
+       frame), lit as the tip passes it. */
+    .story-marker {
+      display: block;
+      position: absolute;
+      z-index: 1;
+      left: calc(var(--frame-gutter) / -2 - 11px);
+      top: var(--marker-top, 0px);
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid var(--color-line-strong);
+      background: var(--story-bg);
+    }
+    .story-marker::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      background: var(--color-sun);
+      opacity: 0;
+      animation: story-lit linear both;
+      animation-timeline: view();
+      animation-range: cover 46% cover 54%;
+    }
+  }
+}
+
+@keyframes story-rise {
+  from {
+    opacity: 0;
+    transform: translateY(44px) scale(0.98);
+  }
+}
+@keyframes story-shade {
+  to {
+    opacity: 0.88;
+  }
+}
+@keyframes story-recede {
+  to {
+    transform: scale(0.94);
+  }
+}
+@keyframes story-draw {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+/* The tip stays hidden until the line starts at mid-screen, then glides down. */
+@keyframes story-travel {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes story-lit {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Low data and print: the plain page. */
+html[data-lite] .story [data-scrub] {
+  animation: none;
+}
+@media print {
+  .story-spine,
+  .story-marker,
+  .story-shade {
+    display: none !important;
+  }
+  .story [data-scrub],
+  .story-recede {
+    animation: none !important;
+  }
+  .story-section {
+    position: static !important;
   }
 }

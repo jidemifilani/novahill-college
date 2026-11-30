@@ -9,7 +9,13 @@ test.describe('online admissions', () => {
 
   test('a parent applies and tracks the application (happy path)', async ({ page }) => {
     const firstName = uniqueName('Temi');
-    await page.getByRole('link', { name: 'Apply for admission' }).first().click();
+    // Let fonts and the entrance settle first. While the button is still moving,
+    // Playwright retries with forced scrolling, and on the home page any scroll
+    // pins the photo and slides the next section over it (the scroll story).
+    await page.waitForLoadState('networkidle');
+    const apply = page.getByRole('link', { name: 'Apply for admission' }).first();
+    await expect(apply).toBeInViewport();
+    await apply.click();
     await expect(page.getByRole('heading', { level: 1, name: 'Apply for a place' })).toBeVisible();
 
     await page.getByLabel('Class applying for').selectOption('JSS1');

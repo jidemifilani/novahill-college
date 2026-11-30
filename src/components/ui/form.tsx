@@ -80,7 +80,7 @@ export const Field = ({
 };
 
 const controlClasses =
-  'w-full min-h-11 rounded-md border border-line-strong bg-canvas-raised px-3.5 py-2.5 text-[1rem] text-fg placeholder:text-subtle ' +
+  'w-full min-h-12 rounded-md border-2 border-line-strong bg-surface px-4 py-2.5 text-[1rem] text-fg placeholder:text-subtle ' +
   'transition-[border-color,box-shadow] duration-150 ease-out-expo outline-none ' +
   'focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/40 ' +
   'aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/40 disabled:opacity-60';
@@ -174,7 +174,7 @@ export const Checkbox = ({
           aria-describedby={
             [error ? `${id}-error` : null, describedBy].filter(Boolean).join(' ') || undefined
           }
-          className="peer press border-line-strong bg-canvas-raised checked:bg-accent checked:border-accent focus-visible:ring-accent aria-invalid:border-danger focus-visible:ring-offset-canvas size-6 cursor-pointer appearance-none rounded-sm border outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          className="peer press border-line-strong bg-surface checked:bg-accent checked:border-accent focus-visible:ring-accent aria-invalid:border-danger focus-visible:ring-offset-canvas size-6 cursor-pointer appearance-none rounded-sm border outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         />
         <Check
           aria-hidden

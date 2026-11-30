@@ -34,11 +34,11 @@ export const Card = ({
 
 const BADGE_TONES = {
   accent: 'bg-accent-soft text-accent-text',
-  gold: 'bg-gold-soft text-gold',
+  gold: 'bg-sun-soft text-fg',
   success: 'bg-success-soft text-success',
   danger: 'bg-danger-soft text-danger',
   warning: 'bg-warning-soft text-warning',
-  neutral: 'bg-glass-strong text-muted',
+  neutral: 'bg-surface-strong text-muted',
 } as const;
 
 export type BadgeTone = keyof typeof BADGE_TONES;
@@ -54,7 +54,7 @@ export const Badge = ({
 }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tracking-wide whitespace-nowrap',
+      'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap',
       BADGE_TONES[tone],
       className,
     )}
@@ -63,13 +63,9 @@ export const Badge = ({
   </span>
 );
 
-/** Small uppercase label above a heading: Badge -> Heading -> Body -> CTA. */
+/** Short label above a heading, in the school green: Badge -> Heading -> Body -> CTA. */
 export const Eyebrow = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p
-    className={cn('text-accent-text text-xs font-semibold tracking-[0.18em] uppercase', className)}
-  >
-    {children}
-  </p>
+  <p className={cn('text-accent-text text-[0.9375rem] font-bold', className)}>{children}</p>
 );
 
 export const Stat = ({
@@ -85,7 +81,9 @@ export const Stat = ({
 }) => (
   <div className={cn('flex flex-col gap-1', className)}>
     <span className="text-muted text-sm font-medium">{label}</span>
-    <span className="text-fg text-3xl font-bold tracking-tight tabular-nums">{value}</span>
+    <span className="text-fg font-display text-3xl font-extrabold tracking-tight tabular-nums">
+      {value}
+    </span>
     {hint ? <span className="text-subtle text-sm">{hint}</span> : null}
   </div>
 );

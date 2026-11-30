@@ -22,14 +22,14 @@ export const SiteHeader = ({ schoolName, theme }: { schoolName: string; theme: T
   <header className={cn(FRAME, 'sticky top-0 z-40 pt-3')}>
     <nav
       aria-label="Main"
-      className="glass-strong shadow-depth flex items-center justify-between gap-2 rounded-xl py-2 pr-2 pl-3 sm:pl-4"
+      className="glass-strong shadow-depth flex items-center justify-between gap-2 rounded-full py-2 pr-2 pl-3 sm:pl-4"
     >
       <IntentLink
         href="/"
-        className="focus-visible:ring-accent flex min-h-11 items-center gap-2.5 rounded-md pr-2 outline-none focus-visible:ring-2"
+        className="focus-visible:ring-accent flex min-h-11 items-center gap-2.5 rounded-full pr-2 outline-none focus-visible:ring-2"
       >
         <Crest />
-        <span className="text-fg text-base font-bold tracking-tight whitespace-nowrap sm:text-[1.0625rem]">
+        <span className="text-fg font-display text-base font-extrabold tracking-tight whitespace-nowrap sm:text-[1.125rem]">
           {schoolName}
         </span>
       </IntentLink>

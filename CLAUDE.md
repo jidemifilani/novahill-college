@@ -1,0 +1,38 @@
+# CLAUDE.md: Novahill College
+
+The rules in `~/CLAUDE.md` (Design Year 2036) apply to this project, with the
+visual-style decision below. Where the two disagree, this file wins for this
+project only.
+
+## Visual style: Campus Bright (decided by the school's owner, 2026-11-30)
+
+Chosen from three mocked-up directions. It replaces the holographic glass
+aesthetic of `~/CLAUDE.md` §1.1 (glass layers, holo sheen, ambient blobs) and
+the look described in §11. Everything else there still holds: tokens only,
+OKLCH, AA contrast, reduced motion, budgets, security, testing.
+
+- **Colour:** white and mint backgrounds, school green (`accent`, hue about 150) for primary actions and labels, sun yellow (`sun`) for highlights,
+  big blocks and the scroll-story line. `sun` is a fill, never text on a light
+  background; `gold` is its text-safe partner. `forest` for deep bands, `ink`
+  for the footer and photo overlays, `paper` for pills on photos.
+- **Themes:** light is the default; a dark version follows the device setting
+  or the theme switch. Regions on photos, forest or ink use `.scheme-dark`;
+  regions on sun use `.scheme-sun`, so their text keeps contrast in both themes.
+- **Surfaces:** solid, with a soft shadow. No backdrop blur. The `.glass` class
+  names remain for compatibility and now mean "solid surface".
+- **Shape:** buttons are pills; cards `rounded-lg` (1.5rem), blocks
+  `rounded-xl`/`rounded-2xl`.
+- **Type:** Plus Jakarta Sans for headings (`font-display`), Inter for text.
+  Both were checked for the naira sign and Yoruba ṣ ẹ ọ. Check any new font
+  the same way before using it (Outfit, the first choice, has none of them).
+- **Accent hue:** the time-of-day drift is limited to 146-156 so the green
+  stays the school's colour.
+
+## Home page motion
+
+The home page is one scroll story per `~/CLAUDE.md` §12
+(`components/site/story.tsx`, CSS in `globals.css` "Home: one scroll story"):
+pinned sections that the next one slides over, a colour hand-off between
+sections, and one sun-yellow line down the left edge as the shared element.
+It is CSS scroll timelines plus a few lines of JavaScript (`StoryPins`), so the
+home page stays inside the 170 KB budget. Keep it that way: no GSAP.

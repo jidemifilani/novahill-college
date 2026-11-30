@@ -130,6 +130,12 @@ Staff with the **content.manage** permission (Super Admin, Principal and Communi
 - **Gallery.** Staff manage albums under **Gallery**. The development seed creates five sample albums from the same photos, each credited in the photo viewer, which also has a play-slideshow button.
 - **Replacing them.** Upload the school's own photos (taken with parents' consent) to the **Media library**, then choose them for each slideshow and page photo under **Website pages**: no code changes needed. Event photos go in **Gallery**. The built-in sample photos stay available in the picker; `/credits` lists them and any uploaded picture that has a credit.
 
+## Look and motion
+
+- **Style: Campus Bright.** White and mint, school green and sun yellow, Plus Jakarta Sans headings over Inter, pill buttons, solid surfaces; light by default with a matching dark theme. Every colour, radius and font is a token in `src/app/globals.css`; the project `CLAUDE.md` records the decision and the rules (for example, yellow is a fill, never text on white).
+- **The home page is one scroll story.** Each section pins and the next slides over it while the outgoing one fades to the incoming colour; a sun-yellow line down the left edge draws itself as you scroll and lights a bead at each section; content builds in with the scroll. It is CSS scroll timelines plus a few lines of JavaScript (`src/components/site/story.tsx`). Phones get stacked reveals; reduced motion, low-data mode, printing and browsers without scroll timelines get the plain page.
+- **Every other page keeps its own route.** Inner pages open with a mint band behind the floating header, and moving between pages uses the browser's view transitions.
+
 ## Performance
 
 Measured on the production build on 28 November 2026 (`pnpm check:bundle`, `pnpm check:perf`, `pnpm check:load`). Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from the JavaScript figures.

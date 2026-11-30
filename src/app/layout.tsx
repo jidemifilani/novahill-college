@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { cookies } from 'next/headers';
 
 import { RevealController } from '@/components/motion/reveal-controller';
@@ -16,15 +16,21 @@ import './globals.css';
 /**
  * Root layout.
  *
- * Inter is the one variable font (CLAUDE.md section 1.3), self-hosted by
- * next/font. latin-ext carries the naira sign and ṣ; vietnamese carries the
- * dot-below letters ẹ and ọ used in Yoruba names. Without them those
- * characters would fall back to a system font mid-word.
+ * Two variable fonts, self-hosted by next/font: Inter for text and Plus
+ * Jakarta Sans for headings (the Campus Bright style). latin-ext carries the
+ * naira sign and ṣ; vietnamese carries the dot-below letters ẹ and ọ used in
+ * Yoruba names. Both fonts were checked for all of them (Outfit, the first
+ * choice, has none), so no heading falls back to another font mid-word.
  */
 const inter = Inter({
   subsets: ['latin', 'latin-ext', 'vietnamese'],
   display: 'swap',
   variable: '--font-inter',
+});
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin', 'latin-ext', 'vietnamese'],
+  display: 'swap',
+  variable: '--font-jakarta',
 });
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -57,8 +63,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Pinch-zoom stays enabled: blocking it fails WCAG 1.4.4.
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0d1220' },
-    { media: '(prefers-color-scheme: light)', color: '#f3f5fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1a12' },
+    { media: '(prefers-color-scheme: light)', color: '#fdfefd' },
   ],
 };
 
@@ -69,7 +75,7 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
   return (
     <html
       lang="en-NG"
-      className={inter.variable}
+      className={`${inter.variable} ${jakarta.variable}`}
       {...(theme ? { 'data-theme': theme } : {})}
       {...(lite ? { 'data-lite': '' } : {})}
       suppressHydrationWarning
@@ -81,7 +87,6 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
         >
           Skip to main content
         </a>
-        <div className="ambient-backdrop" aria-hidden />
         {children}
         <ToastProvider />
         <AmbientController />

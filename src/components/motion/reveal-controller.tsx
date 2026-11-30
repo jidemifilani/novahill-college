@@ -12,20 +12,34 @@ type IdleWindow = Window & {
 
 type Unit = { trigger: HTMLElement; items: HTMLElement[] };
 
+/**
+ * Elements marked [data-scrub] (the home page's scroll story) are animated by
+ * CSS scroll timelines where the browser has them; this controller only
+ * reveals them where it does not, or under reduced motion (opacity only).
+ */
+const cssScrubs = () =>
+  typeof CSS !== 'undefined' &&
+  CSS.supports('animation-timeline: view()') &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** Groups animate their [data-reveal] children in turn; lone [data-reveal] blocks animate alone. */
 const collect = (): Unit[] => {
+  const skipScrub = cssScrubs();
   const units: Unit[] = [];
   for (const group of document.querySelectorAll<HTMLElement>(
     '[data-reveal-group]:not([data-reveal-ready])',
   )) {
     group.dataset.revealReady = '';
-    const items = [...group.querySelectorAll<HTMLElement>(':scope > [data-reveal]')];
+    const items = [...group.querySelectorAll<HTMLElement>(':scope > [data-reveal]')].filter(
+      (item) => !(skipScrub && item.hasAttribute('data-scrub')),
+    );
     if (items.length > 0) units.push({ trigger: group, items });
   }
   for (const block of document.querySelectorAll<HTMLElement>(
     '[data-reveal]:not([data-reveal-ready])',
   )) {
     block.dataset.revealReady = '';
+    if (skipScrub && block.hasAttribute('data-scrub')) continue;
     if (!block.parentElement?.closest('[data-reveal-group]'))
       units.push({ trigger: block, items: [block] });
   }

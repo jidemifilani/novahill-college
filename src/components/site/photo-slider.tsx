@@ -35,7 +35,7 @@ const moveTo = (view: View, target: number, count: number, lite: boolean): View 
 };
 
 const controlClasses =
-  'bg-canvas/85 text-fg hover:bg-canvas focus-visible:ring-accent inline-flex size-11 shrink-0 items-center justify-center rounded-full shadow-md outline-none focus-visible:ring-2';
+  'bg-paper/90 text-ink hover:bg-paper focus-visible:ring-sun inline-flex size-11 shrink-0 items-center justify-center rounded-full shadow-md outline-none focus-visible:ring-2';
 
 /**
  * Photo slideshow (WAI-ARIA carousel pattern). Slides advance every 6.5 s
@@ -159,7 +159,7 @@ export const PhotoSlider = ({
         // Keeps the headline area readable over any photo.
         <div
           aria-hidden
-          className="from-canvas/90 via-canvas/45 lg:via-canvas/35 absolute inset-0 -z-10 bg-gradient-to-t to-transparent lg:bg-gradient-to-r"
+          className="from-ink/95 via-ink/75 to-ink/35 lg:via-ink/80 lg:to-ink/10 absolute inset-0 -z-10 bg-gradient-to-t lg:bg-gradient-to-r"
         />
       ) : null}
 
@@ -169,19 +169,20 @@ export const PhotoSlider = ({
         className={cn(
           'absolute z-20 flex flex-wrap items-end justify-between gap-2 sm:left-auto sm:justify-end',
           hero
-            ? 'right-(--frame-gutter) bottom-6 left-(--frame-gutter)'
+            ? // Clear of the figures that rise over the bottom of the home photo.
+              'right-(--frame-gutter) bottom-20 left-(--frame-gutter) sm:bottom-24'
             : 'right-3 bottom-3 left-3 sm:right-4 sm:bottom-4',
         )}
       >
         <p
           aria-live={playing ? 'off' : 'polite'}
           className={cn(
-            'bg-canvas/85 text-fg max-w-[min(100%,22rem)] rounded-lg px-3 py-1.5 text-xs leading-snug shadow-md',
+            'bg-paper/90 text-ink max-w-[min(100%,22rem)] rounded-2xl px-3.5 py-2 text-xs leading-snug shadow-md',
             hero && 'hidden sm:block',
           )}
         >
           <span className="block font-semibold">{current.caption}</span>
-          {current.credit ? <span className="text-muted">{current.credit}</span> : null}
+          {current.credit ? <span className="text-ink/75">{current.credit}</span> : null}
         </p>
         {count > 1 ? (
           <div className="flex items-center gap-1.5">
@@ -241,7 +242,7 @@ export const PhotoSlider = ({
               <span
                 className={cn(
                   'block size-2.5 rounded-full shadow ring-1 ring-black/20 transition-colors duration-200',
-                  position === index ? 'bg-fg' : 'bg-canvas/80 group-hover:bg-canvas',
+                  position === index ? 'bg-sun' : 'bg-paper/80 group-hover:bg-paper',
                 )}
               />
             </button>

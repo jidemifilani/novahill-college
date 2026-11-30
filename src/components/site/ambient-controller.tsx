@@ -6,7 +6,8 @@ import { useEffect } from 'react';
  * Ambient, privacy-safe adaptation (CLAUDE.md section 1.2). It reads only
  * signals the browser already exposes and never anything biometric:
  *
- *  - local time of day shifts the accent hue from 220 (morning) to 260 (night)
+ *  - local time of day shifts the school green a few degrees, from 146
+ *    (morning, warmer) to 156 (night, cooler), so it stays the school's colour
  *  - low-end hardware or Save-Data turns off backdrop blur (section 8)
  *  - a hidden tab pauses ambient motion (section 5)
  *  - optionally, AmbientLightSensor nudges the hue cooler in bright light,
@@ -16,9 +17,9 @@ import { useEffect } from 'react';
  */
 
 const hueForHour = (hour: number): number => {
-  // 06:00 -> 220, 18:00 -> 260, wrapping smoothly through the night.
+  // 06:00 -> 146, 18:00 -> 156, wrapping smoothly through the night.
   const t = (Math.cos(((hour - 18) / 24) * Math.PI * 2) + 1) / 2;
-  return Math.round(220 + t * 40);
+  return Math.round(146 + t * 10);
 };
 
 type SensorLike = {
@@ -71,7 +72,7 @@ export const AmbientController = () => {
           if (!sensor) return;
           const bright = Math.min(1, sensor.illuminance / 1000);
           const base = hueForHour(new Date().getHours());
-          root.style.setProperty('--accent-h', String(Math.round(base - bright * 10)));
+          root.style.setProperty('--accent-h', String(Math.round(base - bright * 4)));
         });
         sensor.start();
       } catch {

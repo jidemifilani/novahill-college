@@ -1,50 +1,582 @@
 import {
   ArrowRight,
   Atom,
-  BookOpenCheck,
   CalendarDays,
   GraduationCap,
+  Quote,
   Trophy,
-  Users,
+  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 
-import { RevealGroup, RevealItem } from '@/components/motion/reveal';
 import { EventRow, NewsCard, SectionHeading } from '@/components/site/blocks';
 import { IntentLink, PrefetchNext } from '@/components/site/intent-link';
-import { HomeGallery } from '@/components/site/home-gallery';
 import { JsonLd } from '@/components/site/json-ld';
 import { PhotoSlider } from '@/components/site/photo-slider';
 import { slidesFromContent } from '@/components/site/photo-slides';
-import { Testimonials } from '@/components/site/testimonials';
+import { scrub, Story, StoryMarker, type StorySectionDef } from '@/components/site/story';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
-import { Badge, Card, Eyebrow, FRAME, Section, Stat } from '@/components/ui/surface';
+import { ServerImage } from '@/components/ui/server-image';
+import { Eyebrow, FRAME } from '@/components/ui/surface';
 import { fillTokens } from '@/lib/content/fields';
 import { serverEnv } from '@/lib/env';
-import { cn, formatNumber } from '@/lib/utils';
+import { imageQuality } from '@/lib/low-data';
+import { cn, formatDate, formatNumber } from '@/lib/utils';
 import { latestNews, upcomingEvents } from '@/server/content-service';
+import { listPublishedAlbums } from '@/server/gallery-service';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
+import { listPublishedTestimonials } from '@/server/showcase-service';
 import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 
+/**
+ * The home page: one scroll story (CLAUDE.md section 12) in the Campus Bright
+ * style. Hero -> why families choose us -> how admission works -> life in
+ * pictures -> this term -> the motto -> families' words (when there are any)
+ * -> admissions. Each section pins and the next slides over it; a sun-yellow
+ * line runs down the left edge linking them (components/site/story.tsx).
+ */
+
+/** A section's label row with its bead on the story line. */
+const StoryHeading = (props: Parameters<typeof SectionHeading>[0]) => (
+  <div className="relative">
+    <StoryMarker />
+    <SectionHeading {...props} />
+  </div>
+);
+
+const IconDisc = ({ icon: Icon, className }: { icon: LucideIcon; className?: string }) => (
+  <span className={cn('grid size-12 place-items-center rounded-full', className)}>
+    <Icon aria-hidden size={24} strokeWidth={1.75} />
+  </span>
+);
+
 export default async function HomePage() {
-  const [school, news, events, lite, page, about] = await Promise.all([
-    getSchoolProfile(),
-    latestNews(3),
-    upcomingEvents(4),
-    isLiteRequest(),
-    getPageContent('home'),
-    getPageContent('about'),
-  ]);
+  const [school, news, events, lite, page, about, admissions, albums, testimonials] =
+    await Promise.all([
+      getSchoolProfile(),
+      latestNews(3),
+      upcomingEvents(4),
+      isLiteRequest(),
+      getPageContent('home'),
+      getPageContent('about'),
+      getPageContent('admissions'),
+      listPublishedAlbums(),
+      listPublishedTestimonials(3),
+    ]);
   const images = await resolveImages(page);
   const tokens = contentTokens(school);
   const t = (value: string) => fillTokens(value, tokens);
   const ratio =
     school.teacherCount > 0 ? Math.round(school.studentCount / school.teacherCount) : null;
-  const nextEvent = events[0];
-
   const base = serverEnv.APP_URL.replace(/\/$/, '');
+
+  // The headline, with the chosen words on a sun-yellow marker.
+  const headline = t(page.hero.title);
+  const mark = page.hero.highlight?.trim() ?? '';
+  const markAt = mark ? headline.indexOf(mark) : -1;
+  const title =
+    markAt < 0 ? (
+      headline
+    ) : (
+      <>
+        {headline.slice(0, markAt)}
+        <span className="bg-sun text-on-sun rounded-[0.18em] [box-decoration-break:clone] px-[0.12em] [-webkit-box-decoration-break:clone]">
+          {mark}
+        </span>
+        {headline.slice(markAt + mark.length)}
+      </>
+    );
+
+  // The big figure shows the rate, so the text under it need not start with it.
+  const resultsBody = t(page.why.resultsBody).replace(
+    new RegExp(`^\\s*${school.waecCreditRate}%\\s*`),
+    '',
+  );
+
+  const albumTiles = albums.filter((album) => album.cover).slice(0, 3);
+  const pictures =
+    albumTiles.length > 0
+      ? albumTiles.map((album) => ({
+          key: album.id,
+          href: `/gallery/${album.slug}`,
+          src: `/files/${album.cover?.fileId}`,
+          alt: '',
+          caption: album.title,
+          credit: `${album.eventDate ? `${formatDate(album.eventDate)} · ` : ''}${album.photoCount} photo${album.photoCount === 1 ? '' : 's'}`,
+        }))
+      : page.pictures.photos.flatMap((item, position) => {
+          const picture = images.get(item.image);
+          return picture
+            ? [
+                {
+                  key: `${position}-${item.image}`,
+                  href: null,
+                  src: picture.src,
+                  alt: picture.alt,
+                  caption: item.caption,
+                  credit: picture.credit ?? '',
+                },
+              ]
+            : [];
+        });
+
+  const stats = [
+    { label: 'WASSCE candidates with five credits', value: `${school.waecCreditRate}%` },
+    { label: 'Students, JSS 1 to SSS 3', value: formatNumber(school.studentCount) },
+    { label: 'Students per teacher', value: ratio ? `1:${ratio}` : '-' },
+    { label: 'Clubs and societies', value: formatNumber(school.clubCount) },
+  ];
+  const steps = admissions.steps.items;
+
+  const sections: StorySectionDef[] = [
+    {
+      key: 'hero',
+      as: 'div',
+      bg: '--color-ink',
+      content: (
+        <PhotoSlider
+          label="School life in pictures"
+          variant="hero"
+          lite={lite}
+          slides={slidesFromContent(page.hero.slides, images, {
+            sizes: '100vw',
+            lite,
+            priority: true,
+          })}
+        >
+          <div
+            className={cn(
+              FRAME,
+              'relative z-10 flex h-full min-h-[inherit] items-end pt-[calc(var(--site-header-h)+5rem)] pb-40 scheme-dark sm:pb-44 lg:items-center lg:pt-[calc(var(--site-header-h)+3rem)] lg:pb-32',
+            )}
+          >
+            {/* Moves in already visible: the headline is what counts as the
+                largest paint (a screen-filling photo does not), so it never fades. */}
+            <div className="rise-move flex max-w-4xl flex-col gap-6">
+              <p className="bg-sun text-on-sun inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-bold">
+                <CalendarDays aria-hidden size={16} strokeWidth={2} />
+                {school.admissionsOpen
+                  ? `Admissions open for ${school.admissionsSession}`
+                  : 'Secondary school · JSS 1 to SSS 3'}
+              </p>
+              <h1 className="font-display text-fg text-[clamp(2.5rem,min(1.2rem+5.6vw,10.5svh),6.25rem)] leading-[0.98] font-extrabold tracking-[-0.04em]">
+                {title}
+              </h1>
+              <p className="text-muted max-w-2xl text-lg leading-relaxed sm:text-xl">
+                {t(page.hero.intro)}
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <IntentLink href="/admissions/apply" className={buttonClasses('gold', 'lg')}>
+                  {t(page.hero.primaryLabel)}
+                  <ArrowRight aria-hidden size={20} strokeWidth={2} />
+                </IntentLink>
+                <IntentLink href="/contact?topic=VISIT" className={buttonClasses('paper', 'lg')}>
+                  {t(page.hero.secondaryLabel)}
+                </IntentLink>
+              </div>
+            </div>
+          </div>
+        </PhotoSlider>
+      ),
+    },
+    {
+      key: 'why',
+      bg: '--color-canvas',
+      labelledBy: 'why-heading',
+      content: (
+        <div className={cn(FRAME, 'pb-24')}>
+          {/* The figures rise over the bottom of the photo. */}
+          <ul className="grid -translate-y-14 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {stats.map((stat, index) => (
+              <li
+                key={stat.label}
+                className="bg-surface shadow-depth flex flex-col gap-1 rounded-lg p-5 sm:p-6"
+                {...scrub(index)}
+              >
+                <span className="font-display text-accent-text text-[clamp(2rem,1.5rem+1.6vw,3rem)] leading-none font-extrabold tracking-tight tabular-nums">
+                  {stat.value}
+                </span>
+                <span className="text-muted text-sm sm:text-[0.9375rem]">{stat.label}</span>
+              </li>
+            ))}
+          </ul>
+          <StoryHeading id="why-heading" eyebrow={t(page.why.eyebrow)} title={t(page.why.title)} />
+          <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-2">
+            <div
+              className="bg-accent text-on-accent flex flex-col justify-between gap-10 rounded-xl p-8 sm:p-10 lg:row-span-2"
+              {...scrub(0)}
+            >
+              <div className="flex flex-col gap-4">
+                <IconDisc icon={Trophy} className="bg-on-accent/15" />
+                <h3 className="text-title font-bold">{t(page.why.resultsTitle)}</h3>
+              </div>
+              <div className="flex flex-col gap-3">
+                <p className="font-display text-[clamp(5rem,2.8rem+7vw,9.5rem)] leading-[0.85] font-extrabold tracking-[-0.05em] tabular-nums">
+                  {school.waecCreditRate}%
+                </p>
+                <p className="max-w-md text-lg">{resultsBody}</p>
+              </div>
+            </div>
+            <div
+              className="scheme-sun bg-sun flex flex-col gap-3 rounded-xl p-8 sm:p-9"
+              {...scrub(1)}
+            >
+              <IconDisc icon={Atom} className="bg-fg/10" />
+              <h3 className="text-title text-fg font-bold">{t(page.why.streamsTitle)}</h3>
+              <p className="text-muted">{t(page.why.streamsBody)}</p>
+              <Link
+                href="/academics"
+                className="text-fg mt-auto inline-flex min-h-11 items-center gap-1.5 self-start font-bold underline decoration-2 underline-offset-4"
+              >
+                {t(page.why.streamsLink)}
+                <ArrowRight aria-hidden size={16} strokeWidth={2} />
+              </Link>
+            </div>
+            <div
+              className="bg-canvas-raised flex flex-col gap-3 rounded-xl p-8 sm:p-9"
+              {...scrub(2)}
+            >
+              <IconDisc icon={GraduationCap} className="bg-accent-soft text-accent-text" />
+              <h3 className="text-title text-fg font-bold">{t(page.why.portalTitle)}</h3>
+              <p className="text-muted">{t(page.why.portalBody)}</p>
+              <Link
+                href="/portal/login"
+                className="text-accent-text mt-auto inline-flex min-h-11 items-center gap-1.5 self-start font-bold underline decoration-2 underline-offset-4"
+              >
+                {t(page.why.portalLink)}
+                <ArrowRight aria-hidden size={16} strokeWidth={2} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'how',
+      bg: '--color-canvas-raised',
+      labelledBy: 'how-heading',
+      content: (
+        <div className={cn(FRAME, 'py-24')}>
+          <StoryHeading
+            id="how-heading"
+            eyebrow={t(admissions.steps.eyebrow ?? '')}
+            title={t(admissions.steps.title)}
+            action={
+              <IntentLink href="/admissions" className={buttonClasses('secondary', 'sm')}>
+                {t(page.cta.buttonLabel)} <ArrowRight aria-hidden size={16} strokeWidth={2} />
+              </IntentLink>
+            }
+          />
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step, index) => (
+              <li
+                key={`${index}-${step.title}`}
+                className="bg-surface shadow-depth flex flex-col gap-3 rounded-lg p-7"
+                {...scrub(index)}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'font-display grid size-13 place-items-center rounded-full text-xl font-extrabold',
+                    index === steps.length - 1 ? 'bg-sun text-on-sun' : 'bg-accent text-on-accent',
+                  )}
+                >
+                  {index + 1}
+                </span>
+                <h3 className="text-fg text-lg font-bold">{t(step.title)}</h3>
+                <p className="text-muted">{t(step.body)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ),
+    },
+    {
+      key: 'pictures',
+      bg: '--color-canvas',
+      labelledBy: 'pictures-heading',
+      content: (
+        <div className={cn(FRAME, 'py-24')}>
+          <StoryHeading
+            id="pictures-heading"
+            eyebrow={t(page.pictures.eyebrow ?? '')}
+            title={t(page.pictures.title)}
+            action={
+              <IntentLink href="/gallery" className={buttonClasses('secondary', 'sm')}>
+                See the gallery <ArrowRight aria-hidden size={16} strokeWidth={2} />
+              </IntentLink>
+            }
+          />
+          <div className="grid gap-4 md:grid-cols-[1.6fr_1fr] md:grid-rows-2">
+            {pictures.map((item, position) => {
+              const figure = (
+                <>
+                  <ServerImage
+                    src={item.src}
+                    alt={item.alt}
+                    fill
+                    sizes={
+                      position === 0
+                        ? '(min-width: 768px) 60vw, 100vw'
+                        : '(min-width: 768px) 38vw, 100vw'
+                    }
+                    quality={imageQuality(lite)}
+                    className="ease-out-expo object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute inset-x-4 bottom-4 flex flex-col items-start gap-1.5">
+                    <span className="bg-paper text-ink font-display rounded-2xl px-4 py-2 text-base leading-snug font-bold shadow-md sm:text-lg">
+                      {item.caption}
+                    </span>
+                    {item.credit ? (
+                      <span className="bg-paper/90 text-ink rounded-full px-3 py-1 text-xs">
+                        {item.credit}
+                      </span>
+                    ) : null}
+                  </span>
+                </>
+              );
+              const frame = cn(
+                'group relative block h-full overflow-hidden rounded-xl',
+                position === 0 ? 'min-h-[22rem] md:min-h-[34rem]' : 'min-h-[16rem]',
+              );
+              return (
+                <div
+                  key={item.key}
+                  className={cn(position === 0 && 'md:row-span-2')}
+                  {...scrub(position)}
+                >
+                  {item.href ? (
+                    <IntentLink
+                      href={item.href}
+                      className={cn(
+                        frame,
+                        'focus-visible:ring-accent outline-none focus-visible:ring-2',
+                      )}
+                    >
+                      {figure}
+                    </IntentLink>
+                  ) : (
+                    <figure className={cn(frame, 'm-0')}>{figure}</figure>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'term',
+      bg: '--color-canvas-raised',
+      labelledBy: 'news-heading',
+      content: (
+        <div className={cn(FRAME, 'grid gap-14 py-24 lg:grid-cols-[1.7fr_1fr]')}>
+          <div>
+            <StoryHeading
+              id="news-heading"
+              eyebrow={t(page.news.eyebrow ?? '')}
+              title={t(page.news.title)}
+              action={
+                <IntentLink href="/news" className={buttonClasses('secondary', 'sm')}>
+                  All news
+                </IntentLink>
+              }
+            />
+            {news.length === 0 ? (
+              <EmptyState icon={CalendarDays} title="No news yet">
+                Stories from the classroom and the sports field will appear here.
+              </EmptyState>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {news.map((post, index) => (
+                  <div
+                    key={post.id}
+                    className={cn('relative', index === 0 && 'md:col-span-2')}
+                    {...scrub(index)}
+                  >
+                    <NewsCard post={post} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-col gap-5" {...scrub(1)}>
+            <div className="flex flex-col gap-2">
+              {page.calendar.eyebrow ? <Eyebrow>{t(page.calendar.eyebrow)}</Eyebrow> : null}
+              <h2 className="text-title text-fg font-extrabold">{t(page.calendar.title)}</h2>
+              <p className="text-muted">{t(page.calendar.intro)}</p>
+            </div>
+            {events.length === 0 ? (
+              <p className="text-muted">
+                Next term&apos;s dates will be published before the holiday.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {events.map((event) => (
+                  <EventRow key={event.id} event={event} />
+                ))}
+              </ul>
+            )}
+            <IntentLink href="/events" className={buttonClasses('secondary', 'md', 'self-start')}>
+              Full calendar
+            </IntentLink>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'values',
+      bg: '--color-canvas',
+      labelledBy: 'values-heading',
+      content: (
+        <div className={cn(FRAME, 'py-24')}>
+          {/* The bead lines up with the label inside the yellow block. */}
+          <div className="relative [--marker-top:3rem]">
+            <StoryMarker />
+            <div className="scheme-sun bg-sun flex flex-col gap-10 rounded-2xl p-8 sm:p-12">
+              <div className="flex max-w-3xl flex-col gap-3">
+                <Eyebrow>{t(page.values.eyebrow ?? 'Our motto')}</Eyebrow>
+                <h2
+                  id="values-heading"
+                  className="font-display text-fg text-[clamp(2.25rem,1.4rem+3.4vw,4.5rem)] leading-[1.02] font-extrabold tracking-[-0.035em]"
+                >
+                  {school.motto}
+                </h2>
+              </div>
+              <ol className="grid gap-4 md:grid-cols-3">
+                {about.values.items.map((value, index) => (
+                  <li
+                    key={`${index}-${value.title}`}
+                    className="bg-surface flex flex-col gap-2 rounded-lg p-6"
+                    {...scrub(index)}
+                  >
+                    <span
+                      aria-hidden
+                      className="bg-fg text-sun font-display grid size-10 place-items-center rounded-full font-extrabold"
+                    >
+                      {index + 1}
+                    </span>
+                    <h3 className="text-fg text-lg font-bold">{value.title}</h3>
+                    <p className="text-muted text-[0.9375rem]">{value.body}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    ...(testimonials.length > 0
+      ? [
+          {
+            key: 'words',
+            bg: '--color-canvas-raised',
+            labelledBy: 'testimonials-heading',
+            content: (
+              <div className={cn(FRAME, 'py-24')}>
+                <StoryHeading
+                  id="testimonials-heading"
+                  eyebrow="In their words"
+                  title="What families say"
+                />
+                <ul className="grid gap-4 md:grid-cols-3">
+                  {testimonials.map((row, index) => (
+                    <li
+                      key={row.id}
+                      className="bg-surface shadow-depth flex flex-col gap-4 rounded-lg p-7"
+                      {...scrub(index)}
+                    >
+                      <Quote
+                        aria-hidden
+                        size={24}
+                        strokeWidth={1.75}
+                        className="text-accent-text"
+                      />
+                      <figure className="flex flex-1 flex-col justify-between gap-4">
+                        <blockquote className="text-fg text-lg leading-relaxed">
+                          “{row.quote}”
+                        </blockquote>
+                        <figcaption className="text-sm">
+                          <span className="text-fg block font-bold">{row.name}</span>
+                          <span className="text-muted">{row.role}</span>
+                        </figcaption>
+                      </figure>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ),
+          } satisfies StorySectionDef,
+        ]
+      : []),
+    {
+      key: 'admissions',
+      bg: '--color-forest',
+      labelledBy: 'cta-heading',
+      content: (
+        <div
+          className={cn(
+            FRAME,
+            'grid gap-12 pt-24 pb-28 scheme-dark lg:grid-cols-[1.3fr_1fr] lg:items-center',
+          )}
+        >
+          <div className="relative flex flex-col gap-5" {...scrub(0)}>
+            <StoryMarker />
+            <Eyebrow>Admissions</Eyebrow>
+            <h2 id="cta-heading" className="text-headline text-fg">
+              {school.admissionsOpen ? t(page.cta.openTitle) : t(page.cta.closedTitle)}
+            </h2>
+            <p className="text-muted max-w-xl text-lg">{t(page.cta.body)}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <IntentLink href="/admissions/apply" className={buttonClasses('gold', 'lg')}>
+                {t(page.hero.primaryLabel)}
+                <ArrowRight aria-hidden size={20} strokeWidth={2} />
+              </IntentLink>
+              <IntentLink href="/admissions" className={buttonClasses('secondary', 'lg')}>
+                {t(page.cta.buttonLabel)}
+              </IntentLink>
+            </div>
+          </div>
+          {/* A plain form: it works before (and without) any JavaScript, and opens
+              the status page with the reference filled in. */}
+          <form
+            action="/admissions/status"
+            method="get"
+            className="bg-surface border-line flex flex-col gap-4 rounded-xl border p-7 sm:p-8"
+            {...scrub(1)}
+          >
+            <h3 className="text-title text-fg font-bold">Already applied?</h3>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="home-reference" className="text-fg text-sm font-medium">
+                Application reference
+              </label>
+              <input
+                id="home-reference"
+                name="reference"
+                required
+                pattern="[Nn][Hh][Cc]-[0-9]{2}-[0-9]{5}"
+                title="Like NHC-27-00123"
+                placeholder="NHC-27-00123"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby="home-reference-hint"
+                className="border-line-strong bg-surface-strong text-fg placeholder:text-subtle focus-visible:border-accent focus-visible:ring-accent/40 min-h-12 w-full rounded-md border-2 px-4 py-2.5 text-[1rem] outline-none focus-visible:ring-2"
+              />
+              <p id="home-reference-hint" className="text-subtle text-sm">
+                It is on the email we sent when you applied.
+              </p>
+            </div>
+            <button type="submit" className={buttonClasses('paper', 'md')}>
+              Check status
+            </button>
+          </form>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <>
@@ -72,236 +604,9 @@ export default async function HomePage() {
         }}
       />
       <PrefetchNext href="/admissions/apply" />
-      {/* Full screen: the photos run edge to edge and up behind the floating header.
-          Chrome ignores a photo that fills the screen when timing the largest paint
-          (LCP), so the headline is what counts: its card moves in already visible. */}
-      <div className="-mt-(--site-header-h)">
-        <PhotoSlider
-          label="School life in pictures"
-          variant="hero"
-          lite={lite}
-          slides={slidesFromContent(page.hero.slides, images, {
-            sizes: '100vw',
-            lite,
-            priority: true,
-          })}
-        >
-          <div
-            className={cn(
-              FRAME,
-              'relative z-10 flex h-full min-h-[inherit] items-end pt-[calc(var(--site-header-h)+12rem)] pb-24 sm:pb-28 lg:items-center lg:pt-[calc(var(--site-header-h)+2rem)]',
-            )}
-          >
-            <div className="glass-strong bg-canvas/90 rise-move flex max-w-xl flex-col gap-4 rounded-xl p-6 sm:p-8">
-              <Eyebrow>
-                {school.admissionsOpen
-                  ? `Admissions open for ${school.admissionsSession}`
-                  : 'Secondary school · JSS 1 to SSS 3'}
-              </Eyebrow>
-              <h1 className="text-fg text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] leading-[1.06] font-bold tracking-tight">
-                {t(page.hero.title)}
-              </h1>
-              <p className="text-muted text-lg leading-relaxed">{t(page.hero.intro)}</p>
-              <div className="flex flex-wrap items-center gap-3">
-                <IntentLink href="/admissions/apply" className={buttonClasses('primary', 'lg')}>
-                  {t(page.hero.primaryLabel)}{' '}
-                  <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
-                </IntentLink>
-                <IntentLink
-                  href="/contact?topic=VISIT"
-                  className="text-accent-text inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold underline-offset-4 hover:underline"
-                >
-                  {t(page.hero.secondaryLabel)}
-                </IntentLink>
-              </div>
-              <div className="border-line grid grid-cols-3 gap-3 border-t pt-4">
-                <Stat label="WAEC credits" value={`${school.waecCreditRate}%`} />
-                <Stat label="Students" value={formatNumber(school.studentCount)} />
-                <Stat label="Per teacher" value={ratio ? `1:${ratio}` : '-'} />
-              </div>
-            </div>
-          </div>
-        </PhotoSlider>
-      </div>
-
-      <Section labelledBy="why-heading" className="mt-10">
-        <SectionHeading id="why-heading" eyebrow={t(page.why.eyebrow)} title={t(page.why.title)} />
-        <div className="grid grid-flow-dense auto-rows-[minmax(11rem,auto)] gap-4 md:grid-cols-4">
-          <Card holo className="flex flex-col justify-between gap-6 md:col-span-2 md:row-span-2">
-            <div className="flex flex-col gap-3">
-              <span className="bg-gold-soft text-gold grid size-11 place-items-center rounded-md">
-                <Trophy aria-hidden size={24} strokeWidth={1.75} />
-              </span>
-              <h3 className="text-title text-fg">{t(page.why.resultsTitle)}</h3>
-              <p className="text-muted">{t(page.why.resultsBody)}</p>
-            </div>
-            <p className="text-fg text-[clamp(3.5rem,2.5rem+4vw,6rem)] leading-none font-bold tracking-tight tabular-nums">
-              {school.waecCreditRate}
-              <span className="text-gold">%</span>
-            </p>
-          </Card>
-          <Card className="flex flex-col gap-3 md:col-span-2">
-            <span className="bg-accent-soft text-accent-text grid size-11 place-items-center rounded-md">
-              <Atom aria-hidden size={24} strokeWidth={1.75} />
-            </span>
-            <h3 className="text-fg text-lg font-semibold">{t(page.why.streamsTitle)}</h3>
-            <p className="text-muted text-[0.9375rem]">{t(page.why.streamsBody)}</p>
-            <Link
-              href="/academics"
-              className="text-accent-text mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-            >
-              {t(page.why.streamsLink)} <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
-            </Link>
-          </Card>
-          <Card className="flex flex-col gap-2">
-            <Users aria-hidden size={24} strokeWidth={1.75} className="text-accent-text" />
-            <Stat
-              label="Students per teacher"
-              value={ratio ? `${ratio}` : '-'}
-              hint="Small classes, known by name"
-            />
-          </Card>
-          <Card className="flex flex-col gap-2">
-            <BookOpenCheck aria-hidden size={24} strokeWidth={1.75} className="text-accent-text" />
-            <Stat
-              label="Clubs and societies"
-              value={school.clubCount}
-              hint="From robotics to drama"
-            />
-          </Card>
-          <Card className="flex flex-col gap-3 md:col-span-2">
-            <span className="text-subtle inline-flex items-center gap-2 text-sm font-medium">
-              <CalendarDays aria-hidden size={16} strokeWidth={1.75} /> Coming up next
-            </span>
-            {nextEvent ? (
-              <>
-                <h3 className="text-fg text-lg font-semibold">{nextEvent.title}</h3>
-                <p className="text-muted text-[0.9375rem]">{nextEvent.summary}</p>
-                <Link
-                  href="/events"
-                  className="text-accent-text mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-                >
-                  See the full calendar <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
-                </Link>
-              </>
-            ) : (
-              <p className="text-muted">The calendar for next term will be published soon.</p>
-            )}
-          </Card>
-          <Card className="flex flex-col gap-3 md:col-span-2">
-            <span className="bg-accent-soft text-accent-text grid size-11 place-items-center rounded-md">
-              <GraduationCap aria-hidden size={24} strokeWidth={1.75} />
-            </span>
-            <h3 className="text-fg text-lg font-semibold">{t(page.why.portalTitle)}</h3>
-            <p className="text-muted text-[0.9375rem]">{t(page.why.portalBody)}</p>
-            <Link
-              href="/portal/login"
-              className="text-accent-text mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-            >
-              {t(page.why.portalLink)} <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
-            </Link>
-          </Card>
-        </div>
-      </Section>
-
-      <Section labelledBy="news-heading" className="mt-24">
-        <SectionHeading
-          id="news-heading"
-          eyebrow={t(page.news.eyebrow)}
-          title={t(page.news.title)}
-          action={
-            <Link href="/news" className={buttonClasses('secondary', 'sm')}>
-              All news
-            </Link>
-          }
-        />
-        {news.length === 0 ? (
-          <Card>
-            <EmptyState icon={BookOpenCheck} title="No news yet">
-              Stories from the classroom and the sports field will appear here.
-            </EmptyState>
-          </Card>
-        ) : (
-          <RevealGroup as="div" className="grid gap-4 md:grid-cols-3">
-            {news.map((post) => (
-              <RevealItem as="div" key={post.id} className="relative">
-                <NewsCard post={post} />
-              </RevealItem>
-            ))}
-          </RevealGroup>
-        )}
-      </Section>
-
-      <HomeGallery
-        lite={lite}
-        className="mt-24"
-        eyebrow={t(page.pictures.eyebrow)}
-        title={t(page.pictures.title)}
-      />
-
-      <Section labelledBy="calendar-heading" className="mt-24">
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
-          <div>
-            <SectionHeading
-              id="calendar-heading"
-              eyebrow={t(page.calendar.eyebrow)}
-              title={t(page.calendar.title)}
-            >
-              {t(page.calendar.intro)}
-            </SectionHeading>
-            <Link href="/events" className={buttonClasses('secondary', 'md')}>
-              Full calendar
-            </Link>
-          </div>
-          {events.length === 0 ? (
-            <Card>
-              <EmptyState icon={CalendarDays} title="Nothing scheduled yet">
-                Next term&apos;s dates will be published before the holiday.
-              </EmptyState>
-            </Card>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {events.map((event) => (
-                <EventRow key={event.id} event={event} />
-              ))}
-            </ul>
-          )}
-        </div>
-      </Section>
-
-      <Section labelledBy="values-heading" className="mt-24">
-        <SectionHeading id="values-heading" eyebrow={t(page.values.eyebrow)} title={school.motto} />
-        <RevealGroup as="div" className="grid gap-4 md:grid-cols-3">
-          {about.values.items.map((value, index) => (
-            <RevealItem as="div" key={`${index}-${value.title}`}>
-              <Card className="flex h-full flex-col gap-2">
-                <Badge tone={index === 1 ? 'gold' : 'accent'}>0{index + 1}</Badge>
-                <h3 className="text-fg text-lg font-semibold">{value.title}</h3>
-                <p className="text-muted text-[0.9375rem]">{value.body}</p>
-              </Card>
-            </RevealItem>
-          ))}
-        </RevealGroup>
-      </Section>
-
-      <Testimonials className="mt-24" />
-
-      <Section className="mt-24">
-        <Card
-          holo
-          className="flex flex-col items-start gap-5 rounded-xl p-8 sm:p-12 md:flex-row md:items-center md:justify-between"
-        >
-          <div className="flex max-w-2xl flex-col gap-3">
-            <h2 className="text-headline text-fg">
-              {school.admissionsOpen ? t(page.cta.openTitle) : t(page.cta.closedTitle)}
-            </h2>
-            <p className="text-muted">{t(page.cta.body)}</p>
-          </div>
-          <IntentLink href="/admissions" className={buttonClasses('primary', 'lg')}>
-            {t(page.cta.buttonLabel)} <ArrowRight aria-hidden size={20} strokeWidth={1.75} />
-          </IntentLink>
-        </Card>
-      </Section>
+      {/* Full screen from the very top (behind the floating header) down to the
+          footer, which follows straight on. */}
+      <Story sections={sections} className="-mt-(--site-header-h) -mb-24" />
     </>
   );
 }

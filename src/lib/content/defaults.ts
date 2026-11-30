@@ -10,6 +10,7 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
   home: {
     hero: {
       title: 'Where curious minds grow into confident leaders',
+      highlight: 'confident leaders',
       intro:
         '{school} is a co-educational day secondary school in Lagos. For over {years} years we have paired strong Nigerian curriculum teaching with science, technology and the arts.',
       primaryLabel: 'Apply for admission',
@@ -38,7 +39,15 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
       portalLink: 'Open the student portal',
     },
     news: { eyebrow: 'News', title: 'Life at the school this term' },
-    pictures: { eyebrow: 'Gallery', title: 'Life in pictures' },
+    pictures: {
+      eyebrow: 'Student life',
+      title: 'Life in pictures',
+      photos: [
+        { image: 'builtin:culture-dancers', caption: 'Cultural Day on the sports field' },
+        { image: 'builtin:lab-practical', caption: 'Practicals in the new laboratories' },
+        { image: 'builtin:class-map-of-nigeria', caption: 'Geography: the 36 states' },
+      ],
+    },
     calendar: {
       eyebrow: 'Calendar',
       title: 'Dates for your diary',

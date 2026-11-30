@@ -28,21 +28,24 @@ export const PageHero = ({
   actions?: ReactNode;
   aside?: ReactNode;
 }) => (
-  <div
-    className={cn(
-      FRAME,
-      'grid gap-10 pt-14 pb-10 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center',
-    )}
-  >
-    <div className="rise-in flex flex-col gap-5">
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h1 className="text-display text-fg font-bold">{title}</h1>
-      {children ? (
-        <div className="text-muted max-w-2xl text-lg leading-relaxed">{children}</div>
-      ) : null}
-      {actions ? <div className="mt-2 flex flex-wrap items-center gap-3">{actions}</div> : null}
+  // A mint band that runs up behind the floating header, like the home page's photo.
+  <div className="bg-canvas-raised -mt-(--site-header-h) pt-(--site-header-h)">
+    <div
+      className={cn(
+        FRAME,
+        'grid gap-10 pt-12 pb-14 sm:pt-16 sm:pb-20 lg:grid-cols-[1.15fr_1fr] lg:items-center',
+      )}
+    >
+      <div className="rise-in flex flex-col gap-5">
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h1 className="text-display text-fg font-extrabold">{title}</h1>
+        {children ? (
+          <div className="text-muted max-w-2xl text-lg leading-relaxed">{children}</div>
+        ) : null}
+        {actions ? <div className="mt-2 flex flex-wrap items-center gap-3">{actions}</div> : null}
+      </div>
+      {aside ? <div className="rise-move">{aside}</div> : null}
     </div>
-    {aside ? <div className="rise-move">{aside}</div> : null}
   </div>
 );
 

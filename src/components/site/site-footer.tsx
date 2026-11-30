@@ -10,15 +10,17 @@ import { Crest } from './crest';
 import { LowDataToggle } from './low-data-toggle';
 
 export const SiteFooter = ({ school, lite }: { school: SchoolProfile; lite: boolean }) => (
-  <footer className={cn(FRAME, 'mt-24 pb-10')}>
-    <div className="glass rounded-xl p-6 sm:p-8">
-      <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+  <footer className="bg-ink mt-24 scheme-dark">
+    <div className={cn(FRAME, 'py-14 sm:py-16')}>
+      <div className="grid gap-10 md:grid-cols-[1.3fr_0.8fr_1.4fr]">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2.5">
             <Crest />
-            <p className="text-fg text-lg font-bold">{school.schoolName}</p>
+            <p className="text-fg font-display text-xl font-extrabold tracking-tight">
+              {school.schoolName}
+            </p>
           </div>
-          <p className="text-muted text-sm italic">“{school.motto}”</p>
+          <p className="text-gold text-sm font-semibold">{school.motto}</p>
           <ul className="text-muted flex flex-col gap-2 text-sm">
             <li className="flex gap-2">
               <MapPin aria-hidden size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" />
@@ -61,7 +63,7 @@ export const SiteFooter = ({ school, lite }: { school: SchoolProfile; lite: bool
         </nav>
         <div>
           <h2 className="text-fg mb-3 text-sm font-semibold">Quick links</h2>
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
             {[
               { href: '/admissions/apply', label: 'Apply online' },
               { href: '/admissions/status', label: 'Check application status' },

@@ -34,7 +34,14 @@ const merge = <K extends ContentPageKey>(page: K, stored: unknown): ContentOf<K>
   const result: Record<string, unknown> = {};
   for (const section of Object.keys(CONTENT_PAGES[page].sections)) {
     const schema = sectionSchemaFor(page, section);
-    const parsed = schema?.safeParse(saved[section]);
+    // A section saved before a field was added lacks that field: fill it from
+    // the defaults, so adding a field never hides what a school has written.
+    const stored = saved[section];
+    const complete =
+      stored && typeof stored === 'object'
+        ? { ...(defaults[section] as object), ...stored }
+        : undefined;
+    const parsed = schema?.safeParse(complete);
     result[section] = parsed?.success ? parsed.data : defaults[section];
   }
   return result as ContentOf<K>;

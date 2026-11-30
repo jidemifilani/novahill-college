@@ -118,6 +118,38 @@ describe('media library', () => {
   });
 });
 
+describe('content saved before a field existed', () => {
+  beforeEach(resetDatabase);
+
+  it('keeps the saved words and fills only the new field', async () => {
+    const { highlight: _highlight, ...oldHero } = DEFAULT_CONTENT.home.hero;
+    const { photos: _photos, ...oldPictures } = DEFAULT_CONTENT.home.pictures;
+    await db.setting.create({
+      data: {
+        key: 'content.home',
+        value: {
+          hero: { ...oldHero, title: 'Our own headline' },
+          pictures: { ...oldPictures, title: 'Our own pictures heading' },
+        },
+      },
+    });
+    const home = await getPageContent('home');
+    expect(home.hero.title).toBe('Our own headline');
+    expect(home.hero.highlight).toBe(DEFAULT_CONTENT.home.hero.highlight);
+    expect(home.pictures.title).toBe('Our own pictures heading');
+    expect(home.pictures.photos).toEqual(DEFAULT_CONTENT.home.pictures.photos);
+  });
+
+  it('still falls back for a section that is truly broken', async () => {
+    await db.setting.create({
+      data: { key: 'content.home', value: { hero: { title: 42 }, cta: 'nonsense' } },
+    });
+    const home = await getPageContent('home');
+    expect(home.hero).toEqual(DEFAULT_CONTENT.home.hero);
+    expect(home.cta).toEqual(DEFAULT_CONTENT.home.cta);
+  });
+});
+
 describe('news cover photos', () => {
   beforeEach(resetDatabase);
 

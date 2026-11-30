@@ -3,10 +3,11 @@ import { ViewTransition, type ReactNode } from 'react';
 
 import { HoverSheen } from '@/components/motion/hover-sheen';
 import { Badge, Card, Eyebrow, FRAME } from '@/components/ui/surface';
-import { HoloArt } from '@/components/ui/holo-art';
+import { ServerImage } from '@/components/ui/server-image';
 import { EVENT_CATEGORY_LABEL, NEWS_CATEGORY_LABEL } from '@/lib/labels';
 import { cn, dateChip, formatDate, formatTime } from '@/lib/utils';
 import type { EventItem, NewsCard as NewsCardData } from '@/server/content-service';
+import type { ResolvedImage } from '@/server/site-content';
 
 import { IntentLink } from './intent-link';
 
@@ -74,6 +75,35 @@ export const SectionHeading = ({
   </div>
 );
 
+/**
+ * A story's cover photo: the one chosen in the news editor, or a built-in photo
+ * that matches the headline (lib/news-photo.ts). On a card it is decorative,
+ * because the headline beside it says the same thing; on the story itself it
+ * carries its description, and its credit goes in a caption.
+ */
+export const NewsCover = ({
+  cover,
+  sizes,
+  decorative = false,
+  eager = false,
+  className,
+}: {
+  cover: ResolvedImage;
+  sizes: string;
+  decorative?: boolean;
+  eager?: boolean;
+  className?: string;
+}) => (
+  <ServerImage
+    src={cover.src}
+    alt={decorative ? '' : cover.alt}
+    fill
+    sizes={sizes}
+    eager={eager}
+    className={cn('object-cover', className)}
+  />
+);
+
 export const NewsCard = ({ post, large = false }: { post: NewsCardData; large?: boolean }) => (
   <Card
     as="article"
@@ -82,10 +112,17 @@ export const NewsCard = ({ post, large = false }: { post: NewsCardData; large?: 
   >
     <HoverSheen />
     <ViewTransition name={`news-cover-${post.slug}`} share="morph" default="none">
-      <div className={cn('relative overflow-hidden', large ? 'aspect-[16/8]' : 'aspect-[16/9]')}>
-        <HoloArt
-          seed={post.slug}
-          className="ease-out-expo transition-transform duration-500 group-hover:scale-[1.03]"
+      <div
+        className={cn(
+          'bg-surface-strong relative overflow-hidden',
+          large ? 'aspect-[16/8]' : 'aspect-[16/9]',
+        )}
+      >
+        <NewsCover
+          cover={post.cover}
+          decorative
+          sizes={large ? '(min-width: 768px) 66vw, 100vw' : '(min-width: 768px) 33vw, 100vw'}
+          className="ease-out-expo transition-transform duration-500 group-hover:scale-[1.04]"
         />
       </div>
     </ViewTransition>

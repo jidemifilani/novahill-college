@@ -2,8 +2,11 @@
 
 import { lazyResolver } from '@/components/forms/lazy-resolver';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { ImagePickerField } from '@/components/admin/content/image-picker';
+import type { LibraryImage } from '@/components/admin/content/media-uploader';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
@@ -21,12 +24,18 @@ export const NewsForm = ({
   postId,
   defaults,
   canPublish,
+  library,
+  canUpload,
 }: {
   postId?: string;
   defaults: NewsInput;
   canPublish: boolean;
+  /** Pictures for the cover photo: the media library and the built-in photos. */
+  library: LibraryImage[];
+  canUpload: boolean;
 }) => {
   const router = useRouter();
+  const [images, setImages] = useState(library);
   const form = useForm<NewsInput, unknown, NewsOutput>({
     shouldFocusError: false,
     resolver: lazyResolver(() =>
@@ -98,6 +107,26 @@ export const NewsForm = ({
         </Card>
       </div>
       <div className="flex flex-col gap-4">
+        <Card className="flex flex-col gap-5">
+          <Controller
+            control={control}
+            name="coverImage"
+            render={({ field }) => (
+              <ImagePickerField
+                id={id('coverImage')}
+                label="Cover photo"
+                optional
+                hint="Leave empty and a photo is chosen to match the headline."
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                error={formState.errors.coverImage?.message}
+                library={images}
+                onLibraryChange={setImages}
+                canUpload={canUpload}
+              />
+            )}
+          />
+        </Card>
         <Card className="flex flex-col gap-5">
           <Field id={id('category')} label="Category" error={formState.errors.category?.message}>
             <Select {...register('category')}>

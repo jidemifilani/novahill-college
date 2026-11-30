@@ -134,6 +134,7 @@ Staff with the **content.manage** permission (Super Admin, Principal and Communi
 
 - **Style: Campus Bright.** White and mint, school green and sun yellow, Plus Jakarta Sans headings over Inter, pill buttons, solid surfaces; light by default with a matching dark theme. Every colour, radius and font is a token in `src/app/globals.css`; the project `CLAUDE.md` records the decision and the rules (for example, yellow is a fill, never text on white).
 - **The home page is one scroll story.** Each section pins and the next slides over it while the outgoing one fades to the incoming colour; a sun-yellow line down the left edge draws itself as you scroll and lights a bead at each section; content builds in with the scroll. It is CSS scroll timelines plus a few lines of JavaScript (`src/components/site/story.tsx`). Phones get stacked reveals; reduced motion, low-data mode, printing and browsers without scroll timelines get the plain page.
+- **News photos.** A story shows the cover photo chosen in the news editor (media library or built-in photos). With none chosen, `src/lib/news-photo.ts` picks a built-in photo from the words in the headline, then the category. A picture used as a cover cannot be deleted from the media library, and a missing one falls back to the match.
 - **Every other page keeps its own route.** Inner pages open with a mint band behind the floating header, and moving between pages uses the browser's view transitions.
 
 ## Performance

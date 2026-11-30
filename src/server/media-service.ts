@@ -1,12 +1,12 @@
 import 'server-only';
 
-import { ConflictError, NotFoundError, ValidationError } from '@/lib/api/errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/api/errors';
 import { parseWith } from '@/lib/api/validate';
 import { recordAudit } from '@/lib/audit';
 import { mediaRef } from '@/lib/content/image-ref';
 import { CONTENT_PAGES, isContentPageKey } from '@/lib/content/pages';
 import { db } from '@/lib/db';
-import { assertCan } from '@/lib/rbac/guard';
+import { assertCan, canAny } from '@/lib/rbac/guard';
 import { mediaUpdateSchema } from '@/lib/validation/content';
 
 import { encodeWebImage, publicImageFile } from './images';
@@ -38,6 +38,18 @@ export type MediaItem = {
   width: number;
   height: number;
   createdAt: Date;
+};
+
+/**
+ * The pictures to choose from: for the website editor, and for news editors
+ * picking a story's cover. They are already public on the site; uploading and
+ * deleting stay with content.manage.
+ */
+export const listMediaForPicker = async (actor: ServiceActor): Promise<MediaItem[]> => {
+  if (!canAny(actor, ['content.manage', 'news.create', 'news.update'])) {
+    throw new ForbiddenError();
+  }
+  return db.mediaAsset.findMany({ orderBy: { createdAt: 'desc' }, select, take: 500 });
 };
 
 export const listMedia = async (actor: ServiceActor): Promise<MediaItem[]> => {
@@ -156,17 +168,26 @@ export const updateMedia = async (actor: ServiceActor, id: string, input: unknow
   });
 };
 
-/** The editable pages that show this picture. */
+/** The editable pages and news stories that show this picture. */
 export const mediaUsage = async (id: string): Promise<string[]> => {
   const ref = mediaRef(id);
-  const rows = await db.setting.findMany({
-    where: { key: { startsWith: 'content.' } },
-    select: { key: true, value: true },
-  });
-  return rows
-    .filter((row) => JSON.stringify(row.value).includes(ref))
-    .map((row) => row.key.slice('content.'.length))
-    .map((key) => (isContentPageKey(key) ? CONTENT_PAGES[key].title : key));
+  const [rows, stories] = await Promise.all([
+    db.setting.findMany({
+      where: { key: { startsWith: 'content.' } },
+      select: { key: true, value: true },
+    }),
+    db.newsPost.findMany({
+      where: { coverImage: ref, deletedAt: null },
+      select: { title: true },
+    }),
+  ]);
+  return [
+    ...rows
+      .filter((row) => JSON.stringify(row.value).includes(ref))
+      .map((row) => row.key.slice('content.'.length))
+      .map((key) => (isContentPageKey(key) ? CONTENT_PAGES[key].title : key)),
+    ...stories.map((story) => `the news story "${story.title}"`),
+  ];
 };
 
 export const deleteMedia = async (actor: ServiceActor, id: string) => {

@@ -1,4 +1,4 @@
-import { HoloArt } from '@/components/ui/holo-art';
+import { NewsCover } from '@/components/site/blocks';
 import { RoutePanel } from '@/components/ui/route-panel';
 import { Badge } from '@/components/ui/surface';
 import { NEWS_CATEGORY_LABEL } from '@/lib/labels';
@@ -11,7 +11,7 @@ export default async function NewsPanel({ params }: { params: Promise<{ slug: st
   const result = await getPublishedNews(slug);
   // An unknown story falls back to nothing here; the full page shows its 404.
   if (!result) return null;
-  const { post } = result;
+  const { post, cover } = result;
 
   return (
     <RoutePanel path={`/news/${post.slug}`} title={post.title}>
@@ -25,9 +25,16 @@ export default async function NewsPanel({ params }: { params: Promise<{ slug: st
           </time>
         </div>
         <p className="text-muted text-lg">{post.excerpt}</p>
-        <div className="glass aspect-[16/7] overflow-hidden rounded-xl">
-          <HoloArt seed={post.slug} density={20} />
-        </div>
+        {cover ? (
+          <figure className="m-0 flex flex-col gap-2">
+            <div className="bg-surface-strong relative aspect-[16/7] overflow-hidden rounded-xl">
+              <NewsCover cover={cover} sizes="(min-width: 768px) 42rem, 100vw" eager />
+            </div>
+            {cover.credit ? (
+              <figcaption className="text-subtle text-sm">{cover.credit}</figcaption>
+            ) : null}
+          </figure>
+        ) : null}
         <div className="prose-school text-fg text-[1.0625rem] leading-[1.75]">
           {paragraphs(post.body).map((text, index) => (
             <p key={index}>{text}</p>

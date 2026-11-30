@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, ForbiddenError, ValidationError } from '@/lib/api/errors';
 import { DEFAULT_CONTENT } from '@/lib/content/defaults';
 import { db } from '@/lib/db';
+import { newsSchema } from '@/lib/validation/admin';
+import { createNews, getPublishedNews, latestNews, updateNews } from '@/server/content-service';
+import { buildImageLibrary } from '@/server/image-library';
 import { deleteMedia, uploadMedia } from '@/server/media-service';
 import { getPageContent, resolveImages, savePageContent } from '@/server/site-content';
 
@@ -112,5 +115,94 @@ describe('media library', () => {
     await deleteMedia(actor, item.id);
     expect(await db.mediaAsset.count()).toBe(0);
     expect(await db.storedFile.count({ where: { id: item.fileId } })).toBe(0);
+  });
+});
+
+describe('news cover photos', () => {
+  beforeEach(resetDatabase);
+
+  const story = (extra: Record<string, unknown> = {}) => ({
+    title: 'Robotics club takes gold at the State STEM Challenge',
+    excerpt: 'Five students built a solar-powered rover that impressed the judges.',
+    body: 'The team spent two terms designing, building and testing their rover before the final.',
+    category: 'ACADEMICS',
+    publish: true,
+    ...extra,
+  });
+
+  it('matches the headline when no cover is chosen, and survives the form round trip', async () => {
+    const { actor } = await createStaff('communications');
+    // The form sends what the shared schema returns; the server parses that again.
+    const sent = newsSchema.parse(story({ coverImage: '' }));
+    await createNews(actor, JSON.parse(JSON.stringify(sent)));
+
+    expect((await db.newsPost.findFirstOrThrow()).coverImage).toBeNull();
+    const [card] = await latestNews(1);
+    expect(card?.cover.alt).toMatch(/robot rover/i);
+    expect(card?.cover.credit).toBeTruthy();
+    expect((await getPublishedNews(card?.slug ?? ''))?.cover?.alt).toBe(card?.cover.alt);
+  });
+
+  it('saves, shows and audits a chosen cover, and clears it again', async () => {
+    const { actor } = await createStaff('communications');
+    const picture = await uploadMedia(actor, await pictureForm());
+    const post = await createNews(actor, story());
+
+    await updateNews(actor, post.id, story({ coverImage: `media:${picture.id}` }));
+    const [card] = await latestNews(1);
+    expect(card?.cover.src).toBe(`/files/${picture.fileId}`);
+    const entry = await db.auditLog.findFirstOrThrow({
+      where: { entityType: 'NewsPost', action: 'UPDATE' },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(JSON.stringify(entry)).toContain(`media:${picture.id}`);
+
+    await updateNews(actor, post.id, story({ coverImage: '' }));
+    expect((await db.newsPost.findFirstOrThrow()).coverImage).toBeNull();
+  });
+
+  it('refuses a cover that does not exist', async () => {
+    const { actor } = await createStaff('communications');
+    for (const coverImage of [
+      'builtin:no-such-photo',
+      'media:11111111-2222-4333-8444-555555555555',
+      'https://example.com/photo.jpg',
+      'javascript:alert(1)',
+    ]) {
+      await expect(createNews(actor, story({ coverImage })), coverImage).rejects.toBeInstanceOf(
+        ValidationError,
+      );
+    }
+    expect(await db.newsPost.count()).toBe(0);
+  });
+
+  it('protects a picture in use, and never shows a broken cover if one goes missing', async () => {
+    const { actor } = await createStaff('communications');
+    const picture = await uploadMedia(actor, await pictureForm());
+    const post = await createNews(actor, story({ coverImage: `media:${picture.id}` }));
+    await expect(deleteMedia(actor, picture.id)).rejects.toBeInstanceOf(ConflictError);
+
+    // Archived stories do not hold pictures back; restoring one falls back to a match.
+    await db.newsPost.update({ where: { id: post.id }, data: { deletedAt: new Date() } });
+    await deleteMedia(actor, picture.id);
+    await db.newsPost.update({ where: { id: post.id }, data: { deletedAt: null } });
+    const [card] = await latestNews(1);
+    expect(card?.cover.alt).toMatch(/robot rover/i);
+  });
+
+  it('lets news editors choose pictures but not upload them', async () => {
+    const { actor } = await createStaff('communications');
+    await uploadMedia(actor, await pictureForm());
+    const newsOnly = {
+      ...actor,
+      permissions: [...actor.permissions].filter((permission) => permission !== 'content.manage'),
+    };
+    const library = await buildImageLibrary(newsOnly);
+    expect(library.some((image) => image.group === 'media')).toBe(true);
+    expect(library.some((image) => image.group === 'builtin')).toBe(true);
+    await expect(uploadMedia(newsOnly, await pictureForm())).rejects.toBeInstanceOf(ForbiddenError);
+
+    const { actor: bursar } = await createStaff('bursar');
+    await expect(buildImageLibrary(bursar)).rejects.toBeInstanceOf(ForbiddenError);
   });
 });

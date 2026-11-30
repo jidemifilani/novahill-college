@@ -987,6 +987,9 @@ model NewsPost {
   /// Plain text. Blank lines separate paragraphs.
   body        String       @db.Text
   category    NewsCategory @default(COMMUNITY)
+  /// "builtin:<key>" or "media:<uuid>" (lib/content/image-ref.ts). Null: a
+  /// built-in photo is chosen to match the headline (lib/news-photo.ts).
+  coverImage  String?      @db.VarChar(120)
   status      PostStatus   @default(DRAFT)
   featured    Boolean      @default(false)
   publishedAt DateTime?

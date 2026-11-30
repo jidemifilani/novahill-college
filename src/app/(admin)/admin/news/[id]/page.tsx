@@ -12,6 +12,7 @@ import { requireStaffPermission } from '@/lib/auth/guards';
 import { isUuid } from '@/lib/ids';
 import { can } from '@/lib/rbac/guard';
 import { getNewsForEdit } from '@/server/content-service';
+import { buildImageLibrary } from '@/server/image-library';
 
 import { NewsForm } from '../news-form';
 
@@ -28,6 +29,8 @@ export default async function EditNewsPage({ params }: { params: Promise<{ id: s
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
+  // Only editors see the form, so only they need the pictures to choose from.
+  const library = can(user, 'news.update') ? await buildImageLibrary(actorFromUser(user)) : null;
 
   return (
     <>
@@ -64,15 +67,18 @@ export default async function EditNewsPage({ params }: { params: Promise<{ id: s
           </>
         }
       />
-      {can(user, 'news.update') ? (
+      {library ? (
         <NewsForm
           postId={post.id}
           canPublish={can(user, 'news.publish')}
+          library={library}
+          canUpload={can(user, 'content.manage')}
           defaults={{
             title: post.title,
             excerpt: post.excerpt,
             body: post.body,
             category: post.category,
+            coverImage: post.coverImage ?? '',
             featured: post.featured,
             publish: post.status === 'PUBLISHED',
           }}

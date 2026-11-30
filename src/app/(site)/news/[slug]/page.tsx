@@ -4,9 +4,8 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ViewTransition } from 'react';
 
-import { NewsCard } from '@/components/site/blocks';
+import { NewsCard, NewsCover } from '@/components/site/blocks';
 import { JsonLd } from '@/components/site/json-ld';
-import { HoloArt } from '@/components/ui/holo-art';
 import { Badge, Section } from '@/components/ui/surface';
 import { NEWS_CATEGORY_LABEL } from '@/lib/labels';
 import { serverEnv } from '@/lib/env';
@@ -27,7 +26,7 @@ export default async function NewsArticlePage({ params }: Params) {
   const { slug } = await params;
   const result = await getPublishedNews(slug);
   if (!result) notFound();
-  const { post, related } = result;
+  const { post, cover, related } = result;
   const school = await getSchoolProfile();
   const base = serverEnv.APP_URL.replace(/\/$/, '');
 
@@ -41,7 +40,9 @@ export default async function NewsArticlePage({ params }: Params) {
           description: post.excerpt,
           datePublished: post.publishedAt?.toISOString(),
           dateModified: post.updatedAt.toISOString(),
-          image: `${base}/opengraph-image`,
+          image: cover
+            ? `${base}${typeof cover.src === 'string' ? cover.src : cover.src.src}`
+            : `${base}/opengraph-image`,
           mainEntityOfPage: `${base}/news/${post.slug}`,
           author: post.author
             ? { '@type': 'Person', name: `${post.author.firstName} ${post.author.lastName}` }
@@ -71,13 +72,20 @@ export default async function NewsArticlePage({ params }: Params) {
         </header>
       </Section>
 
-      <Section className="mt-8 max-w-5xl">
-        <ViewTransition name={`news-cover-${post.slug}`} share="morph" default="none">
-          <div className="glass aspect-[16/7] overflow-hidden rounded-xl">
-            <HoloArt seed={post.slug} density={20} />
-          </div>
-        </ViewTransition>
-      </Section>
+      {cover ? (
+        <Section className="mt-8 max-w-5xl">
+          <figure className="m-0 flex flex-col gap-2">
+            <ViewTransition name={`news-cover-${post.slug}`} share="morph" default="none">
+              <div className="bg-surface-strong relative aspect-[16/7] overflow-hidden rounded-xl">
+                <NewsCover cover={cover} sizes="(min-width: 1024px) 64rem, 100vw" eager />
+              </div>
+            </ViewTransition>
+            {cover.credit ? (
+              <figcaption className="text-subtle text-sm">{cover.credit}</figcaption>
+            ) : null}
+          </figure>
+        </Section>
+      ) : null}
 
       <Section className="mt-10 max-w-3xl">
         <div className="prose-school text-fg text-[1.0625rem] leading-[1.75]">

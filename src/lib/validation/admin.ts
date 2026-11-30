@@ -88,6 +88,17 @@ export const newsSchema = z.object({
   excerpt: requiredText('a short summary', 300, 20),
   body: requiredText('the article', 20_000, 40),
   category: z.enum(NEWS_CATEGORY_VALUES),
+  /**
+   * "builtin:<key>" or "media:<uuid>"; empty means "match the headline". No
+   * transform to null here: the form sends what this schema returns, and the
+   * server parses it again, so the result must be valid input too.
+   */
+  coverImage: z
+    .string()
+    .trim()
+    .max(120)
+    .regex(/^(?:builtin:[a-z0-9-]+|media:[0-9a-f-]{36})?$/, 'Choose the cover photo again.')
+    .default(''),
   featured: z.boolean().default(false),
   publish: z.boolean().default(false),
 });

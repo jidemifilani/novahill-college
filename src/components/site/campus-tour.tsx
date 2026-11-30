@@ -1,5 +1,7 @@
 import { SectionHeading } from '@/components/site/blocks';
+import { ServerImage } from '@/components/ui/server-image';
 import { Section } from '@/components/ui/surface';
+import { photo } from '@/content/photos';
 import { youtubeId } from '@/lib/youtube';
 import { getOperations } from '@/server/operations-service';
 
@@ -12,11 +14,23 @@ export const CampusTour = async ({ className }: { className?: string }) => {
   return (
     <Section labelledBy="tour-heading" className={className}>
       <SectionHeading id="tour-heading" eyebrow="Visit from anywhere" title="Take the campus tour">
-        Classrooms, laboratories, the sports field and the boarding houses, for families who
-        cannot visit yet.
+        Classrooms, laboratories, the sports field and the boarding houses, for families who cannot
+        visit yet.
       </SectionHeading>
       <div className="max-w-4xl">
-        <VideoTour videoId={videoId} title="Campus tour" />
+        <VideoTour
+          videoId={videoId}
+          title="Campus tour"
+          poster={
+            <ServerImage
+              src={photo('campus-buildings').image}
+              alt=""
+              fill
+              sizes="(min-width: 896px) 56rem, 100vw"
+              className="object-cover"
+            />
+          }
+        />
       </div>
     </Section>
   );

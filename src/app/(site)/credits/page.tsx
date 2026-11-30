@@ -27,8 +27,9 @@ export default async function CreditsPage() {
         <h1 className="text-headline text-fg">Photo credits</h1>
         <p className="text-muted text-lg">
           The photographs on this sample website are shared on Wikimedia Commons by the people
-          below, under the licences shown. They show students and events at other Nigerian schools.
-          Photos in the gallery show their credit under each picture.
+          below, under the licences shown. They show students and events at other schools, most of
+          them in Nigeria. Photos are resized, and some are cropped, to fit the pages. Photos in the
+          gallery show their credit under each picture.
         </p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -32,6 +32,9 @@ import libraryStudyRoomImage from '@/assets/photos/library-study-room.jpg';
 import campusFieldImage from '@/assets/photos/campus-field.jpg';
 import campusBuildingsImage from '@/assets/photos/campus-buildings.jpg';
 import schoolHallImage from '@/assets/photos/school-hall.jpg';
+import roboticsRoverImage from '@/assets/photos/robotics-rover.jpg';
+import debateSessionImage from '@/assets/photos/debate-session.jpg';
+import examWritingImage from '@/assets/photos/exam-writing.jpg';
 
 import { PHOTO_CREDITS, type PhotoCredit, type PhotoKey } from './photo-credits';
 
@@ -65,6 +68,9 @@ const IMAGES: Record<PhotoKey, StaticImageData> = {
   'campus-field': campusFieldImage,
   'campus-buildings': campusBuildingsImage,
   'school-hall': schoolHallImage,
+  'robotics-rover': roboticsRoverImage,
+  'debate-session': debateSessionImage,
+  'exam-writing': examWritingImage,
 };
 
 export type SitePhoto = { image: StaticImageData; alt: string; credit: PhotoCredit };

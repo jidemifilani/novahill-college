@@ -396,7 +396,7 @@ export default async function HomePage() {
                     className={cn('relative', index === 0 && 'md:col-span-2')}
                     {...scrub(index)}
                   >
-                    <NewsCard post={post} />
+                    <NewsCard post={post} large={index === 0} />
                   </div>
                 ))}
               </div>

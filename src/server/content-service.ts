@@ -1,15 +1,19 @@
 import 'server-only';
 import { parseWith } from '@/lib/api/validate';
 
-import { NotFoundError } from '@/lib/api/errors';
+import { NotFoundError, ValidationError } from '@/lib/api/errors';
 import { diffSnapshots, recordAudit } from '@/lib/audit';
+import { builtinRef, parseImageRef } from '@/lib/content/image-ref';
 import { db, type DbClient } from '@/lib/db';
 import { lagosLocalToDate } from '@/lib/dates';
 import { assertCan } from '@/lib/rbac/guard';
+import { autoNewsPhoto } from '@/lib/news-photo';
 import { slugify } from '@/lib/utils';
 import { eventSchema, newsSchema } from '@/lib/validation/admin';
 import type { EventCategory, NewsCategory, Prisma } from '@/generated/prisma/client';
 
+import { findMediaByIds } from './media-service';
+import { resolveImages, type ResolvedImage } from './site-content';
 import { auditActorFor, auditContextFor, type Paginated, type ServiceActor } from './types';
 
 /** Website news and calendar: public reads plus staff CRUD. */
@@ -54,6 +58,8 @@ export type NewsCard = {
   category: NewsCategory;
   featured: boolean;
   publishedAt: Date | null;
+  /** The chosen picture, or a built-in photo that matches the headline. */
+  cover: ResolvedImage;
 };
 
 const newsCardSelect = {
@@ -62,9 +68,54 @@ const newsCardSelect = {
   title: true,
   excerpt: true,
   category: true,
+  coverImage: true,
   featured: true,
   publishedAt: true,
 } as const;
+
+type CoverSource = { slug: string; title: string; category: string; coverImage: string | null };
+
+const autoCoverRef = (post: CoverSource) => builtinRef(autoNewsPhoto(post));
+const chosenCoverRef = (post: CoverSource) =>
+  post.coverImage && parseImageRef(post.coverImage) ? post.coverImage : null;
+
+/**
+ * Resolves each story's cover in one go. A chosen media-library picture that
+ * has since been deleted falls back to the matching built-in photo, so a
+ * story never shows a broken image.
+ */
+export const withCovers = async <T extends CoverSource>(
+  posts: T[],
+): Promise<(Omit<T, 'coverImage'> & { cover: ResolvedImage })[]> => {
+  const images = await resolveImages(
+    posts.flatMap((post) => [chosenCoverRef(post), autoCoverRef(post)].filter(Boolean)),
+  );
+  return posts.map(({ coverImage, ...rest }) => {
+    const source = { ...rest, coverImage } as T;
+    const chosen = chosenCoverRef(source);
+    const cover = (chosen ? images.get(chosen) : undefined) ?? images.get(autoCoverRef(source));
+    if (!cover) throw new Error(`No cover photo for news story ${source.slug}`);
+    return { ...rest, cover };
+  });
+};
+
+/** A cover choice must still exist: built-in keys are known, media must be in the library. */
+const checkedCover = async (ref: string): Promise<string | null> => {
+  if (!ref) return null;
+  const parsed = parseImageRef(ref);
+  if (!parsed) {
+    throw new ValidationError([{ path: 'coverImage', message: 'Choose the cover photo again.' }]);
+  }
+  if (parsed.kind === 'media' && !(await findMediaByIds([parsed.id])).has(parsed.id)) {
+    throw new ValidationError([
+      {
+        path: 'coverImage',
+        message: 'That picture is no longer in the media library. Choose another.',
+      },
+    ]);
+  }
+  return ref;
+};
 
 export const listPublishedNews = async (filters: {
   category?: NewsCategory | undefined;
@@ -85,16 +136,18 @@ export const listPublishedNews = async (filters: {
       select: newsCardSelect,
     }),
   ]);
-  return { total, items, page: filters.page, pageSize: filters.pageSize };
+  return { total, items: await withCovers(items), page: filters.page, pageSize: filters.pageSize };
 };
 
 export const latestNews = async (take = 3): Promise<NewsCard[]> =>
-  db.newsPost.findMany({
-    where: publishedNewsWhere(),
-    orderBy: [{ featured: 'desc' }, { publishedAt: 'desc' }],
-    take,
-    select: newsCardSelect,
-  });
+  withCovers(
+    await db.newsPost.findMany({
+      where: publishedNewsWhere(),
+      orderBy: [{ featured: 'desc' }, { publishedAt: 'desc' }],
+      take,
+      select: newsCardSelect,
+    }),
+  );
 
 export const getPublishedNews = async (slug: string) => {
   const post = await db.newsPost.findFirst({
@@ -108,7 +161,8 @@ export const getPublishedNews = async (slug: string) => {
     take: 2,
     select: newsCardSelect,
   });
-  return { post, related };
+  const [[withCover], relatedCards] = await Promise.all([withCovers([post]), withCovers(related)]);
+  return { post, cover: withCover?.cover ?? null, related: relatedCards };
 };
 
 // ── News: staff ─────────────────────────────────────────────────────────────
@@ -138,6 +192,7 @@ const newsSnapshot = (post: {
   title: string;
   excerpt: string;
   category: string;
+  coverImage: string | null;
   featured: boolean;
   status: string;
   body: string;
@@ -145,6 +200,7 @@ const newsSnapshot = (post: {
   title: post.title,
   excerpt: post.excerpt,
   category: post.category,
+  coverImage: post.coverImage,
   featured: post.featured,
   status: post.status,
   bodyLength: post.body.length,
@@ -154,6 +210,7 @@ export const createNews = async (actor: ServiceActor, input: unknown) => {
   assertCan(actor, 'news.create');
   const data = parseWith(newsSchema, input);
   if (data.publish) assertCan(actor, 'news.publish');
+  const coverImage = await checkedCover(data.coverImage);
 
   return db.$transaction(async (tx) => {
     const post = await tx.newsPost.create({
@@ -163,6 +220,7 @@ export const createNews = async (actor: ServiceActor, input: unknown) => {
         excerpt: data.excerpt,
         body: data.body,
         category: data.category,
+        coverImage,
         featured: data.featured,
         status: data.publish ? 'PUBLISHED' : 'DRAFT',
         publishedAt: data.publish ? new Date() : null,
@@ -188,6 +246,7 @@ export const createNews = async (actor: ServiceActor, input: unknown) => {
 export const updateNews = async (actor: ServiceActor, id: string, input: unknown) => {
   assertCan(actor, 'news.update');
   const data = parseWith(newsSchema, input);
+  const coverImage = await checkedCover(data.coverImage);
 
   return db.$transaction(async (tx) => {
     const existing = await tx.newsPost.findFirst({ where: { id, deletedAt: null } });
@@ -206,6 +265,7 @@ export const updateNews = async (actor: ServiceActor, id: string, input: unknown
         excerpt: data.excerpt,
         body: data.body,
         category: data.category,
+        coverImage,
         featured: data.featured,
         status: wantsPublished ? 'PUBLISHED' : 'DRAFT',
         publishedAt: wantsPublished ? (existing.publishedAt ?? new Date()) : null,

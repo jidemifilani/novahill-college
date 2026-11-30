@@ -244,6 +244,31 @@ export const PHOTO_CREDITS = {
     source:
       'https://commons.wikimedia.org/wiki/File:Mentoring_project_In_Secondary_Schools_2025_-_During_class_session_03.jpg',
   },
+  'robotics-rover': {
+    alt: 'A student-built robot rover on a model street at a secondary school STEM fair',
+    title: 'Images from Stem Fair 2026 for Secondary Schools in Niger Delta (160) (cropped)',
+    author: 'ElemePodcast',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source:
+      'https://commons.wikimedia.org/wiki/File:Images_from_Stem_Fair_2026_for_Secondary_Schools_in_Niger_Delta_(160).jpg',
+  },
+  'debate-session': {
+    alt: 'A student speaking to classmates during a debate in the library',
+    title: 'Library Debate session',
+    author: 'Joshua Olal Believer',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Library_Debate_session.jpg',
+  },
+  'exam-writing': {
+    alt: 'A student in a white shirt filling in an examination answer sheet',
+    title: 'Hand-writing-exam-classroom',
+    author: 'Alison wood',
+    license: 'CC BY 3.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Hand-writing-exam-classroom.jpg',
+  },
 } as const satisfies Record<string, PhotoCredit>;
 
 export type PhotoKey = keyof typeof PHOTO_CREDITS;

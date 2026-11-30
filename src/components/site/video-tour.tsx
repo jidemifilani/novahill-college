@@ -1,17 +1,24 @@
 'use client';
 
 import { Play } from 'lucide-react';
-import { useState } from 'react';
-
-import { HoloArt } from '@/components/ui/holo-art';
+import { useState, type ReactNode } from 'react';
 
 /**
  * Click-to-play facade (recommendation 50). Nothing loads from YouTube until
  * the visitor asks for it: no tracking before consent, and no megabytes of
  * player script for families on limited data. The privacy-enhanced
- * youtube-nocookie.com domain is used when it does load.
+ * youtube-nocookie.com domain is used when it does load. The poster is a
+ * school photo rendered on the server and passed in.
  */
-export const VideoTour = ({ videoId, title }: { videoId: string; title: string }) => {
+export const VideoTour = ({
+  videoId,
+  title,
+  poster,
+}: {
+  videoId: string;
+  title: string;
+  poster: ReactNode;
+}) => {
   const [playing, setPlaying] = useState(false);
 
   return (
@@ -31,14 +38,19 @@ export const VideoTour = ({ videoId, title }: { videoId: string; title: string }
           onClick={() => setPlaying(true)}
           className="group focus-visible:ring-accent absolute inset-0 flex size-full flex-col items-center justify-center gap-4 outline-none focus-visible:ring-2 focus-visible:ring-inset"
         >
-          <HoloArt seed={videoId} className="absolute inset-0 size-full opacity-70" />
+          <span aria-hidden className="absolute inset-0">
+            {poster}
+          </span>
+          <span aria-hidden className="bg-ink/45 absolute inset-0" />
           <span className="bg-accent text-on-accent relative inline-flex size-16 items-center justify-center rounded-full shadow-lg transition-transform duration-150 group-hover:scale-105">
             <Play aria-hidden size={24} strokeWidth={1.75} className="translate-x-0.5" />
           </span>
-          <span className="glass-strong text-fg relative rounded-full px-4 py-2 text-sm font-semibold">
+          <span className="bg-paper text-ink relative rounded-full px-4 py-2 text-sm font-semibold">
             Play: {title}
           </span>
-          <span className="text-muted relative text-xs">Plays from YouTube</span>
+          <span className="bg-paper/90 text-ink relative rounded-full px-3 py-1 text-xs">
+            Plays from YouTube
+          </span>
         </button>
       )}
     </div>

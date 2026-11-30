@@ -25,6 +25,7 @@ export const ImagePickerField = ({
   error,
   library,
   onLibraryChange,
+  canUpload = true,
 }: {
   id: string;
   label: string;
@@ -35,6 +36,8 @@ export const ImagePickerField = ({
   error?: string | undefined;
   library: LibraryImage[];
   onLibraryChange: (images: LibraryImage[]) => void;
+  /** Uploading needs content.manage; others pick from what is there. */
+  canUpload?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -134,19 +137,21 @@ export const ImagePickerField = ({
             }
           >
             <div className="flex max-h-[70dvh] flex-col gap-5 overflow-y-auto pr-1">
-              <details className="border-line rounded-md border p-3">
-                <summary className="text-fg cursor-pointer font-semibold">
-                  Upload a new picture
-                </summary>
-                <div className="mt-3">
-                  <MediaUploader
-                    onUploaded={(image) => {
-                      onLibraryChange([image, ...library]);
-                      choose(image.ref);
-                    }}
-                  />
-                </div>
-              </details>
+              {canUpload ? (
+                <details className="border-line rounded-md border p-3">
+                  <summary className="text-fg cursor-pointer font-semibold">
+                    Upload a new picture
+                  </summary>
+                  <div className="mt-3">
+                    <MediaUploader
+                      onUploaded={(image) => {
+                        onLibraryChange([image, ...library]);
+                        choose(image.ref);
+                      }}
+                    />
+                  </div>
+                </details>
+              ) : null}
               <label className="relative block">
                 <span className="sr-only">Search pictures by description</span>
                 <Search

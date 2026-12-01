@@ -218,6 +218,7 @@ Every page starts from a shared 155 KB (React, Next.js, the header and footer), 
 
 - **Schedule.** The nightly job (`/api/cron/daily`) makes a weekly backup, one the night after each term ends and one the night after each session ends. Admins (`backup.manage`: Super Admin, Principal) can also back up on demand at `/admin/backups`. Kept: 8 weekly, 9 end-of-term, 10 on-demand, every end-of-session.
 - **Contents.** Every school table, including stored files and photos, as gzipped JSON with a SHA-256. Live sign-ins, one-time tokens, rate-limit counters and the payment gateway keys are left out. Password hashes are included so a restore is complete: treat downloaded files as confidential.
+- **The GitHub backup workflow** (`.github/workflows/backup.yml`) refuses to run in a public repository, because anyone could download its files. To use it, run it from a private copy.
 - **Off-site copies.** Backups are stored in the same database. Download the end-of-term and end-of-session files and keep them elsewhere. On Neon, watch the storage quota: each backup is a full copy (about 7 MB for the sample data).
 - **Restoring.** `pnpm backup:restore <file> --dry-run` checks a file. `pnpm backup:restore <file> --confirm <database name> --wipe` replaces the school's data in one transaction; without `--wipe` it only restores into an empty database (after `pnpm prisma migrate deploy`). Everyone signs in again afterwards, and the payment keys must be entered again.
 

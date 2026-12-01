@@ -27,7 +27,6 @@ import {
   Mail,
   Megaphone,
   MessageSquareQuote,
-  MessagesSquare,
   Menu as MenuIcon,
   NotebookPen,
   Newspaper,
@@ -68,7 +67,8 @@ const ICONS = {
   dashboard: LayoutDashboard,
   admissions: ClipboardList,
   messages: Mail,
-  whatsapp: MessagesSquare,
+  // Shared with testimonials: every icon here is in every staff page's first download.
+  whatsapp: MessageSquareQuote,
   students: Users,
   results: FileSpreadsheet,
   academics: BookMarked,

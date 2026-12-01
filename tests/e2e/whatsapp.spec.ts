@@ -51,11 +51,15 @@ test.describe('WhatsApp bot', () => {
     const say = async (text: string) => {
       await page.getByRole('textbox', { name: 'Your message' }).fill(text);
       await page.keyboard.press('Enter');
+      // One message at a time: the next is taken once this one is answered.
+      await expect(chat.getByText(text, { exact: true }).last()).toBeVisible();
+      await expect(page.getByText('The bot is typing…')).toHaveCount(0);
     };
 
     await say('Hello');
     await expect(chat.getByText('1. How to apply')).toBeVisible();
     await chat.getByRole('button', { name: 'School fees' }).click();
+    await expect(page.getByText('The bot is typing…')).toHaveCount(0);
     await expect(chat.getByText(/Tuition/).first()).toBeVisible();
     // Only the newest choices can be tapped, as on a phone.
     await expect(chat.getByRole('button', { name: 'School fees' })).toBeDisabled();
@@ -73,7 +77,9 @@ test.describe('WhatsApp bot', () => {
   test('a mistake in the settings is explained and nothing is saved', async ({ page }) => {
     await signIn(page, 'admin@novahill.example');
     await page.goto('/admin/whatsapp/settings', { waitUntil: 'networkidle' });
-    await expect(page.getByLabel('Callback URL')).toHaveValue(/\/api\/webhooks\/whatsapp$/);
+    await expect(page.getByRole('textbox', { name: 'Callback URL' })).toHaveValue(
+      /\/api\/webhooks\/whatsapp$/,
+    );
     await page.getByRole('switch', { name: 'Use WhatsApp' }).click();
     await page.getByLabel('Phone number ID').fill('+234 803 111 2222');
     await page.getByLabel('Your password').fill(STAFF_PASSWORD);

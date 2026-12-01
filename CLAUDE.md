@@ -28,6 +28,27 @@ OKLCH, AA contrast, reduced motion, budgets, security, testing.
 - **Accent hue:** the time-of-day drift is limited to 146-156 so the green
   stays the school's colour.
 
+## Site themes (staff can change the look)
+
+Staff with `theme.manage` choose colours, logo, heading font, corners, default
+light or dark, and motion under Website -> Site theme. Campus Bright above is
+the default. So, in every component:
+
+- Use the tokens for colour, radius and font, always. A hard-coded colour,
+  `rounded-full` on a button, or a font family breaks the other themes. Buttons
+  and button-like things use `rounded-(--radius-control)`.
+- Never assume green or yellow: `accent` and `sun` can be any hue. Pair tokens
+  only as `tests/unit/site-theme.test.ts` does (for example `on-sun` on `sun`,
+  inside `.scheme-sun` for muted and accent text). A new pairing goes into that
+  test first.
+- A new colour token is added to `globals.css` **and** `buildTokens` in
+  `src/lib/site-theme/theme.ts`, for light and dark.
+- Pictures that staff can choose are content fields (`kind: 'image'`), so they
+  appear on the Site pictures board; draw them with the resolved `focus` as
+  `object-position`.
+- The home page's sections can be hidden and reordered (Content settings): no
+  section may depend on the one before it.
+
 ## Home page motion
 
 The home page is one scroll story per `~/CLAUDE.md` §12

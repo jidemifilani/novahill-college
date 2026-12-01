@@ -46,6 +46,11 @@ const STAFF_PAGES = [
   '/admin/safeguarding',
   '/admin/pickup',
   '/admin/newsletter',
+  '/admin/site-theme',
+  '/admin/content-settings',
+  '/admin/pictures',
+  '/admin/content',
+  '/admin/media',
 ];
 
 /**

@@ -4,10 +4,12 @@ import { ArrowDown, Mail, ShieldCheck } from 'lucide-react';
 import { buttonClasses } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
+import { IntroWithPhoto } from '@/components/site/photo-slides';
 import { fillTokens, paragraphsOf } from '@/lib/content/fields';
 import { getOperations } from '@/server/operations-service';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
-import { contentTokens, getPageContent } from '@/server/site-content';
+import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 
 import { ConcernForm } from './concern-form';
 
@@ -23,20 +25,23 @@ export default async function SafeguardingPage() {
     getOperations(),
   ]);
   const t = (value: string) => fillTokens(value, contentTokens(school));
+  const [lite, images] = await Promise.all([isLiteRequest(), resolveImages(page)]);
 
   return (
     <Section className="pt-14 pb-10 sm:pt-20">
-      <div className="rise-in mb-10 flex max-w-2xl flex-col gap-4">
-        {page.intro.eyebrow ? <Eyebrow>{t(page.intro.eyebrow)}</Eyebrow> : null}
-        <h1 className="text-headline text-fg">{t(page.intro.title)}</h1>
-        <p className="text-muted text-lg">{t(page.intro.body)}</p>
-        <div>
-          {/* The form sits after the policy; on a phone that is a long scroll. */}
-          <a href="#report-heading" className={buttonClasses('primary', 'md')}>
-            <ArrowDown aria-hidden size={16} strokeWidth={1.75} /> {t(page.report.title)}
-          </a>
+      <IntroWithPhoto image={images.get(page.intro.photo)} lite={lite}>
+        <div className="rise-in flex max-w-2xl flex-col gap-4">
+          {page.intro.eyebrow ? <Eyebrow>{t(page.intro.eyebrow)}</Eyebrow> : null}
+          <h1 className="text-headline text-fg">{t(page.intro.title)}</h1>
+          <p className="text-muted text-lg">{t(page.intro.body)}</p>
+          <div>
+            {/* The form sits after the policy; on a phone that is a long scroll. */}
+            <a href="#report-heading" className={buttonClasses('primary', 'md')}>
+              <ArrowDown aria-hidden size={16} strokeWidth={1.75} /> {t(page.report.title)}
+            </a>
+          </div>
         </div>
-      </div>
+      </IntroWithPhoto>
 
       <InlineAlert
         tone="danger"

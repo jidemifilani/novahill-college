@@ -17,9 +17,10 @@ import { useEffect } from 'react';
  */
 
 const hueForHour = (hour: number): number => {
-  // 06:00 -> 146, 18:00 -> 156, wrapping smoothly through the night.
+  // Four degrees under the brand hue at 06:00, six over at 18:00.
+  const brand = Number(document.documentElement.dataset.brandHue ?? 150);
   const t = (Math.cos(((hour - 18) / 24) * Math.PI * 2) + 1) / 2;
-  return Math.round(146 + t * 10);
+  return Math.round(brand - 4 + t * 10);
 };
 
 type SensorLike = {

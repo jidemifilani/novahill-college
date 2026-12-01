@@ -26,7 +26,7 @@ import type { FieldDef, ListField, PageDef, ScalarField, TagsField } from '@/lib
 import type { ContentPageKey } from '@/lib/content/pages';
 
 import { ImagePickerField } from './image-picker';
-import type { LibraryImage } from './media-uploader';
+import type { LibraryImage } from './picture-types';
 
 type Values = Record<string, unknown>;
 
@@ -408,7 +408,7 @@ export const ContentEditor = ({
         </Card>
       ))}
 
-      <div className="bg-canvas border-line sticky bottom-0 z-10 -mx-1 shadow-depth flex flex-wrap items-center gap-3 rounded-t-lg border-t px-1 py-3">
+      <div className="bg-canvas border-line shadow-depth sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 rounded-t-lg border-t px-1 py-3">
         <Button type="submit" loading={formState.isSubmitting}>
           Save {definition.title.toLowerCase()}
         </Button>

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { ServerImage } from '@/components/ui/server-image';
 import { imageQuality } from '@/lib/low-data';
 import { cn } from '@/lib/utils';
@@ -33,11 +35,34 @@ export const slidesFromContent = (
             quality={imageQuality(lite)}
             eager={priority && position === 0}
             className="object-cover"
+            style={{ objectPosition: picture.focus }}
           />
         ),
       },
     ];
   });
+
+/** The top of a page: its words, with a picture beside them when one is chosen. */
+export const IntroWithPhoto = ({
+  image,
+  lite,
+  children,
+}: {
+  image: ResolvedImage | undefined;
+  lite: boolean;
+  children: ReactNode;
+}) => (
+  <div className={cn('mb-10 grid gap-8', image && 'lg:grid-cols-[1.2fr_1fr] lg:items-center')}>
+    {children}
+    <ContentPhoto
+      image={image}
+      sizes="(min-width: 1024px) 42vw, 100vw"
+      lite={lite}
+      eager
+      className="rise-move aspect-[4/3]"
+    />
+  </div>
+);
 
 /** One captioned picture in a rounded frame, with its credit when it has one. */
 export const ContentPhoto = ({
@@ -68,6 +93,7 @@ export const ContentPhoto = ({
         quality={imageQuality(lite)}
         eager={eager}
         className="h-full w-full object-cover"
+        style={{ objectPosition: image.focus }}
       />
       {hasCaption ? (
         <figcaption className="bg-canvas/85 text-fg absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg px-3 py-1.5 text-xs leading-snug shadow-md">

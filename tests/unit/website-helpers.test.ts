@@ -41,9 +41,9 @@ describe('analytics config', () => {
       src: DEFAULT_PLAUSIBLE_SRC,
       origin: 'https://plausible.io',
     });
-    expect(analyticsConfig('school.example', 'https://stats.school.example/js/script.manual.js')?.origin).toBe(
-      'https://stats.school.example',
-    );
+    expect(
+      analyticsConfig('school.example', 'https://stats.school.example/js/script.manual.js')?.origin,
+    ).toBe('https://stats.school.example');
   });
 });
 
@@ -52,7 +52,10 @@ describe('app icons', () => {
     for (const variant of Object.keys(APP_ICON_VARIANTS)) {
       expect(isAppIconVariant(variant)).toBe(true);
       if (isAppIconVariant(variant)) {
-        expect(appIconSvg(variant)).toContain(`width="${APP_ICON_VARIANTS[variant].size}"`);
+        const colours = { background: '#111', shield: '#222', line: '#333', mark: '#444' };
+        const svg = appIconSvg(variant, colours);
+        expect(svg).toContain(`width="${APP_ICON_VARIANTS[variant].size}"`);
+        for (const colour of Object.values(colours)) expect(svg).toContain(colour);
       }
     }
     expect(isAppIconVariant('constructor')).toBe(false);

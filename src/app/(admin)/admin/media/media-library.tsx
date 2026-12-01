@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { ApiAction } from '@/components/admin/api-action';
-import { MediaUploader, thumbnail } from '@/components/admin/content/media-uploader';
+import { MediaUploader } from '@/components/admin/content/media-uploader';
+import type { EditablePicture } from '@/components/admin/content/picture-types';
+import { thumbnailUrl as thumbnail } from '@/components/admin/content/thumbnail';
+import { EditPictureButton } from '@/components/admin/content/picture-editor';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/form';
@@ -13,7 +16,14 @@ import { Card } from '@/components/ui/surface';
 import { toast } from '@/components/ui/toast';
 import { api, ApiError, toErrorMessage } from '@/lib/client/api';
 
-type Item = { id: string; src: string; altText: string; credit: string | null };
+type Item = {
+  id: string;
+  src: string;
+  altText: string;
+  credit: string | null;
+  focus: string;
+  editable: EditablePicture;
+};
 
 const MediaCard = ({ item }: { item: Item }) => {
   const router = useRouter();
@@ -46,6 +56,7 @@ const MediaCard = ({ item }: { item: Item }) => {
         src={thumbnail(item.src)}
         alt={item.altText}
         className="aspect-[4/3] w-full rounded-md object-cover"
+        style={{ objectPosition: item.focus }}
       />
       <Field id={`media-${item.id}-alt`} label="Description" required error={errors.altText}>
         <Input
@@ -61,6 +72,7 @@ const MediaCard = ({ item }: { item: Item }) => {
         <Button type="button" size="sm" onClick={save} loading={saving} disabled={!dirty}>
           Save
         </Button>
+        <EditPictureButton picture={item.editable} onSaved={() => router.refresh()} />
         <ApiAction
           endpoint={`/api/admin/media/${item.id}`}
           method="DELETE"

@@ -44,12 +44,16 @@ export const ToastProvider = () => {
   return show ? <LazyToaster onReady={markReady} /> : null;
 };
 
-type ToastOptions = { description?: string };
+type ToastOptions = {
+  description?: string;
+  /** One button in the message, e.g. Undo. The message stays longer when it has one. */
+  action?: { label: string; onClick: () => void };
+};
 
 const raise = async (kind: 'success' | 'error', message: string, options?: ToastOptions) => {
   mountNow?.();
   const [{ toast: sonner }] = await Promise.all([import('sonner'), ready]);
-  sonner[kind](message, options);
+  sonner[kind](message, options?.action ? { ...options, duration: 12_000 } : options);
 };
 
 export const toast = {

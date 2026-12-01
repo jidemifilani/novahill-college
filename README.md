@@ -70,7 +70,7 @@ The seed is a target-state seed. A second run writes nothing, and the fingerprin
 | `pnpm test:db:setup`           | Migrate the `novahill_test` database for integration tests                                  |
 | `pnpm test:e2e`                | Playwright on port 3100 (`E2E_PORT` to change, `PW_CHANNEL=chrome` to use installed Chrome) |
 | `pnpm db:seed`                 | Seed or top up the sample school                                                            |
-| `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 62 routes; prints a VERDICT line          |
+| `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 71 routes; prints a VERDICT line          |
 | `pnpm check:bundle [url]`      | Gzipped first-load JavaScript per route on a production server (170 KB budget)              |
 | `pnpm check:perf [url]`        | Mobile LCP and layout shift (4x CPU, 4G) per page; `ROUTES=a,b` limits the run              |
 | `pnpm check:load [url]`        | Read-only load test: requests per second and latency percentiles per route                  |
@@ -101,7 +101,7 @@ Routes stay thin. Each one reads the body, calls a service and returns the resul
 - **CSRF.** Every non-GET request needs a same-origin `Origin` (or `Referer`) and the double-submit cookie `ecom_csrf` echoed in `x-csrf-token`. The cookie name comes from `CLAUDE.md`.
 - **Lockout.** Five failed sign-ins lock the account for 15 minutes. The message is the same for real and unknown accounts, so it cannot reveal who has an account.
 - **Rate limits.** DB-backed counters protect sign-in, password reset, admissions, the status checker, the contact form and all staff and student writes. IP buckets apply when the platform supplies `x-forwarded-for` (Vercel does). Per-email and per-reference buckets always apply.
-- **RBAC.** 55 permissions across 6 built-in roles with authority levels. Nobody can grant a role or permission that outranks them, and the last Super Admin cannot be demoted. A teacher with `result.enter` may only edit the class and subject pairs they are assigned to.
+- **RBAC.** Permissions (listed in `src/lib/rbac/permissions.ts`) across the built-in roles with authority levels. Nobody can grant a role or permission that outranks them, and the last Super Admin cannot be demoted. A teacher with `result.enter` may only edit the class and subject pairs they are assigned to.
 - **Audit log.** Append-only. It records actor, action, entity, a before/after field diff, IP and request id for every mutation, sign-in and export.
 - **Other protections.** Zod validation on every input, a nonce-based Content-Security-Policy, CSV exports neutralise spreadsheet formulas, and password-reset links are single-use JWTs that expire in 30 minutes.
 - **Startup checks.** The server refuses to start with an invalid environment, for example an `http://` APP_URL in production or a bcrypt cost below 12.
@@ -119,9 +119,23 @@ Routes stay thin. Each one reads the body, calls a service and returns the resul
 Staff with the **content.manage** permission (Super Admin, Principal and Communications Officer) change the public website without touching code:
 
 - **Website pages** (`/admin/content`). Home, About, Academics, Admissions, Student life, Contact and the Gallery page: every headline, paragraph and section heading, every slideshow (add, remove, reorder slides, change their photos and captions), the page photos, and the lists on each page (values, milestones, leadership with optional portraits, junior subjects, senior streams, admission steps, what to bring, FAQ, clubs, houses, facilities). Text can use placeholders such as `{school}`, `{years}` or `{session}`, filled in from School settings.
+- **Site pictures** (`/admin/pictures`). Every picture on the public pages, grouped by page. Choosing another saves at once, with Undo in the message that confirms it.
+- **Picture editor.** From the board, the picker or the media library: crop to a shape, zoom, turn, mirror, brightness, contrast, colour, and the point that must stay in view when a page crops the picture. Every control is a slider or button as well as a drag. The server works from the original upload each time, so edits never pile up and "Back to the original" is exact; each edit gets a new file address, so no cache shows the old one. Built-in photos are part of the site and cannot be edited: upload a copy first.
+- **Content settings** (`/admin/content-settings`). The announcement bar (with dates, in Lagos time), which home page sections show and in what order, the menu's pages, names and order, the footer note and social media links, and the link-preview picture and description. Hiding a page from the menu does not close it.
+- **Site theme** (`/admin/site-theme`, permission **theme.manage**). See [Site themes](#site-themes).
 - **Media library** (`/admin/media`). Upload pictures (resized, location data removed, a description required, consent confirmed), edit their descriptions and credits, and delete them. A picture still used on a page cannot be deleted. New pictures can also be uploaded from inside the editor's picture picker, without losing unsaved edits.
-- **Safety.** The editor and the server validate with the same schema; each section can be reset to its original text; every save is audited with the before and after of the sections that changed. If a saved section ever becomes invalid, that section shows its original text and the rest of the page keeps the edits.
+- **Safety.** The editor and the server validate with the same schema; each section can be reset to its original text; every save is audited with the before and after of the sections that changed. If a saved section ever becomes invalid, that section shows its original text and the rest of the page keeps the edits. A field added to a page later takes its original value and leaves what was saved alone.
 - **Where things live.** Page definitions are in `src/lib/content/pages.ts`, the original text in `src/lib/content/defaults.ts`. News, the calendar, gallery albums, exam results, testimonials and fees keep their own staff pages; the school name, contacts and figures are in School settings.
+
+## Site themes
+
+`/admin/site-theme` changes how the website, the portals and the staff area look, with a live preview in light and dark that visitors do not see until it is saved.
+
+- **Colours.** Seven ready themes (Campus Bright is the original), or your own: a main colour, a highlight colour and a strength. `src/lib/site-theme/theme.ts` builds every light, dark, on-photo and on-highlight token from those and moves the lightness until each text pairing passes AA, so no choice can make the site unreadable. `tests/unit/site-theme.test.ts` checks every theme and 504 custom combinations; the end-to-end test runs axe's contrast check on real pages in every theme, light and dark.
+- **Logo.** A library picture. It replaces the drawn crest in the header, footer, sign-in pages, portals and printed documents, and in the browser tab and app icons. Without one, the crest and the icons are drawn in the theme's colours.
+- **Also:** heading font (three, all with ₦ and the Yoruba letters), corners, light or dark or the visitor's device by default, whether visitors may switch, and the scroll story or a calm home page.
+- **How it reaches pages.** One JSON document in `settings` (`site.theme`), validated by `siteThemeSchema`: only list choices and whole numbers, so nothing a person typed can reach the style sheet. The root layout adds one small `<style id="site-theme">`; the original theme adds nothing. Reduced motion and more contrast always win over the theme.
+- **Adding a theme.** Add it to `THEME_PRESETS`; the tests cover it from there.
 
 ## Photos and slideshows
 
@@ -132,29 +146,29 @@ Staff with the **content.manage** permission (Super Admin, Principal and Communi
 
 ## Look and motion
 
-- **Style: Campus Bright.** White and mint, school green and sun yellow, Plus Jakarta Sans headings over Inter, pill buttons, solid surfaces; light by default with a matching dark theme. Every colour, radius and font is a token in `src/app/globals.css`; the project `CLAUDE.md` records the decision and the rules (for example, yellow is a fill, never text on white).
+- **Style: Campus Bright**, unless staff choose another [theme](#site-themes). White and mint, school green and sun yellow, Plus Jakarta Sans headings over Inter, pill buttons, solid surfaces; light by default with a matching dark theme. Every colour, radius and font is a token in `src/app/globals.css`; the project `CLAUDE.md` records the decision and the rules (for example, yellow is a fill, never text on white).
 - **The home page is one scroll story.** Each section pins and the next slides over it while the outgoing one fades to the incoming colour; a sun-yellow line down the left edge draws itself as you scroll and lights a bead at each section; content builds in with the scroll. It is CSS scroll timelines plus a few lines of JavaScript (`src/components/site/story.tsx`). Phones get stacked reveals; reduced motion, low-data mode, printing and browsers without scroll timelines get the plain page.
 - **News photos.** A story shows the cover photo chosen in the news editor (media library or built-in photos). With none chosen, `src/lib/news-photo.ts` picks a built-in photo from the words in the headline, then the category. A picture used as a cover cannot be deleted from the media library, and a missing one falls back to the match.
 - **Every other page keeps its own route.** Inner pages open with a mint band behind the floating header, and moving between pages uses the browser's view transitions.
 
 ## Performance
 
-Measured on the production build on 28 November 2026 (`pnpm check:bundle`, `pnpm check:perf`, `pnpm check:load`). Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from the JavaScript figures.
+Measured on the production build on 30 November 2026 (`pnpm check:bundle`, `pnpm check:perf`, `pnpm check:load`). Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from the JavaScript figures.
 
-| Route type                                                                                                 | Gzipped first-load JavaScript | Budget (170 KB)         |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------- |
-| Content pages (home, about, academics, news, events, gallery, careers list, school bus, translated guides) | 160.7–167.3 KB                | Within                  |
-| Sign-in pages (staff, student, parent)                                                                     | 162.7 KB                      | Within                  |
-| Public forms (result checker, buy a PIN, newsletter, vacancy, alumni, safeguarding, contact)               | 166.6–168.1 KB                | Within                  |
-| Application form                                                                                           | 169.7 KB                      | Within, 0.3 KB to spare |
+| Route type                                                                                                 | Gzipped first-load JavaScript | Budget (170 KB) |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------- | --------------- |
+| Content pages (home, about, academics, news, events, gallery, careers list, school bus, translated guides) | 155.0–161.7 KB                | Within          |
+| Sign-in pages (staff, student, parent)                                                                     | 157.9 KB                      | Within          |
+| Public forms (result checker, buy a PIN, newsletter, vacancy, alumni, safeguarding, contact)               | 160.9–162.4 KB                | Within          |
+| Application form                                                                                           | 163.9 KB                      | Within          |
 
-Every page starts from a shared 160.7 KB (React, Next.js, the header and footer), so a page has about 9 KB of its own before it reaches the budget.
+Every page starts from a shared 155 KB (React, Next.js, the header and footer), so a page has about 15 KB of its own before it reaches the budget.
 
-**Staff pages** (`pnpm check:bundle:staff`, which signs in as the seeded administrator; start the server with `MFA_ENFORCEMENT=optional`). The dashboard and the list pages are within budget at 163–169 KB. Pages with editing forms are over, because staff forms still use React Hook Form: add a student 184.5 KB, fees 184.2 KB, settings 183.3 KB, website page editor 186.2 KB, Classes & subjects 194.9 KB and exam results 216.3 KB.
+**Staff pages** (`pnpm check:bundle:staff`, which signs in as the seeded administrator; start the server with `MFA_ENFORCEMENT=optional`). The dashboard and the list pages are within budget at 159–165 KB, and so are Site theme (169.9 KB), Content settings (169.5 KB), Site pictures and the Media library (164.8 KB): the picture editor and the picker load when their dialog opens. Pages with editing forms are over, because staff forms still use React Hook Form: add a student 179.8 KB, fees 179.5 KB, settings 178.6 KB, website page editor 180.8 KB, Classes & subjects 190.2 KB and exam results 211.6 KB.
 
 - **Mobile (390 px, 4x slower CPU, 4G):** every measured page paints its largest element in 0.8–1.9 s (budget 2.0 s) with no layout shift (CLS 0.000). Total blocking time on the home page is about 1 s under that throttling: the slideshow and reveal effects hydrate there. Timings on a busy laptop vary a lot between runs; measure twice.
 - **Load (one local server, 25 concurrent clients):** no errors; 95th percentile 0.4–0.7 s for most pages and 1.4 s for the home page (about 26 requests a second), whose server render runs the most queries. On Vercel each request gets its own function, so this is a floor, not a ceiling.
-- **Accessibility:** `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on 21 public pages in both themes and 9 staff pages; all pass. Automated checks catch only part of the problems, so keyboard and screen reader checks still matter.
+- **Accessibility:** `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on 21 public pages in both themes and 14 staff pages; all pass. `site-theme.spec.ts` repeats the contrast check on four public pages in every theme, light and dark. Automated checks catch only part of the problems, so keyboard and screen reader checks still matter.
 - **Heavy code loads on demand.** Zod and the form schemas load when someone first validates a field. The search palette, mobile menu, dialogs, pop-out panels, toaster and dashboard chart load on first use or when the browser is idle.
 - **Public forms use a small form hook.** `components/forms/form-lite.tsx` (about 2 KB) stands in for React Hook Form (about 14 KB) on every public and sign-in form, with the same register / handleSubmit / setError / Controller shape, and `lib/form-options.ts` holds just the choices those forms show, so a form page does not download every label in the app.
 - **What is still over budget, and the way to fix it.** The staff editing pages above. Moving the simpler staff forms (student, fees, settings, page editor) to form-lite would bring most of them close to the budget; Classes & subjects and exam results also need their dialogs and grid to load on demand. React Hook Form stays where a form uses field arrays.

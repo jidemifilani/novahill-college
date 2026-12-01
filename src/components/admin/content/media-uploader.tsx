@@ -7,14 +7,7 @@ import { Checkbox, Field, Input } from '@/components/ui/form';
 import { toast } from '@/components/ui/toast';
 import { api, ApiError, toErrorMessage } from '@/lib/client/api';
 
-export type LibraryImage = {
-  /** "media:<id>" or "builtin:<key>". */
-  ref: string;
-  src: string;
-  alt: string;
-  credit: string | null;
-  group: 'media' | 'builtin';
-};
+import type { LibraryImage } from './picture-types';
 
 type Uploaded = { id: string; src: string; altText: string; credit: string | null };
 
@@ -59,6 +52,14 @@ export const MediaUploader = ({ onUploaded }: { onUploaded: (image: LibraryImage
         alt: item.altText,
         credit: item.credit,
         group: 'media',
+        editable: {
+          id: item.id,
+          alt: item.altText,
+          originalSrc: item.src,
+          edits: null,
+          focusX: 50,
+          focusY: 50,
+        },
       });
       setAltText('');
       setCredit('');
@@ -129,7 +130,3 @@ export const MediaUploader = ({ onUploaded }: { onUploaded: (image: LibraryImage
     </div>
   );
 };
-
-/** Optimised thumbnail URL for a library picture (next/image's resizer). */
-export const thumbnail = (src: string, width = 384) =>
-  `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=75`;

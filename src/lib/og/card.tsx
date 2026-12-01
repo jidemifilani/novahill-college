@@ -1,31 +1,33 @@
 import { ImageResponse } from 'next/og';
 
+import type { themeHex } from '@/lib/site-theme/theme';
+
 /**
  * Link-preview card for WhatsApp, Facebook, X and LinkedIn (recommendation 12).
  *
  * Satori renders this to a PNG, and it cannot read CSS variables, so the
- * palette below repeats the dark-theme tokens from globals.css as fixed
- * values: canvas oklch(0.16 0.02 260), accent oklch(0.72 0.17 240).
+ * site theme's colours come in as fixed values (themeHex).
  */
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-const CANVAS = '#0b1020';
-const ACCENT = '#38bdf8';
-const FG = '#f5f7fb';
-const MUTED = '#a5b0c6';
-const GOLD = '#f2c46d';
+type CardColours = ReturnType<typeof themeHex>;
 
 export const renderOgCard = ({
   schoolName,
   eyebrow,
   title,
   footer,
+  colours,
+  logo,
 }: {
   schoolName: string;
   eyebrow: string;
   title: string;
   footer: string;
+  colours: CardColours;
+  /** The school's logo, or null for the drawn crest. */
+  logo: { src: string; width: number; height: number } | null;
 }) =>
   new ImageResponse(
     <div
@@ -36,29 +38,42 @@ export const renderOgCard = ({
         flexDirection: 'column',
         justifyContent: 'space-between',
         padding: '64px 72px',
-        background: `radial-gradient(circle at 85% 20%, rgba(56,189,248,0.28), transparent 45%), radial-gradient(circle at 10% 90%, rgba(242,196,109,0.18), transparent 40%), ${CANVAS}`,
-        color: FG,
+        background: colours.forest,
+        color: colours.textOnDark,
         fontFamily: 'sans-serif',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-        <svg width="64" height="72" viewBox="0 0 32 36">
-          <path
-            d="M16 1 L30 6 V17 C30 26 23.5 32.5 16 35 C8.5 32.5 2 26 2 17 V6 Z"
-            fill="none"
-            stroke={ACCENT}
-            strokeWidth="2"
-          />
-          <circle cx="16" cy="14" r="4" fill={GOLD} />
-          <path d="M9 26 C11 20 21 20 23 26" fill="none" stroke={GOLD} strokeWidth="2" />
-        </svg>
+        {logo ? (
+          // On white, because a logo may be any colour.
+          <div style={{ display: 'flex', padding: 10, borderRadius: 16, background: '#ffffff' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- drawn into a PNG */}
+            <img src={logo.src} width={logo.width} height={logo.height} />
+          </div>
+        ) : (
+          <svg width="64" height="72" viewBox="0 0 32 36">
+            <path
+              d="M16 1 L30 6 V17 C30 26 23.5 32.5 16 35 C8.5 32.5 2 26 2 17 V6 Z"
+              fill="none"
+              stroke={colours.brandOnDark}
+              strokeWidth="2"
+            />
+            <circle cx="16" cy="14" r="4" fill={colours.highlight} />
+            <path
+              d="M9 26 C11 20 21 20 23 26"
+              fill="none"
+              stroke={colours.highlight}
+              strokeWidth="2"
+            />
+          </svg>
+        )}
         <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: -0.5 }}>{schoolName}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div
           style={{
             fontSize: 26,
-            color: ACCENT,
+            color: colours.highlight,
             letterSpacing: 4,
             textTransform: 'uppercase',
             fontWeight: 600,
@@ -78,7 +93,7 @@ export const renderOgCard = ({
           {title}
         </div>
       </div>
-      <div style={{ fontSize: 26, color: MUTED }}>{footer}</div>
+      <div style={{ fontSize: 26, color: colours.mutedOnDark }}>{footer}</div>
     </div>,
     OG_SIZE,
   );

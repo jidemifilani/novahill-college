@@ -46,7 +46,7 @@ export const buttonClasses = (
   extra?: string,
 ) =>
   cn(
-    'press inline-flex cursor-pointer select-none items-center justify-center rounded-full font-bold whitespace-nowrap outline-none',
+    'press inline-flex cursor-pointer select-none items-center justify-center rounded-(--radius-control) font-bold whitespace-nowrap outline-none',
     'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
     VARIANTS[variant],
     SIZES[size],

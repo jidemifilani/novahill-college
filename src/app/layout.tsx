@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans, Source_Serif_4 } from 'next/font/google';
 import { cookies } from 'next/headers';
 
 import { RevealController } from '@/components/motion/reveal-controller';
@@ -7,9 +7,12 @@ import { AmbientController } from '@/components/site/ambient-controller';
 import { OfflineSupport } from '@/components/site/offline-support';
 import { ToastProvider } from '@/components/ui/toast';
 import { serverEnv } from '@/lib/env';
-import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
+import { recipeFor, themeCss, themeHex } from '@/lib/site-theme/theme';
+import { resolveTheme, THEME_COOKIE } from '@/lib/theme';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
+import { appIconVersion } from '@/server/site-images';
+import { getContentSettings, getSiteTheme } from '@/server/site-settings';
 
 import './globals.css';
 
@@ -32,16 +35,35 @@ const jakarta = Plus_Jakarta_Sans({
   display: 'swap',
   variable: '--font-jakarta',
 });
+// The "classic" heading font (Site theme). Checked for the same letters. Not
+// preloaded: a browser downloads it only when the theme uses it.
+const serif = Source_Serif_4({
+  subsets: ['latin', 'latin-ext', 'vietnamese'],
+  display: 'swap',
+  variable: '--font-serif',
+  preload: false,
+});
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const school = await getSchoolProfile();
+  const [school, settings, version] = await Promise.all([
+    getSchoolProfile(),
+    getContentSettings(),
+    appIconVersion(),
+  ]);
   return {
     metadataBase: new URL(serverEnv.APP_URL),
     title: {
       default: `${school.schoolName} | Secondary school in Lagos`,
       template: `%s | ${school.schoolName}`,
     },
-    description: `${school.schoolName} is a co-educational secondary school (JSS 1 to SSS 3) in Lagos. ${school.motto}.`,
+    description:
+      settings.sharing.description ||
+      `${school.schoolName} is a co-educational secondary school (JSS 1 to SSS 3) in Lagos. ${school.motto}.`,
+    // Drawn from the site theme and logo; the version changes when they do.
+    icons: {
+      icon: [{ url: `/app-icon/favicon?v=${version}`, type: 'image/png', sizes: '64x64' }],
+      apple: [{ url: `/app-icon/apple-180?v=${version}`, type: 'image/png', sizes: '180x180' }],
+    },
     applicationName: school.schoolName,
     // Installed-app look on iPhones; the manifest covers everything else.
     appleWebApp: { capable: true, title: school.schoolName, statusBarStyle: 'black-translucent' },
@@ -58,28 +80,41 @@ export const generateMetadata = async (): Promise<Metadata> => {
   };
 };
 
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  // Pinch-zoom stays enabled: blocking it fails WCAG 1.4.4.
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0b1a12' },
-    { media: '(prefers-color-scheme: light)', color: '#fdfefd' },
-  ],
+export const generateViewport = async (): Promise<Viewport> => {
+  const colours = themeHex(await getSiteTheme());
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    // Pinch-zoom stays enabled: blocking it fails WCAG 1.4.4.
+    themeColor: [
+      { media: '(prefers-color-scheme: dark)', color: colours.darkCanvas },
+      { media: '(prefers-color-scheme: light)', color: colours.lightCanvas },
+    ],
+  };
 };
 
 const RootLayout = async ({ children }: { children: React.ReactNode }) => {
-  const theme = themeAttribute((await cookies()).get(THEME_COOKIE)?.value);
-  const lite = await isLiteRequest();
+  const [store, siteTheme, lite] = await Promise.all([cookies(), getSiteTheme(), isLiteRequest()]);
+  const theme = resolveTheme(store.get(THEME_COOKIE)?.value, siteTheme).attribute;
+  // Empty for the original theme. Built from fixed lists and numbers only
+  // (lib/site-theme), so nothing a person typed reaches the page.
+  const sheet = themeCss(siteTheme);
 
   return (
     <html
       lang="en-NG"
-      className={`${inter.variable} ${jakarta.variable}`}
+      className={`${inter.variable} ${jakarta.variable} ${serif.variable}`}
       {...(theme ? { 'data-theme': theme } : {})}
       {...(lite ? { 'data-lite': '' } : {})}
+      {...(siteTheme.motion === 'calm' ? { 'data-motion': 'calm' } : {})}
+      data-brand-hue={recipeFor(siteTheme).brandHue}
       suppressHydrationWarning
     >
+      {sheet ? (
+        <head>
+          <style id="site-theme" dangerouslySetInnerHTML={{ __html: sheet }} />
+        </head>
+      ) : null}
       <body>
         <a
           href="#main"

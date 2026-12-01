@@ -5,10 +5,12 @@ import { Bus, MapPin } from 'lucide-react';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Badge, Card, Eyebrow, Section } from '@/components/ui/surface';
+import { IntroWithPhoto } from '@/components/site/photo-slides';
 import { fillTokens } from '@/lib/content/fields';
 import { formatNaira } from '@/lib/money';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
-import { contentTokens, getPageContent } from '@/server/site-content';
+import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 import { listPublicRoutes, seatsTaken } from '@/server/transport-service';
 
 export const metadata: Metadata = {
@@ -24,14 +26,17 @@ export default async function TransportPage() {
   ]);
   const taken = await seatsTaken(routes.map((route) => route.id));
   const t = (value: string) => fillTokens(value, contentTokens(school));
+  const [lite, images] = await Promise.all([isLiteRequest(), resolveImages(page)]);
 
   return (
     <Section className="pt-14 pb-10 sm:pt-20">
-      <div className="rise-in mb-10 flex max-w-2xl flex-col gap-4">
-        {page.intro.eyebrow ? <Eyebrow>{t(page.intro.eyebrow)}</Eyebrow> : null}
-        <h1 className="text-headline text-fg">{t(page.intro.title)}</h1>
-        <p className="text-muted text-lg">{t(page.intro.body)}</p>
-      </div>
+      <IntroWithPhoto image={images.get(page.intro.photo)} lite={lite}>
+        <div className="rise-in flex max-w-2xl flex-col gap-4">
+          {page.intro.eyebrow ? <Eyebrow>{t(page.intro.eyebrow)}</Eyebrow> : null}
+          <h1 className="text-headline text-fg">{t(page.intro.title)}</h1>
+          <p className="text-muted text-lg">{t(page.intro.body)}</p>
+        </div>
+      </IntroWithPhoto>
 
       <section aria-labelledby="routes-heading" className="mb-14 flex flex-col gap-4">
         <h2 id="routes-heading" className="text-title text-fg">

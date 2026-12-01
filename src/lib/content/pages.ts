@@ -422,6 +422,7 @@ export const CONTENT_PAGES = {
           eyebrow: text('Small label above the heading', 40, { optional: true }),
           title: text('Heading', 120),
           body: textarea('Text under the heading', 300),
+          photo: image('Picture beside the heading', { optional: true }),
         },
       },
     },
@@ -438,6 +439,7 @@ export const CONTENT_PAGES = {
           eyebrow: text('Small label above the heading', 40, { optional: true }),
           title: text('Heading', 120),
           body: textarea('Text under the heading', 500),
+          photo: image('Picture beside the heading', { optional: true }),
         },
       },
       why: {
@@ -513,6 +515,7 @@ export const CONTENT_PAGES = {
           eyebrow: text('Small label above the heading', 40, { optional: true }),
           title: text('Heading', 120),
           body: textarea('Text under the heading', 600),
+          photo: image('Picture beside the heading', { optional: true }),
         },
       },
       policy: {
@@ -552,6 +555,7 @@ export const CONTENT_PAGES = {
           eyebrow: text('Small label above the heading', 40, { optional: true }),
           title: text('Heading', 120),
           body: textarea('Text under the heading', 500),
+          photo: image('Picture beside the heading', { optional: true }),
         },
       },
       rules: {

@@ -4,12 +4,14 @@ import { ArrowRight, BriefcaseBusiness, CalendarClock } from 'lucide-react';
 
 import { EmptyState } from '@/components/ui/feedback';
 import { Badge, Card, Eyebrow, Section } from '@/components/ui/surface';
+import { IntroWithPhoto } from '@/components/site/photo-slides';
 import { fillTokens } from '@/lib/content/fields';
 import { JOB_TYPE_LABEL } from '@/lib/labels';
 import { formatDate } from '@/lib/utils';
 import { listOpenJobs } from '@/server/careers-service';
+import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
-import { contentTokens, getPageContent } from '@/server/site-content';
+import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 
 export const metadata: Metadata = {
   title: 'Careers',
@@ -23,14 +25,17 @@ export default async function CareersPage() {
     getSchoolProfile(),
   ]);
   const t = (value: string) => fillTokens(value, contentTokens(school));
+  const [lite, images] = await Promise.all([isLiteRequest(), resolveImages(page)]);
 
   return (
     <Section className="pt-14 pb-10 sm:pt-20">
-      <div className="rise-in mb-10 flex max-w-2xl flex-col gap-4">
-        {page.intro.eyebrow ? <Eyebrow>{t(page.intro.eyebrow)}</Eyebrow> : null}
-        <h1 className="text-headline text-fg">{t(page.intro.title)}</h1>
-        <p className="text-muted text-lg">{t(page.intro.body)}</p>
-      </div>
+      <IntroWithPhoto image={images.get(page.intro.photo)} lite={lite}>
+        <div className="rise-in flex max-w-2xl flex-col gap-4">
+          {page.intro.eyebrow ? <Eyebrow>{t(page.intro.eyebrow)}</Eyebrow> : null}
+          <h1 className="text-headline text-fg">{t(page.intro.title)}</h1>
+          <p className="text-muted text-lg">{t(page.intro.body)}</p>
+        </div>
+      </IntroWithPhoto>
 
       <section aria-labelledby="vacancies-heading" className="mb-14 flex flex-col gap-4">
         <h2 id="vacancies-heading" className="text-title text-fg">

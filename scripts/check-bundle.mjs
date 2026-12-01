@@ -67,7 +67,12 @@ const STAFF_ROUTES = [
   '/admin/exam-results',
   '/admin/fees',
   '/admin/settings',
+  '/admin/content',
   '/admin/content/home',
+  '/admin/content-settings',
+  '/admin/pictures',
+  '/admin/media',
+  '/admin/site-theme',
   '/admin/result-pins',
   '/admin/backups',
 ];

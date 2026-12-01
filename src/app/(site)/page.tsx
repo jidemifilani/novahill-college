@@ -27,6 +27,7 @@ import { latestNews, upcomingEvents } from '@/server/content-service';
 import { listPublishedAlbums } from '@/server/gallery-service';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
+import { getContentSettings } from '@/server/site-settings';
 import { listPublishedTestimonials } from '@/server/showcase-service';
 import { contentTokens, getPageContent, resolveImages } from '@/server/site-content';
 
@@ -53,7 +54,7 @@ const IconDisc = ({ icon: Icon, className }: { icon: LucideIcon; className?: str
 );
 
 export default async function HomePage() {
-  const [school, news, events, lite, page, about, admissions, albums, testimonials] =
+  const [school, news, events, lite, page, about, admissions, albums, testimonials, settings] =
     await Promise.all([
       getSchoolProfile(),
       latestNews(3),
@@ -64,6 +65,7 @@ export default async function HomePage() {
       getPageContent('admissions'),
       listPublishedAlbums(),
       listPublishedTestimonials(3),
+      getContentSettings(),
     ]);
   const images = await resolveImages(page);
   const tokens = contentTokens(school);
@@ -82,7 +84,7 @@ export default async function HomePage() {
     ) : (
       <>
         {headline.slice(0, markAt)}
-        <span className="bg-sun text-on-sun rounded-[0.18em] [box-decoration-break:clone] px-[0.12em] [-webkit-box-decoration-break:clone]">
+        <span className="bg-sun text-on-sun mt-[0.14em] inline-block rounded-[0.18em] px-[0.12em] pb-[0.06em]">
           {mark}
         </span>
         {headline.slice(markAt + mark.length)}
@@ -102,6 +104,7 @@ export default async function HomePage() {
           key: album.id,
           href: `/gallery/${album.slug}`,
           src: `/files/${album.cover?.fileId}`,
+          focus: undefined,
           alt: '',
           caption: album.title,
           credit: `${album.eventDate ? `${formatDate(album.eventDate)} · ` : ''}${album.photoCount} photo${album.photoCount === 1 ? '' : 's'}`,
@@ -114,6 +117,7 @@ export default async function HomePage() {
                   key: `${position}-${item.image}`,
                   href: null,
                   src: picture.src,
+                  focus: picture.focus,
                   alt: picture.alt,
                   caption: item.caption,
                   credit: picture.credit ?? '',
@@ -129,8 +133,9 @@ export default async function HomePage() {
     { label: 'Clubs and societies', value: formatNumber(school.clubCount) },
   ];
   const steps = admissions.steps.items;
+  const whyFirst = settings.homeSections.find((item) => item.visible)?.key === 'why';
 
-  const sections: StorySectionDef[] = [
+  const all: StorySectionDef[] = [
     {
       key: 'hero',
       as: 'div',
@@ -186,9 +191,14 @@ export default async function HomePage() {
       bg: '--color-canvas',
       labelledBy: 'why-heading',
       content: (
-        <div className={cn(FRAME, 'pb-24')}>
-          {/* The figures rise over the bottom of the photo. */}
-          <ul className="grid -translate-y-14 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className={cn(FRAME, 'pb-24', !whyFirst && 'pt-24')}>
+          {/* Straight after the photo, the figures rise over its bottom edge. */}
+          <ul
+            className={cn(
+              'grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4',
+              whyFirst ? '-translate-y-14' : 'mb-14',
+            )}
+          >
             {stats.map((stat, index) => (
               <li
                 key={stat.label}
@@ -323,6 +333,7 @@ export default async function HomePage() {
                         : '(min-width: 768px) 38vw, 100vw'
                     }
                     quality={imageQuality(lite)}
+                    style={{ objectPosition: item.focus }}
                     className="ease-out-expo object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                   <span className="absolute inset-x-4 bottom-4 flex flex-col items-start gap-1.5">
@@ -578,6 +589,21 @@ export default async function HomePage() {
     },
   ];
 
+  // Which sections show, and in what order, is set under Website -> Content
+  // settings. Backgrounds alternate so neighbours always differ, whatever the
+  // order; the admissions band keeps its own colour.
+  const shown = settings.homeSections
+    .filter((item) => item.visible)
+    .flatMap((item) => all.find((section) => section.key === item.key) ?? []);
+  const sections = [
+    ...all.filter((section) => section.key === 'hero'),
+    ...shown.map((section, index): StorySectionDef =>
+      section.bg === '--color-forest'
+        ? section
+        : { ...section, bg: index % 2 === 0 ? '--color-canvas' : '--color-canvas-raised' },
+    ),
+  ];
+
   return (
     <>
       <JsonLd
@@ -588,7 +614,7 @@ export default async function HomePage() {
           alternateName: school.shortName,
           slogan: school.motto,
           url: base,
-          logo: `${base}/icon.svg`,
+          logo: `${base}/app-icon/512`,
           image: `${base}/opengraph-image`,
           telephone: school.phone,
           email: school.email,

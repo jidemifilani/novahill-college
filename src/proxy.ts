@@ -46,7 +46,7 @@ const buildCsp = (nonce: string, isDev: boolean): string =>
     `connect-src 'self'${analytics ? ` ${analytics.origin}` : ''}`,
     "media-src 'self'",
     // The campus tour plays from YouTube's privacy-enhanced domain, only after a click.
-    "frame-src https://www.youtube-nocookie.com",
+    'frame-src https://www.youtube-nocookie.com',
     "worker-src 'self'",
     "manifest-src 'self'",
     "form-action 'self'",
@@ -118,7 +118,8 @@ export const proxy = (request: NextRequest): NextResponse => {
 export const config = {
   matcher: [
     {
-      source: '/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|app-icon|sw.js|manifest.webmanifest|robots.txt|sitemap.xml).*)',
+      source:
+        '/((?!_next/static|_next/image|favicon.ico|app-icon|sw.js|manifest.webmanifest|robots.txt|sitemap.xml).*)',
       missing: [{ type: 'header', key: 'next-router-prefetch' }],
     },
   ],

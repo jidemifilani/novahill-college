@@ -24,6 +24,8 @@ export const Toaster = ({ onReady }: { onReady: () => void }) => {
           success: '[&_[data-icon]]:!text-success',
           error: '[&_[data-icon]]:!text-danger',
           closeButton: '!bg-surface !border-line !text-fg',
+          actionButton:
+            '!bg-accent !text-on-accent !min-h-11 !shrink-0 !rounded-(--radius-control) !px-4 !text-sm !font-bold',
         },
       }}
     />

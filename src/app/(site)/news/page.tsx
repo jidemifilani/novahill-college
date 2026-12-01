@@ -48,7 +48,7 @@ export default async function NewsPage({
                   href={value ? `/news?category=${value}` : '/news'}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'press nav-weight inline-flex min-h-11 items-center rounded-full px-4 text-sm',
+                    'press nav-weight inline-flex min-h-11 items-center rounded-(--radius-control) px-4 text-sm',
                     active ? 'bg-accent text-on-accent' : 'glass text-muted hover:text-fg',
                   )}
                 >

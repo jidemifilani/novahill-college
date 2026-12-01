@@ -1293,17 +1293,25 @@ model Backup {
 /// slideshows and page photos. The image is a public StoredFile, resized and
 /// stripped of location data on upload.
 model MediaAsset {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  fileId       String   @unique @db.Uuid
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileId         String   @unique @db.Uuid
   /// Describes the picture for screen-reader users. Required.
-  altText      String   @db.VarChar(200)
+  altText        String   @db.VarChar(200)
   /// Who took it, and the licence if it is not the school's own photo.
-  credit       String?  @db.VarChar(200)
-  width        Int
-  height       Int
-  uploadedById String?  @db.Uuid
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  credit         String?  @db.VarChar(200)
+  width          Int
+  height         Int
+  /// The upload before any crop, turn or colour change. Edits always start
+  /// from it, so they never pile up and can be undone. Null: never edited.
+  originalFileId String?  @unique @db.Uuid
+  /// The current edit (validation/media-edit.ts), to reopen the editor with.
+  edits          Json?
+  /// The point to keep in view when a page crops the picture, in percent.
+  focusX         Int      @default(50)
+  focusY         Int      @default(50)
+  uploadedById   String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([createdAt])
   @@map("media_assets")

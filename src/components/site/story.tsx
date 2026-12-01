@@ -57,7 +57,7 @@ export const Story = ({
           <Tag
             key={section.key}
             id={section.id}
-            data-story-section=""
+            data-story-section={section.key}
             aria-labelledby={section.labelledBy}
             className={cn('story-section', section.className)}
             style={

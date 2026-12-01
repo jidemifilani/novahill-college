@@ -2,8 +2,11 @@ import 'server-only';
 
 import nodemailer, { type Transporter } from 'nodemailer';
 
+import { getSiteTheme } from '@/server/site-settings';
+
 import { isProduction, serverEnv } from './env';
 import { logger } from './logger';
+import { DEFAULT_SITE_THEME, themeMailColours, type MailColours } from './site-theme/theme';
 
 /**
  * Outbound email. `smtp` delivers for real. `log` prints the message to the
@@ -28,6 +31,25 @@ const getTransporter = (): Transporter => {
   return transporter;
 };
 
+/**
+ * The emails below name their colours; the site theme fills them in as a
+ * message leaves, so every email matches the website without every caller
+ * having to know the theme.
+ */
+const colour = (name: keyof MailColours) => `[[mail:${name}]]`;
+
+export const paintMail = (html: string, colours: MailColours): string =>
+  html.replace(/\[\[mail:([a-zA-Z]+)\]\]/g, (marker, name: string) =>
+    Object.hasOwn(colours, name) ? colours[name as keyof MailColours] : marker,
+  );
+
+const painted = async (message: MailMessage): Promise<MailMessage> => {
+  if (!message.html) return message;
+  // Colours are never a reason not to send.
+  const theme = await getSiteTheme().catch(() => DEFAULT_SITE_THEME);
+  return { ...message, html: paintMail(message.html, themeMailColours(theme)) };
+};
+
 export const sendMail = async (message: MailMessage): Promise<void> => {
   if (serverEnv.MAIL_TRANSPORT === 'log') {
     if (isProduction) {
@@ -45,7 +67,7 @@ export const sendMail = async (message: MailMessage): Promise<void> => {
   }
 
   try {
-    await getTransporter().sendMail({ from: serverEnv.MAIL_FROM, ...message });
+    await getTransporter().sendMail({ from: serverEnv.MAIL_FROM, ...(await painted(message)) });
     logger.info('Email sent', { to: message.to, subject: message.subject });
   } catch (error) {
     // A failed email must not undo the action that triggered it.
@@ -63,14 +85,14 @@ const escapeHtml = (value: string): string =>
 
 const layout = (school: string, heading: string, bodyHtml: string): string => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(heading)}</title></head>
-<body style="margin:0;padding:24px;background:#eef1f8;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:#141a2e">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #d9deea">
+<body style="margin:0;padding:24px;background:${colour('page')};font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:${colour('text')}">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:${colour('card')};border-radius:16px;border:1px solid ${colour('line')}">
     <tr><td style="padding:28px 28px 8px">
-      <p style="margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#4a5578">${escapeHtml(school)}</p>
+      <p style="margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${colour('muted')}">${escapeHtml(school)}</p>
       <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3">${escapeHtml(heading)}</h1>
       ${bodyHtml}
     </td></tr>
-    <tr><td style="padding:8px 28px 28px;color:#5b6582;font-size:12px;line-height:1.6">
+    <tr><td style="padding:8px 28px 28px;color:${colour('muted')};font-size:12px;line-height:1.6">
       If you did not expect this email you can safely ignore it.
     </td></tr>
   </table>
@@ -80,7 +102,7 @@ const paragraph = (text: string) =>
   `<p style="margin:0 0 12px;line-height:1.6">${escapeHtml(text)}</p>`;
 
 const button = (href: string, label: string): string =>
-  `<p style="margin:20px 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:#24357a;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:600">${escapeHtml(label)}</a></p>`;
+  `<p style="margin:20px 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:${colour('button')};color:${colour('buttonText')};text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:600">${escapeHtml(label)}</a></p>`;
 
 export const passwordResetEmail = (
   school: string,
@@ -180,7 +202,7 @@ export const staffWelcomeEmail = (
   html: layout(
     school,
     'Your staff account is ready',
-    `${paragraph(`Hello ${name},`)}${paragraph('A staff account has been created for you. You will choose your own password the first time you sign in.')}<p style="margin:0 0 12px">Temporary password: <code style="background:#eef1f8;padding:3px 7px;border-radius:6px">${escapeHtml(password)}</code></p>${button(loginUrl, 'Sign in')}`,
+    `${paragraph(`Hello ${name},`)}${paragraph('A staff account has been created for you. You will choose your own password the first time you sign in.')}<p style="margin:0 0 12px">Temporary password: <code style="background:${colour('page')};padding:3px 7px;border-radius:6px">${escapeHtml(password)}</code></p>${button(loginUrl, 'Sign in')}`,
   ),
 });
 
@@ -198,7 +220,7 @@ export const sendMailOrThrow = async (message: MailMessage): Promise<'log' | 'sm
     });
     return 'log';
   }
-  await getTransporter().sendMail({ from: serverEnv.MAIL_FROM, ...message });
+  await getTransporter().sendMail({ from: serverEnv.MAIL_FROM, ...(await painted(message)) });
   return 'smtp';
 };
 
@@ -235,13 +257,13 @@ export const newsletterEmail = (
   const posts = issue.posts
     .map(
       (post) =>
-        `<div style="margin:0 0 16px;padding:16px;border:1px solid #d9deea;border-radius:12px">` +
-        `<p style="margin:0 0 4px;font-size:12px;color:#5b6582">${escapeHtml(post.date)}</p>` +
-        `<p style="margin:0 0 8px;font-size:16px;font-weight:600"><a href="${escapeHtml(post.url)}" style="color:#24357a;text-decoration:none">${escapeHtml(post.title)}</a></p>` +
+        `<div style="margin:0 0 16px;padding:16px;border:1px solid ${colour('line')};border-radius:12px">` +
+        `<p style="margin:0 0 4px;font-size:12px;color:${colour('muted')}">${escapeHtml(post.date)}</p>` +
+        `<p style="margin:0 0 8px;font-size:16px;font-weight:600"><a href="${escapeHtml(post.url)}" style="color:${colour('link')};text-decoration:none">${escapeHtml(post.title)}</a></p>` +
         `<p style="margin:0;line-height:1.6">${escapeHtml(post.excerpt)}</p></div>`,
     )
     .join('');
-  const footer = `<p style="margin:24px 0 0;font-size:12px;color:#5b6582">You receive this newsletter from ${escapeHtml(school)}. <a href="${escapeHtml(issue.unsubscribeUrl)}" style="color:#5b6582">Unsubscribe</a> at any time.</p>`;
+  const footer = `<p style="margin:24px 0 0;font-size:12px;color:${colour('muted')}">You receive this newsletter from ${escapeHtml(school)}. <a href="${escapeHtml(issue.unsubscribeUrl)}" style="color:${colour('muted')}">Unsubscribe</a> at any time.</p>`;
   return {
     subject: issue.subject,
     text: [

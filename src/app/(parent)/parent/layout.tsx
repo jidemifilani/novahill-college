@@ -6,8 +6,9 @@ import { IntentLink } from '@/components/site/intent-link';
 import { SignOutButton } from '@/components/site/sign-out-button';
 import { ThemeToggle } from '@/components/site/theme-toggle';
 import { requireParentPage } from '@/lib/auth/guards';
-import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
+import { resolveTheme, THEME_COOKIE } from '@/lib/theme';
 import { getSchoolProfile } from '@/server/settings-service';
+import { getSiteTheme } from '@/server/site-settings';
 import { FRAME } from '@/components/ui/surface';
 import { cn } from '@/lib/utils';
 
@@ -15,12 +16,13 @@ export const metadata = { robots: { index: false, follow: false } };
 
 /** Parent portal shell. Every page below re-checks the session and the child link. */
 export default async function ParentLayout({ children }: { children: React.ReactNode }) {
-  const [guardian, school, store] = await Promise.all([
+  const [guardian, school, store, siteTheme] = await Promise.all([
     requireParentPage(),
     getSchoolProfile(),
     cookies(),
+    getSiteTheme(),
   ]);
-  const theme = themeAttribute(store.get(THEME_COOKIE)?.value) ?? 'system';
+  const theme = resolveTheme(store.get(THEME_COOKIE)?.value, siteTheme).choice;
 
   return (
     <>
@@ -49,7 +51,7 @@ export default async function ParentLayout({ children }: { children: React.React
             >
               Account
             </IntentLink>
-            <ThemeToggle initial={theme} />
+            {siteTheme.visitorsCanSwitch ? <ThemeToggle initial={theme} /> : null}
             <SignOutButton endpoint="/api/auth/parent/logout" compact />
           </div>
         </nav>

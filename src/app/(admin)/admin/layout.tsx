@@ -11,8 +11,9 @@ import { requireStaffPage } from '@/lib/auth/guards';
 import { db } from '@/lib/db';
 import { can, canAny } from '@/lib/rbac/guard';
 import type { PermissionKey } from '@/lib/rbac/permissions';
-import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
+import { resolveTheme, THEME_COOKIE } from '@/lib/theme';
 import { getSchoolProfile } from '@/server/settings-service';
+import { getSiteTheme } from '@/server/site-settings';
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -130,6 +131,27 @@ const NAV: NavDefinition[] = [
     icon: 'pages',
     section: 'Website',
     any: ['content.manage'],
+  },
+  {
+    href: '/admin/pictures',
+    label: 'Site pictures',
+    icon: 'gallery',
+    section: 'Website',
+    any: ['content.manage'],
+  },
+  {
+    href: '/admin/content-settings',
+    label: 'Content settings',
+    icon: 'settings',
+    section: 'Website',
+    any: ['content.manage'],
+  },
+  {
+    href: '/admin/site-theme',
+    label: 'Site theme',
+    icon: 'theme',
+    section: 'Website',
+    any: ['theme.manage'],
   },
   {
     href: '/admin/media',
@@ -293,12 +315,13 @@ export default async function AdminLayout({
   children: React.ReactNode;
   modal: React.ReactNode;
 }) {
-  const [user, school, store] = await Promise.all([
+  const [user, school, store, siteTheme] = await Promise.all([
     requireStaffPage({ allowPasswordChange: true, allowMfaSetup: true }),
     getSchoolProfile(),
     cookies(),
+    getSiteTheme(),
   ]);
-  const theme = themeAttribute(store.get(THEME_COOKIE)?.value) ?? 'system';
+  const theme = resolveTheme(store.get(THEME_COOKIE)?.value, siteTheme).choice;
 
   const [openApplications, newMessages] = await Promise.all([
     can(user, 'application.read')
@@ -345,7 +368,7 @@ export default async function AdminLayout({
             >
               <ExternalLink aria-hidden size={16} strokeWidth={1.75} /> Website
             </Link>
-            <ThemeToggle initial={theme} />
+            {siteTheme.visitorsCanSwitch ? <ThemeToggle initial={theme} /> : null}
             <Link
               href="/admin/account"
               className="text-fg hover:bg-glass-strong inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm sm:px-3"

@@ -7,9 +7,12 @@ import { mediaRef } from '@/lib/content/image-ref';
 import { CONTENT_PAGES, isContentPageKey } from '@/lib/content/pages';
 import { db } from '@/lib/db';
 import { assertCan, canAny } from '@/lib/rbac/guard';
+import { isUnedited, MIN_PICTURE_EDGE, type PictureEdits } from '@/lib/picture-edit';
 import { mediaUpdateSchema } from '@/lib/validation/content';
+import { pictureEditSchema } from '@/lib/validation/media-edit';
+import { Prisma } from '@/generated/prisma/client';
 
-import { encodeWebImage, publicImageFile } from './images';
+import { editWebImage, encodeWebImage, publicImageFile } from './images';
 import { checkUpload } from './storage-service';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
@@ -27,6 +30,10 @@ const select = {
   credit: true,
   width: true,
   height: true,
+  originalFileId: true,
+  edits: true,
+  focusX: true,
+  focusY: true,
   createdAt: true,
 } as const;
 
@@ -37,16 +44,21 @@ export type MediaItem = {
   credit: string | null;
   width: number;
   height: number;
+  /** The upload before any edit; null when the picture has not been edited. */
+  originalFileId: string | null;
+  edits: unknown;
+  focusX: number;
+  focusY: number;
   createdAt: Date;
 };
 
 /**
- * The pictures to choose from: for the website editor, and for news editors
- * picking a story's cover. They are already public on the site; uploading and
+ * The pictures to choose from: for the website editor, for news editors
+ * picking a story's cover, and for the site theme's logo. They are already public on the site; uploading and
  * deleting stay with content.manage.
  */
 export const listMediaForPicker = async (actor: ServiceActor): Promise<MediaItem[]> => {
-  if (!canAny(actor, ['content.manage', 'news.create', 'news.update'])) {
+  if (!canAny(actor, ['content.manage', 'theme.manage', 'news.create', 'news.update'])) {
     throw new ForbiddenError();
   }
   return db.mediaAsset.findMany({ orderBy: { createdAt: 'desc' }, select, take: 500 });
@@ -168,12 +180,99 @@ export const updateMedia = async (actor: ServiceActor, id: string, input: unknow
   });
 };
 
-/** The editable pages and news stories that show this picture. */
+/**
+ * Crops, turns and adjusts a picture. The work always starts from the original
+ * upload, so edits never pile up, quality is not lost twice, and "back to the
+ * original" is always possible. Every page that shows the picture follows,
+ * because pages refer to the picture and not to its file; the file gets a new
+ * id, so no cache can show the old version.
+ */
+export const editMedia = async (actor: ServiceActor, id: string, input: unknown) => {
+  assertCan(actor, 'content.manage');
+  const { edits, focusX, focusY } = parseWith(pictureEditSchema, input);
+  const asset = await db.mediaAsset.findUnique({ where: { id }, select });
+  if (!asset) throw new NotFoundError('Picture');
+
+  const sourceId = asset.originalFileId ?? asset.fileId;
+  const source = await db.storedFile.findUnique({ where: { id: sourceId } });
+  if (!source) throw new NotFoundError('Picture');
+
+  const unedited = isUnedited(edits);
+  const image = unedited ? null : await editWebImage(new Uint8Array(source.data), edits);
+  if (image && Math.min(image.width, image.height) < MIN_PICTURE_EDGE) {
+    throw new ValidationError([
+      {
+        path: 'edits.crop',
+        message: `That leaves only ${image.width} by ${image.height} pixels, which would look blurred. Keep more of the picture.`,
+      },
+    ]);
+  }
+
+  return db.$transaction(async (tx) => {
+    const file = image
+      ? await tx.storedFile.create({
+          data: publicImageFile(image, {
+            ownerType: 'MediaAsset',
+            ownerId: id,
+            purpose: 'site_image',
+            fileName: source.fileName,
+            uploadedById: actor.id,
+          }),
+          select: { id: true },
+        })
+      : { id: sourceId };
+    const after = await tx.mediaAsset.update({
+      where: { id },
+      data: {
+        fileId: file.id,
+        originalFileId: unedited ? null : sourceId,
+        edits: unedited ? Prisma.DbNull : edits,
+        width: image?.width ?? source.width ?? asset.width,
+        height: image?.height ?? source.height ?? asset.height,
+        focusX,
+        focusY,
+      },
+      select,
+    });
+    // The previous edited version is replaced; the original is never deleted.
+    if (asset.fileId !== sourceId) await tx.storedFile.delete({ where: { id: asset.fileId } });
+    await recordAudit(
+      {
+        actor: auditActorFor(actor),
+        action: 'UPDATE',
+        entityType: 'MediaAsset',
+        entityId: id,
+        entityLabel: unedited
+          ? `${asset.altText}: original picture`
+          : `${asset.altText}: picture edited`,
+        before: {
+          edits: asset.edits as PictureEdits | null,
+          focusX: asset.focusX,
+          focusY: asset.focusY,
+        },
+        after: { edits: unedited ? null : edits, focusX, focusY },
+        ...auditContextFor(actor),
+      },
+      tx,
+    );
+    return after;
+  });
+};
+
+/** Where a picture is used outside the page content: the logo and the share image. */
+const SETTING_USES: Record<string, string> = {
+  'site.theme': 'Site theme (logo)',
+  'site.content': 'Content settings (link preview)',
+};
+
+/** The editable pages, settings and news stories that show this picture. */
 export const mediaUsage = async (id: string): Promise<string[]> => {
   const ref = mediaRef(id);
   const [rows, stories] = await Promise.all([
     db.setting.findMany({
-      where: { key: { startsWith: 'content.' } },
+      where: {
+        OR: [{ key: { startsWith: 'content.' } }, { key: { in: Object.keys(SETTING_USES) } }],
+      },
       select: { key: true, value: true },
     }),
     db.newsPost.findMany({
@@ -184,8 +283,10 @@ export const mediaUsage = async (id: string): Promise<string[]> => {
   return [
     ...rows
       .filter((row) => JSON.stringify(row.value).includes(ref))
-      .map((row) => row.key.slice('content.'.length))
-      .map((key) => (isContentPageKey(key) ? CONTENT_PAGES[key].title : key)),
+      .map((row) => {
+        const key = row.key.slice('content.'.length);
+        return SETTING_USES[row.key] ?? (isContentPageKey(key) ? CONTENT_PAGES[key].title : key);
+      }),
     ...stories.map((story) => `the news story "${story.title}"`),
   ];
 };
@@ -202,7 +303,11 @@ export const deleteMedia = async (actor: ServiceActor, id: string) => {
   }
   await db.$transaction(async (tx) => {
     await tx.mediaAsset.delete({ where: { id } });
-    await tx.storedFile.delete({ where: { id: asset.fileId } });
+    await tx.storedFile.deleteMany({
+      where: {
+        id: { in: [asset.fileId, ...(asset.originalFileId ? [asset.originalFileId] : [])] },
+      },
+    });
     await recordAudit(
       {
         actor: auditActorFor(actor),

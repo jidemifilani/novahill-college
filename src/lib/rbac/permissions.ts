@@ -81,6 +81,10 @@ export const PERMISSIONS = {
     group: 'Website',
     description: 'Edit website pages, slideshows and pictures, and the media library',
   },
+  'theme.manage': {
+    group: 'Website',
+    description: 'Change the site theme: colours, fonts, shape, light or dark, and the logo',
+  },
   'newsletter.manage': {
     group: 'Website',
     description: 'Write and send the termly email newsletter, and see subscriber numbers',
@@ -369,6 +373,7 @@ const COMMUNICATIONS_PERMISSIONS = [
   'gallery.manage',
   'testimonial.manage',
   'content.manage',
+  'theme.manage',
   'alumni.manage',
   'newsletter.manage',
   'announcement.read',

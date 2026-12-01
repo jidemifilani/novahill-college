@@ -28,7 +28,7 @@ export const FilterPills = ({
               href={option.href}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'press nav-weight inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm',
+                'press nav-weight inline-flex min-h-11 items-center gap-2 rounded-(--radius-control) px-4 text-sm',
                 isActive ? 'bg-accent text-on-accent' : 'glass text-muted hover:text-fg',
               )}
             >

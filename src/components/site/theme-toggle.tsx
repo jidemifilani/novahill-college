@@ -27,13 +27,10 @@ export const ThemeToggle = ({ initial }: { initial: ThemeChoice }) => {
   const apply = (value: ThemeChoice) => {
     setChoice(value);
     const root = document.documentElement;
-    if (value === 'system') {
-      root.removeAttribute('data-theme');
-      document.cookie = `${THEME_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
-    } else {
-      root.setAttribute('data-theme', value);
-      document.cookie = `${THEME_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    }
+    if (value === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', value);
+    // "system" is stored too: it is a choice, and may differ from the school's default.
+    document.cookie = `${THEME_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax`;
   };
 
   const Icon = choice === 'light' ? Sun : choice === 'dark' ? Moon : Monitor;

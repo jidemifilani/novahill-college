@@ -10,10 +10,11 @@ import { Button } from '@/components/ui/button';
 // so it is not part of every page's first download.
 const loadSheet = () => import('@/components/ui/dialog-impl').then((module) => module.Sheet);
 const Sheet = dynamic(loadSheet, { ssr: false });
-import { PUBLIC_NAV } from '@/content/site';
 import { cn } from '@/lib/utils';
 
 import { IntentLink } from './intent-link';
+
+export type MenuItem = { href: string; label: string };
 
 const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
@@ -23,11 +24,11 @@ const isActive = (pathname: string, href: string) =>
  * page, and the highlight slides from the old page's link to the new one,
  * so the eye follows where it went.
  */
-export const DesktopNav = () => {
+export const DesktopNav = ({ items }: { items: MenuItem[] }) => {
   const pathname = usePathname();
   return (
     <ul className="hidden items-center gap-1 xl:flex">
-      {PUBLIC_NAV.map((item) => {
+      {items.map((item) => {
         const active = isActive(pathname, item.href);
         return (
           <li key={item.href}>
@@ -35,14 +36,14 @@ export const DesktopNav = () => {
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'nav-weight focus-visible:ring-accent relative isolate inline-flex min-h-11 items-center rounded-full px-3.5 text-[0.9375rem] outline-none focus-visible:ring-2',
+                'nav-weight focus-visible:ring-accent relative isolate inline-flex min-h-11 items-center rounded-(--radius-control) px-3.5 text-[0.9375rem] outline-none focus-visible:ring-2',
                 active ? 'text-fg' : 'text-muted hover:text-fg',
               )}
             >
               {active ? (
                 <span
                   aria-hidden
-                  className="bg-accent-soft absolute inset-0 -z-10 rounded-full [view-transition-name:site-nav-pill]"
+                  className="bg-accent-soft absolute inset-0 -z-10 rounded-(--radius-control) [view-transition-name:site-nav-pill]"
                 />
               ) : null}
               {item.label}
@@ -54,7 +55,7 @@ export const DesktopNav = () => {
   );
 };
 
-export const MobileNav = () => {
+export const MobileNav = ({ items }: { items: MenuItem[] }) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -79,7 +80,7 @@ export const MobileNav = () => {
         <Sheet open={open} onOpenChange={setOpen} title="Menu">
           <nav aria-label="Mobile">
             <ul className="flex flex-col gap-1">
-              {PUBLIC_NAV.map((item) => (
+              {items.map((item) => (
                 <li key={item.href}>
                   <IntentLink
                     href={item.href}

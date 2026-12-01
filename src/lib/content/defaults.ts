@@ -382,6 +382,7 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
 
   gallery: {
     intro: {
+      photo: '',
       eyebrow: 'Gallery',
       title: 'School life in pictures',
       body: 'Sports days, prize-givings, cultural days and everyday moments in the classroom.',
@@ -389,6 +390,7 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
   },
   careers: {
     intro: {
+      photo: 'builtin:school-hall',
       eyebrow: 'Careers',
       title: 'Teach and work at {school}',
       body: 'We look for teachers and staff who care about young people, know their subject and keep learning. Every vacancy is listed here; apply online with your CV.',
@@ -461,6 +463,7 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
 
   safeguarding: {
     intro: {
+      photo: '',
       eyebrow: 'Safeguarding',
       title: 'Keeping every child safe',
       body: 'The safety and wellbeing of our students comes before everything else. This page sets out how we protect children at {school}, and how anyone can raise a concern in confidence.',
@@ -508,6 +511,7 @@ export const DEFAULT_CONTENT: { [K in ContentPageKey]: ContentOf<K> } = {
   },
   transport: {
     intro: {
+      photo: '',
       eyebrow: 'School bus',
       title: 'Getting to school safely',
       body: 'Our buses run every school day on fixed routes across Lekki, Ajah, Victoria Island and Ikoyi. Each bus has a trained driver and a bus attendant, and parents can see their child\u2019s stop in the parent portal.',

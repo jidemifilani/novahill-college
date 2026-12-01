@@ -8,7 +8,7 @@ import type { ThemeChoice } from '@/lib/theme';
 import { CommandPalette } from './command-palette';
 import { Crest } from './crest';
 import { IntentLink } from './intent-link';
-import { DesktopNav, MobileNav } from './site-nav';
+import { DesktopNav, MobileNav, type MenuItem } from './site-nav';
 import { ThemeToggle } from './theme-toggle';
 
 /**
@@ -18,25 +18,34 @@ import { ThemeToggle } from './theme-toggle';
  * each page's hero owns the single primary call to action in the first
  * viewport (CLAUDE.md principle 01).
  */
-export const SiteHeader = ({ schoolName, theme }: { schoolName: string; theme: ThemeChoice }) => (
+export const SiteHeader = ({
+  schoolName,
+  theme,
+  menu,
+}: {
+  schoolName: string;
+  /** Null when the school has turned the light/dark switch off. */
+  theme: ThemeChoice | null;
+  menu: MenuItem[];
+}) => (
   <header className={cn(FRAME, 'sticky top-0 z-40 pt-3')}>
     <nav
       aria-label="Main"
-      className="glass-strong shadow-depth flex items-center justify-between gap-2 rounded-full py-2 pr-2 pl-3 sm:pl-4"
+      className="glass-strong shadow-depth flex items-center justify-between gap-2 rounded-(--radius-control) py-2 pr-2 pl-3 sm:pl-4"
     >
       <IntentLink
         href="/"
-        className="focus-visible:ring-accent flex min-h-11 items-center gap-2.5 rounded-full pr-2 outline-none focus-visible:ring-2"
+        className="focus-visible:ring-accent flex min-h-11 items-center gap-2.5 rounded-(--radius-control) pr-2 outline-none focus-visible:ring-2"
       >
         <Crest />
         <span className="text-fg font-display text-base font-extrabold tracking-tight whitespace-nowrap sm:text-[1.125rem]">
           {schoolName}
         </span>
       </IntentLink>
-      <DesktopNav />
+      <DesktopNav items={menu} />
       <div className="flex items-center gap-1">
         <CommandPalette />
-        <ThemeToggle initial={theme} />
+        {theme ? <ThemeToggle initial={theme} /> : null}
         <IntentLink
           href="/portal/login"
           className={buttonClasses('secondary', 'sm', 'hidden sm:inline-flex')}
@@ -44,7 +53,7 @@ export const SiteHeader = ({ schoolName, theme }: { schoolName: string; theme: T
           <GraduationCap aria-hidden size={16} strokeWidth={1.75} />
           Portal
         </IntentLink>
-        <MobileNav />
+        <MobileNav items={menu} />
       </div>
     </nav>
   </header>

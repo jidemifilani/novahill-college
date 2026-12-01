@@ -101,6 +101,7 @@ export const NewsCover = ({
     sizes={sizes}
     eager={eager}
     className={cn('object-cover', className)}
+    style={{ objectPosition: cover.focus }}
   />
 );
 

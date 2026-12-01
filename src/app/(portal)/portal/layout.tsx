@@ -6,19 +6,21 @@ import { IntentLink } from '@/components/site/intent-link';
 import { SignOutButton } from '@/components/site/sign-out-button';
 import { ThemeToggle } from '@/components/site/theme-toggle';
 import { requireStudentPage } from '@/lib/auth/guards';
-import { THEME_COOKIE, themeAttribute } from '@/lib/theme';
+import { resolveTheme, THEME_COOKIE } from '@/lib/theme';
 import { getSchoolProfile } from '@/server/settings-service';
+import { getSiteTheme } from '@/server/site-settings';
 import { FRAME } from '@/components/ui/surface';
 import { cn } from '@/lib/utils';
 
 /** Student portal shell. Every page below re-checks the student session. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const [student, school, store] = await Promise.all([
+  const [student, school, store, siteTheme] = await Promise.all([
     requireStudentPage({ allowPasswordChange: true }),
     getSchoolProfile(),
     cookies(),
+    getSiteTheme(),
   ]);
-  const theme = themeAttribute(store.get(THEME_COOKIE)?.value) ?? 'system';
+  const theme = resolveTheme(store.get(THEME_COOKIE)?.value, siteTheme).choice;
 
   return (
     <>
@@ -47,7 +49,7 @@ export default async function PortalLayout({ children }: { children: React.React
             >
               Account
             </IntentLink>
-            <ThemeToggle initial={theme} />
+            {siteTheme.visitorsCanSwitch ? <ThemeToggle initial={theme} /> : null}
             <SignOutButton endpoint="/api/auth/student/logout" compact />
           </div>
         </nav>

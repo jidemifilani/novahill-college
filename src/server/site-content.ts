@@ -11,9 +11,11 @@ import { DEFAULT_CONTENT } from '@/lib/content/defaults';
 import type { TokenValues } from '@/lib/content/fields';
 import { collectImageRefs, parseImageRef } from '@/lib/content/image-ref';
 import { CONTENT_PAGES, type ContentOf, type ContentPageKey } from '@/lib/content/pages';
+import { pictureSlots } from '@/lib/content/picture-slots';
 import { pageSchema, sectionSchemaFor } from '@/lib/content/schema';
 import { db } from '@/lib/db';
 import { assertCan } from '@/lib/rbac/guard';
+import { pagePictureSchema } from '@/lib/validation/media-edit';
 
 import { findMediaByIds } from './media-service';
 import type { SchoolProfile } from './settings-service';
@@ -122,6 +124,30 @@ export const savePageContent = async (
   return { changed };
 };
 
+/**
+ * Swaps one picture on a page, from the Site pictures board. The path must
+ * name a picture slot that exists on the page right now; the whole page then
+ * goes through the same validation, checks and audit as the editor.
+ */
+export const setPagePicture = async (actor: ServiceActor, page: ContentPageKey, input: unknown) => {
+  assertCan(actor, 'content.manage');
+  const { path, ref } = parseWith(pagePictureSchema, input);
+  const { content } = await getPageContentForEdit(actor, page);
+  const next = structuredClone(content) as Record<string, unknown>;
+  const slot = pictureSlots(CONTENT_PAGES[page], next).find((item) => item.path === path);
+  if (!slot) {
+    throw new ValidationError([
+      { path: 'path', message: 'That picture is no longer on the page. Refresh and try again.' },
+    ]);
+  }
+  const keys = path.split('.');
+  const last = keys.pop() as string;
+  const holder = keys.reduce((value, key) => value[key] as Record<string, unknown>, next);
+  holder[last] = ref;
+  await savePageContent(actor, page, next);
+  return { previous: slot.ref };
+};
+
 // ── Pictures ────────────────────────────────────────────────────────────────
 
 export type ResolvedImage = {
@@ -130,6 +156,8 @@ export type ResolvedImage = {
   height: number;
   alt: string;
   credit: string | null;
+  /** CSS object-position: what to keep in view when a page crops the picture. */
+  focus?: string;
 };
 
 /** Turns every image reference on a page into something <ServerImage> can draw. */
@@ -160,6 +188,9 @@ export const resolveImages = async (content: unknown): Promise<Map<string, Resol
           height: item.height,
           alt: item.altText,
           credit: item.credit,
+          ...(item.focusX !== 50 || item.focusY !== 50
+            ? { focus: `${item.focusX}% ${item.focusY}%` }
+            : {}),
         });
       }
     }

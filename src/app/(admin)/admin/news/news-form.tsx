@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { ImagePickerField } from '@/components/admin/content/image-picker';
-import type { LibraryImage } from '@/components/admin/content/media-uploader';
+import type { LibraryImage } from '@/components/admin/content/picture-types';
 import { useFormFeedback } from '@/components/forms/use-form-feedback';
 import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';

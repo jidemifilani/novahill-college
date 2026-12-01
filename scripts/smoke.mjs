@@ -87,7 +87,7 @@ const expect = async (label, jar, path, expected) => {
 };
 
 const PUBLIC = ['/', '/about', '/academics', '/admissions', '/admissions/apply', '/admissions/status', '/student-life', '/news', '/news/waec-2026-results-96-percent-credits', '/events', '/contact', '/contact?topic=VISIT', '/privacy', '/staff/login', '/staff/forgot-password', '/staff/reset-password', '/portal/login', '/api/health'];
-const ADMIN = ['/admin', '/admin/admissions', '/admin/admissions?status=SUBMITTED', '/admin/messages', '/admin/students', '/admin/students/new', '/admin/results', '/admin/academics', '/admin/announcements', '/admin/news', '/admin/news/new', '/admin/events', '/admin/events/new', '/admin/fees', '/admin/staff', '/admin/staff/new', '/admin/roles', '/admin/audit', '/admin/settings', '/admin/account', '/admin/no-access'];
+const ADMIN = ['/admin', '/admin/admissions', '/admin/admissions?status=SUBMITTED', '/admin/messages', '/admin/students', '/admin/students/new', '/admin/results', '/admin/academics', '/admin/announcements', '/admin/news', '/admin/news/new', '/admin/events', '/admin/events/new', '/admin/fees', '/admin/staff', '/admin/staff/new', '/admin/roles', '/admin/audit', '/admin/settings', '/admin/content', '/admin/content/home', '/admin/content-settings', '/admin/pictures', '/admin/media', '/admin/site-theme', '/admin/account', '/admin/no-access'];
 
 const main = async () => {
   const anonymous = cookieJar();
@@ -124,7 +124,7 @@ const main = async () => {
   const teacher = await signIn('/api/auth/staff/login', { email: 'k.adeyemi@novahill.example', password: STAFF_PASSWORD });
   await expect('teacher', teacher, '/admin', 200);
   await expect('teacher', teacher, '/admin/results', 200);
-  for (const path of ['/admin/admissions', '/admin/staff', '/admin/roles', '/admin/audit', '/admin/settings', '/admin/fees']) {
+  for (const path of ['/admin/admissions', '/admin/staff', '/admin/roles', '/admin/audit', '/admin/settings', '/admin/fees', '/admin/site-theme', '/admin/content-settings', '/admin/pictures']) {
     await expect('teacher', teacher, path, 307);
   }
   await expect('teacher', teacher, '/api/admin/students/export', 403);

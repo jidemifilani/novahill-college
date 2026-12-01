@@ -3,13 +3,14 @@ import { Images } from 'lucide-react';
 
 import { HoverSheen } from '@/components/motion/hover-sheen';
 import { IntentLink } from '@/components/site/intent-link';
+import { IntroWithPhoto } from '@/components/site/photo-slides';
 import { EmptyState } from '@/components/ui/feedback';
 import { ServerImage } from '@/components/ui/server-image';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { imageQuality } from '@/lib/low-data';
 import { formatDateLong } from '@/lib/utils';
 import { listPublishedAlbums } from '@/server/gallery-service';
-import { getPageContent } from '@/server/site-content';
+import { getPageContent, resolveImages } from '@/server/site-content';
 import { isLiteRequest } from '@/server/low-data';
 
 export const metadata: Metadata = {
@@ -23,13 +24,16 @@ export default async function GalleryPage() {
     isLiteRequest(),
     getPageContent('gallery'),
   ]);
+  const images = await resolveImages(page);
   return (
     <Section className="pt-14 pb-16 sm:pt-20">
-      <div className="rise-in mb-10 flex max-w-3xl flex-col gap-4">
-        {page.intro.eyebrow ? <Eyebrow>{page.intro.eyebrow}</Eyebrow> : null}
-        <h1 className="text-headline text-fg">{page.intro.title}</h1>
-        <p className="text-muted text-lg">{page.intro.body}</p>
-      </div>
+      <IntroWithPhoto image={images.get(page.intro.photo)} lite={lite}>
+        <div className="rise-in flex max-w-3xl flex-col gap-4">
+          {page.intro.eyebrow ? <Eyebrow>{page.intro.eyebrow}</Eyebrow> : null}
+          <h1 className="text-headline text-fg">{page.intro.title}</h1>
+          <p className="text-muted text-lg">{page.intro.body}</p>
+        </div>
+      </IntroWithPhoto>
       {albums.length === 0 ? (
         <Card>
           <EmptyState icon={Images} title="No albums yet">

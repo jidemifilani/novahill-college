@@ -8,6 +8,7 @@
 # Secrets (Settings > Secrets and variables > Actions):
 #   PROD_DATABASE_URL  - the Neon connection string (a read-only role is enough)
 #   BACKUP_PASSPHRASE  - a long random passphrase, also kept offline by the school
+# Then add the repository variable BACKUP_ENABLED with the value true.
 #
 # To restore: download the artifact, then
 #   gpg --decrypt novahill-YYYY-MM-DD.dump.gpg > novahill.dump
@@ -26,6 +27,9 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Off until the school sets it up, so nobody gets a failure email every night.
+    # Once BACKUP_ENABLED is true, a missing secret does fail the run.
+    if: ${{ vars.BACKUP_ENABLED == 'true' }}
     services:
       restore:
         image: postgres:17

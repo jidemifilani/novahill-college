@@ -53,6 +53,10 @@ jobs:
       - name: Generate the Prisma client
         run: pnpm prisma generate
 
+      # Writes next-env.d.ts and the route types, which are not in git.
+      - name: Generate the Next.js types
+        run: pnpm exec next typegen
+
       - name: Lint
         run: pnpm lint
 

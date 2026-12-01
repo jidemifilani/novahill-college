@@ -312,6 +312,47 @@ test.describe('site theme and content settings', () => {
     });
   });
 
+  test('a site is a demonstration until staff open it to the public', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const seen = () =>
+      asVisitor(browser, baseURL, async (visitor) => {
+        await visitor.goto('/about');
+        return {
+          notice: await visitor
+            .getByRole('complementary', { name: 'About this website' })
+            .isVisible(),
+          robots: await visitor
+            .locator('meta[name="robots"]')
+            .first()
+            .getAttribute('content', { timeout: 1000 })
+            .catch(() => null),
+          sitemap: await (await visitor.request.get('/sitemap.xml')).text(),
+          robotsTxt: await (await visitor.request.get('/robots.txt')).text(),
+        };
+      });
+    const demo = await seen();
+    expect(demo.notice).toBe(true);
+    expect(demo.robots).toContain('noindex');
+    expect(demo.sitemap).not.toContain('<loc>');
+    expect(demo.robotsTxt).not.toContain('Sitemap:');
+
+    await signIn(page, 'comms@novahill.example');
+    await page.goto('/admin/content-settings');
+    await page.getByRole('radio', { name: 'Open to the public' }).check();
+    await page.getByRole('button', { name: 'Save content settings' }).click();
+    await expect(page.getByText('Content settings saved', { exact: true })).toBeVisible();
+
+    const open = await seen();
+    expect(open.notice).toBe(false);
+    expect(open.robots ?? '').not.toContain('noindex');
+    expect(open.sitemap).toContain('/admissions</loc>');
+    expect(open.robotsTxt).toContain('Sitemap:');
+    expect(open.robotsTxt).toContain('Disallow: /admin');
+  });
+
   test('a picture is swapped on the board, seen by a visitor, and undone', async ({
     page,
     browser,

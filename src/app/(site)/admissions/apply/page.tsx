@@ -7,6 +7,7 @@ import { Eyebrow, Section } from '@/components/ui/surface';
 import { getSchoolProfile } from '@/server/settings-service';
 
 import { ApplicationForm } from './application-form';
+import { mailDelivers } from '@/lib/mailer';
 
 export const metadata: Metadata = {
   title: 'Apply for admission',
@@ -27,7 +28,7 @@ export default async function ApplyPage() {
         </p>
       </div>
       {school.admissionsOpen ? (
-        <ApplicationForm session={school.admissionsSession} />
+        <ApplicationForm session={school.admissionsSession} emailOn={mailDelivers()} />
       ) : (
         <div className="flex flex-col items-start gap-4">
           <InlineAlert tone="warning" title="Online applications are closed at the moment">

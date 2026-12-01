@@ -24,13 +24,14 @@ export const EXCLUDED_TABLES = [
   'mfa_challenges',
   'password_reset_tokens',
   'guardian_tokens',
+  'whatsapp_link_codes',
   'rate_limit_counters',
   'login_attempts',
 ] as const;
 
-/** Rows left out of a table: the payment gateway keys never leave the server. */
+/** Rows left out of a table: payment and WhatsApp keys never leave the server. */
 const ROW_FILTERS: Record<string, string> = {
-  settings: `"key" NOT IN ('payments.config')`,
+  settings: `"key" NOT IN ('payments.config', 'whatsapp.config')`,
 };
 
 export const BACKUP_FORMAT = 'novahill-backup';
@@ -207,7 +208,13 @@ export const restoreTables = async (
   if (options.wipe) {
     const all = tables.map((table) => quote(table.name)).join(', ');
     // Live sign-ins and tokens point at users that are about to be replaced.
-    const transient = ['sessions', 'mfa_challenges', 'password_reset_tokens', 'guardian_tokens'];
+    const transient = [
+      'sessions',
+      'mfa_challenges',
+      'password_reset_tokens',
+      'guardian_tokens',
+      'whatsapp_link_codes',
+    ];
     const existing = await client.$queryRawUnsafe<{ name: string }[]>(
       `SELECT table_name AS name FROM information_schema.tables
         WHERE table_schema = current_schema() AND table_name = ANY($1::text[])`,

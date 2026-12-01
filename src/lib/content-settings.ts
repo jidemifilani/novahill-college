@@ -39,7 +39,15 @@ export const SOCIAL_NETWORKS = {
 export type SocialNetwork = keyof typeof SOCIAL_NETWORKS;
 export const SOCIAL_KEYS = Object.keys(SOCIAL_NETWORKS) as SocialNetwork[];
 
+/**
+ * A demonstration site is hidden from search engines and says on every page
+ * that it is one. It is the default, so a new site with sample content can
+ * never be mistaken for a real school: staff open it when it is ready.
+ */
+export const VISIBILITIES = ['demo', 'public'] as const;
+
 export type ContentSettings = {
+  visibility: (typeof VISIBILITIES)[number];
   homeSections: { key: HomeSectionKey; visible: boolean }[];
   menu: { href: MenuHref; label: string; visible: boolean }[];
   announcement: {
@@ -62,6 +70,7 @@ export type ContentSettings = {
 };
 
 export const DEFAULT_CONTENT_SETTINGS: ContentSettings = {
+  visibility: 'demo',
   homeSections: HOME_SECTION_KEYS.map((key) => ({ key, visible: true })),
   menu: PUBLIC_NAV.map(({ href, label }) => ({ href, label, visible: true })),
   announcement: {

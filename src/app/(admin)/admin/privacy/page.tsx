@@ -27,7 +27,11 @@ export default async function PrivacyAdminPage() {
     getOperations(),
   ]);
   const pending =
-    preview.applications + preview.messages + preview.jobApplications + preview.alumni;
+    preview.applications +
+    preview.messages +
+    preview.whatsAppChats +
+    preview.jobApplications +
+    preview.alumni;
 
   return (
     <>
@@ -52,7 +56,7 @@ export default async function PrivacyAdminPage() {
               title: 'Run the clean-up now?',
               description:
                 pending > 0
-                  ? `${preview.applications} application(s) will be anonymised; ${preview.messages} message(s), ${preview.jobApplications} job application(s) and ${preview.alumni} unapproved alumni sign-up(s) deleted. This cannot be undone.`
+                  ? `${preview.applications} application(s) will be anonymised; ${preview.messages} message(s), ${preview.whatsAppChats} WhatsApp chat(s), ${preview.jobApplications} job application(s) and ${preview.alumni} unapproved alumni sign-up(s) deleted. This cannot be undone.`
                   : 'Nothing is old enough to remove yet. Expired sessions and old sign-in records will still be cleared.',
               confirmLabel: 'Run clean-up',
               tone: pending > 0 ? 'danger' : 'primary',
@@ -79,6 +83,14 @@ export default async function PrivacyAdminPage() {
           <p className="text-muted text-sm">
             Messages are deleted {preview.messageRetentionMonths} months after they arrive: anything
             from before {formatDate(preview.messageCutoff)}.
+          </p>
+        </Card>
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-fg font-semibold">WhatsApp chats</h2>
+          <Stat label="Due for deletion" value={String(preview.whatsAppChats)} />
+          <p className="text-muted text-sm">
+            A chat is deleted {preview.messageRetentionMonths} months after its last message. What
+            the bot tells a parent about their child is never stored in it.
           </p>
         </Card>
         <Card className="flex flex-col gap-3">

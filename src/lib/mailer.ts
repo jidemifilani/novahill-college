@@ -207,6 +207,13 @@ export const staffWelcomeEmail = (
 });
 
 /**
+ * Whether email really goes out. False on a live site with no mail server set
+ * up, where pages must not promise one. Development prints mail to the
+ * console, which counts.
+ */
+export const mailDelivers = () => serverEnv.MAIL_TRANSPORT === 'smtp' || !isProduction;
+
+/**
  * Like sendMail, but says how the message went and throws when delivery
  * fails, so the notification log can record the truth.
  */

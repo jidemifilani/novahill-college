@@ -59,7 +59,7 @@ const Fieldset = ({
   </fieldset>
 );
 
-export const ApplicationForm = ({ session }: { session: string }) => {
+export const ApplicationForm = ({ session, emailOn }: { session: string; emailOn: boolean }) => {
   const router = useRouter();
   const [reference, setReference] = useState<string | null>(null);
   const successRef = useRef<HTMLHeadingElement>(null);
@@ -129,8 +129,9 @@ export const ApplicationForm = ({ session }: { session: string }) => {
           Application received
         </h2>
         <p className="text-muted max-w-xl">
-          Thank you. We have emailed a confirmation to the address you gave. Keep this reference
-          number: you need it with your email address to check progress.
+          Thank you. {emailOn ? 'We have emailed a confirmation to the address you gave. ' : ''}
+          {emailOn ? 'Keep' : 'Write down or screenshot'} this reference number: you need it with
+          your email address to check progress.
         </p>
         <div className="glass-strong flex items-center gap-3 rounded-lg px-5 py-3">
           <span

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 
 import { serverEnv } from '@/lib/env';
 import { dynamicSitemapRows } from '@/server/seo-service';
+import { getContentSettings } from '@/server/site-settings';
 
 // Built per request from the database, so new stories appear without a deploy.
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: 'weekly' 
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if ((await getContentSettings()).visibility !== 'public') return [];
   const base = serverEnv.APP_URL.replace(/\/$/, '');
   const now = new Date();
   const rows = await dynamicSitemapRows();

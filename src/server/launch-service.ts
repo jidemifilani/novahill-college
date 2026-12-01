@@ -8,6 +8,7 @@ import { channelStatus } from './notifications';
 import { checkoutProviders } from './payments/settings';
 import { DEFAULT_OPERATIONS, getOperations } from './operations-service';
 import { DEFAULT_SCHOOL_PROFILE, getSchoolProfile } from './settings-service';
+import { getContentSettings } from './site-settings';
 import type { ServiceActor } from './types';
 
 /**
@@ -66,6 +67,20 @@ const checks: CheckFn[] = [
         : 'Name, contacts and address have been changed from the samples.',
       fix: 'Enter the real contact details, and replace the copy in src/content/site.ts.',
       href: '/admin/settings',
+    };
+  },
+  async () => {
+    const { visibility } = await getContentSettings();
+    return {
+      id: 'visibility',
+      title: 'The site is open to the public',
+      status: visibility === 'public' ? 'ok' : 'info',
+      detail:
+        visibility === 'public'
+          ? 'Search engines may list the public pages.'
+          : 'It is a demonstration: hidden from search engines, with a notice on every public page.',
+      fix: 'Once everything above is real, choose "Open to the public" in Content settings.',
+      href: '/admin/content-settings',
     };
   },
   async () => ({
@@ -171,7 +186,7 @@ const checks: CheckFn[] = [
     };
   },
   async () => {
-    const { whatsapp, sms } = channelStatus();
+    const { whatsapp, sms } = await channelStatus();
     const live = [whatsapp === 'cloud' ? 'WhatsApp' : null, sms === 'termii' ? 'SMS' : null].filter(
       Boolean,
     );
@@ -183,7 +198,7 @@ const checks: CheckFn[] = [
         live.length > 0
           ? `${live.join(' and ')} ${live.length === 1 ? 'is' : 'are'} live.${live.length === 1 ? ' Add the other as a fallback.' : ''}`
           : 'Neither WhatsApp nor SMS is configured, so updates go by email only.',
-      fix: 'Set up the Meta WhatsApp Cloud API (submit the templates listed in the README) and a Termii sender ID, then send a test from Notifications.',
+      fix: 'Connect WhatsApp under WhatsApp settings (submit the templates listed in the README) and set up a Termii sender ID, then send a test from Notifications.',
       href: '/admin/notifications',
     };
   },

@@ -4,6 +4,7 @@ import { Quote } from 'lucide-react';
 import { ContentPhoto } from '@/components/site/photo-slides';
 import { Card, Eyebrow, Section, Stat } from '@/components/ui/surface';
 import { fillTokens } from '@/lib/content/fields';
+import { mailDelivers } from '@/lib/mailer';
 import { alumniStats, listPublishedStories } from '@/server/alumni-service';
 import { isLiteRequest } from '@/server/low-data';
 import { getSchoolProfile } from '@/server/settings-service';
@@ -103,7 +104,7 @@ export default async function AlumniPage() {
           <p className="text-muted">{t(page.signup.intro)}</p>
         </div>
         <Card className="p-6 sm:p-8">
-          <AlumniForm />
+          <AlumniForm emailOn={mailDelivers()} />
         </Card>
       </section>
     </Section>

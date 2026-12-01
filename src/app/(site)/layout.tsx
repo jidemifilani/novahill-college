@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { ViewTransition } from 'react';
 
 import { AnnouncementBar } from '@/components/site/announcement-bar';
+import { DemoNotice } from '@/components/site/demo-notice';
 import { SiteAnalytics } from '@/components/site/site-analytics';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
@@ -34,6 +35,7 @@ export default async function SiteLayout({
 
   return (
     <>
+      {settings.visibility === 'demo' ? <DemoNotice /> : null}
       <AnnouncementBar announcement={settings.announcement} />
       <SiteHeader
         schoolName={school.schoolName}

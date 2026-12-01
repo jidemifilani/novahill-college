@@ -56,9 +56,18 @@ const staleAlumniWhere = (cutoff: Date) => ({
   status: { in: ['PENDING' as const, 'REJECTED' as const] },
 });
 
+/** WhatsApp conversations that have gone quiet, and staff practice chats after a week. */
+const staleChatsWhere = (cutoff: Date, now: Date) => ({
+  OR: [
+    { lastMessageAt: { lt: cutoff } },
+    { simulated: true, lastMessageAt: { lt: new Date(now.getTime() - 7 * 86_400_000) } },
+  ],
+});
+
 export type RetentionPreview = {
   applications: number;
   messages: number;
+  whatsAppChats: number;
   jobApplications: number;
   alumni: number;
   applicationCutoff: Date;
@@ -70,15 +79,17 @@ export type RetentionPreview = {
 export const previewRetention = async (actor: ServiceActor): Promise<RetentionPreview> => {
   assertCan(actor, 'privacy.manage');
   const { ops, applicationCutoff, messageCutoff } = await retentionWindows();
-  const [applications, messages, jobApplications, alumni] = await Promise.all([
+  const [applications, messages, whatsAppChats, jobApplications, alumni] = await Promise.all([
     db.application.count({ where: staleApplicationsWhere(applicationCutoff) }),
     db.contactMessage.count({ where: { createdAt: { lt: messageCutoff } } }),
+    db.whatsAppChat.count({ where: { simulated: false, lastMessageAt: { lt: messageCutoff } } }),
     db.jobApplication.count({ where: staleJobApplicationsWhere(applicationCutoff) }),
     db.alumniProfile.count({ where: staleAlumniWhere(messageCutoff) }),
   ]);
   return {
     applications,
     messages,
+    whatsAppChats,
     jobApplications,
     alumni,
     applicationCutoff,
@@ -91,6 +102,7 @@ export const previewRetention = async (actor: ServiceActor): Promise<RetentionPr
 export type RetentionResult = {
   applicationsAnonymised: number;
   messagesDeleted: number;
+  whatsAppChatsDeleted: number;
   jobApplicationsDeleted: number;
   alumniDeleted: number;
   sessionsDeleted: number;
@@ -154,6 +166,8 @@ export const runRetention = async (
     const messages = await tx.contactMessage.deleteMany({
       where: { createdAt: { lt: messageCutoff } },
     });
+    const chats = await tx.whatsAppChat.deleteMany({ where: staleChatsWhere(messageCutoff, now) });
+    await tx.whatsAppLinkCode.deleteMany({ where: { expiresAt: { lt: now } } });
     // Unsuccessful job applications go with their CVs; safeguarding records are never removed.
     const oldJobs = await tx.jobApplication.findMany({
       where: staleJobApplicationsWhere(applicationCutoff),
@@ -182,6 +196,7 @@ export const runRetention = async (
     const result: RetentionResult = {
       applicationsAnonymised: stale.length,
       messagesDeleted: messages.count,
+      whatsAppChatsDeleted: chats.count,
       jobApplicationsDeleted: oldJobs.length,
       alumniDeleted: alumni.count,
       sessionsDeleted: sessions.count,

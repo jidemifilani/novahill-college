@@ -8,6 +8,7 @@ import { buttonClasses } from '@/components/ui/button';
 import { InlineAlert, SuccessMark } from '@/components/ui/feedback';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { TERM_LABEL } from '@/lib/labels';
+import { mailDelivers } from '@/lib/mailer';
 import { METHOD_LABEL, PURPOSE_LABEL } from '@/server/billing-service';
 import { confirmPayment, getPaymentForCallback } from '@/server/payment-service';
 import { feesPaidPinFor, revealPin } from '@/server/result-pin-service';
@@ -100,8 +101,8 @@ export default async function PaymentCallbackPage({
             <h1 className="text-headline text-fg">Thank you</h1>
             <p className="text-muted">
               {pin
-                ? 'Your result PIN is below. It has also been emailed to you with this receipt.'
-                : 'A copy of this receipt has been emailed to you. Print it or save it as a PDF.'}
+                ? `Your result PIN is below.${mailDelivers() ? ' It has also been emailed to you with this receipt.' : ' Print this page or write the PIN down.'}`
+                : `${mailDelivers() ? 'A copy of this receipt has been emailed to you. ' : ''}Print it or save it as a PDF.`}
             </p>
             <div className="flex flex-wrap gap-2">
               {pin ? (
@@ -172,7 +173,8 @@ export default async function PaymentCallbackPage({
           <h1 className="text-headline text-fg">Waiting for confirmation</h1>
           <p className="text-muted">
             The bank has not confirmed this payment yet. Transfers and USSD can take a few minutes.
-            Refresh this page shortly. You will also get an email as soon as it is confirmed.
+            Refresh this page shortly.
+            {mailDelivers() ? ' You will also get an email as soon as it is confirmed.' : ''}
           </p>
           <Link
             href={`/pay/callback?reference=${encodeURIComponent(reference)}`}

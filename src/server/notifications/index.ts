@@ -9,6 +9,9 @@ import type { NotifyChannel } from '@/generated/prisma/enums';
 
 import { getSchoolProfile } from '../settings-service';
 
+import { sendTemplate } from '../whatsapp/cloud';
+import { getWhatsAppConfig } from '../whatsapp/config';
+
 import { renderTemplate, type TemplateKey } from './templates';
 
 /**
@@ -40,69 +43,15 @@ type Outcome = {
   error?: string;
 };
 
-const whatsappMode = () => serverEnv.WHATSAPP_TRANSPORT ?? (isProduction ? 'off' : 'log');
 const smsMode = () => serverEnv.SMS_TRANSPORT ?? (isProduction ? 'off' : 'log');
 
-export const channelStatus = () => ({
-  whatsapp: whatsappMode(),
+export const channelStatus = async () => ({
+  whatsapp: (await getWhatsAppConfig()).connection.mode,
   sms: smsMode(),
   email: serverEnv.MAIL_TRANSPORT,
 });
 
 const withTimeout = (ms: number) => AbortSignal.timeout(ms);
-
-const sendWhatsApp = async (
-  to: string,
-  template: { name: string; params: string[] },
-): Promise<Outcome> => {
-  const mode = whatsappMode();
-  if (mode === 'off') return { status: 'SKIPPED', error: 'WhatsApp is switched off' };
-  if (mode === 'log') {
-    logger.info('WhatsApp message (log transport)', {
-      to,
-      template: template.name,
-      params: template.params,
-    });
-    return { status: 'LOGGED' };
-  }
-  const response = await fetch(
-    `https://graph.facebook.com/${serverEnv.WHATSAPP_API_VERSION}/${serverEnv.WHATSAPP_PHONE_NUMBER_ID}/messages`,
-    {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${serverEnv.WHATSAPP_TOKEN}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        to: to.replace(/^\+/, ''),
-        type: 'template',
-        template: {
-          name: template.name,
-          language: { code: serverEnv.WHATSAPP_TEMPLATE_LANGUAGE },
-          ...(template.params.length
-            ? {
-                components: [
-                  {
-                    type: 'body',
-                    parameters: template.params.map((text) => ({ type: 'text', text })),
-                  },
-                ],
-              }
-            : {}),
-        },
-      }),
-      signal: withTimeout(8000),
-    },
-  );
-  const body = (await response.json().catch(() => ({}))) as {
-    messages?: { id?: string }[];
-    error?: { message?: string };
-  };
-  if (!response.ok)
-    return { status: 'FAILED', error: body.error?.message ?? `HTTP ${response.status}` };
-  return { status: 'SENT', ...(body.messages?.[0]?.id ? { providerId: body.messages[0].id } : {}) };
-};
 
 const sendSms = async (to: string, text: string): Promise<Outcome> => {
   const mode = smsMode();
@@ -200,7 +149,7 @@ export const notify = async (
     recipient.preferred === 'SMS' ? ['SMS', 'WHATSAPP'] : ['WHATSAPP', 'SMS'];
   for (const channel of order) {
     const outcome = await attempt(() =>
-      channel === 'WHATSAPP' ? sendWhatsApp(phone, message.whatsapp) : sendSms(phone, message.sms),
+      channel === 'WHATSAPP' ? sendTemplate(phone, message.whatsapp) : sendSms(phone, message.sms),
     );
     await record(channel, phone, template, outcome, options.subject);
     if (outcome.status === 'SENT' || outcome.status === 'LOGGED') {

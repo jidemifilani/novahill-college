@@ -81,8 +81,11 @@ const serverEnvSchema = z
     WHATSAPP_TRANSPORT: z.enum(['cloud', 'log', 'off']).optional(),
     WHATSAPP_TOKEN: optionalString,
     WHATSAPP_PHONE_NUMBER_ID: optionalString,
-    WHATSAPP_API_VERSION: z.string().default('v21.0'),
+    WHATSAPP_APP_SECRET: optionalString,
+    // v21.0, the version this project started on, is removed by Meta on 21 January 2027.
+    WHATSAPP_API_VERSION: z.string().default('v26.0'),
     WHATSAPP_TEMPLATE_LANGUAGE: z.string().default('en'),
+    ANTHROPIC_API_KEY: optionalString,
     SMS_TRANSPORT: z.enum(['termii', 'log', 'off']).optional(),
     TERMII_API_KEY: optionalString,
     TERMII_SENDER_ID: optionalString,

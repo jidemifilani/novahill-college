@@ -64,6 +64,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
       icon: [{ url: `/app-icon/favicon?v=${version}`, type: 'image/png', sizes: '64x64' }],
       apple: [{ url: `/app-icon/apple-180?v=${version}`, type: 'image/png', sizes: '180x180' }],
     },
+    ...(settings.visibility === 'public' ? {} : { robots: { index: false, follow: false } }),
     applicationName: school.schoolName,
     // Installed-app look on iPhones; the manifest covers everything else.
     appleWebApp: { capable: true, title: school.schoolName, statusBarStyle: 'black-translucent' },

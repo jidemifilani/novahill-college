@@ -75,6 +75,9 @@ const STAFF_ROUTES = [
   '/admin/site-theme',
   '/admin/result-pins',
   '/admin/backups',
+  '/admin/whatsapp',
+  '/admin/whatsapp/try',
+  '/admin/whatsapp/settings',
 ];
 const ROUTES = staff ? STAFF_ROUTES : PUBLIC_ROUTES;
 

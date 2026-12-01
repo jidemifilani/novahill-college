@@ -206,6 +206,28 @@ export const SettingsEditor = ({
         </InlineAlert>
       ) : null}
 
+      <Card>
+        <ChoiceCards
+          legend="Who the website is for"
+          name="visibility"
+          value={value.visibility}
+          columns="sm:grid-cols-2"
+          options={[
+            {
+              value: 'demo',
+              label: 'Demonstration',
+              description: 'Hidden from search engines, with a notice on every public page.',
+            },
+            {
+              value: 'public',
+              label: 'Open to the public',
+              description: 'Listed by search engines. Finish the launch checklist first.',
+            },
+          ]}
+          onChange={(visibility) => set({ visibility })}
+        />
+      </Card>
+
       <Card as="section" aria-labelledby="cs-announcement-title" className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <h2 id="cs-announcement-title" className="text-fg text-lg font-semibold">

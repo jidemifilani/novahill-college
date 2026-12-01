@@ -14,6 +14,7 @@ import type { PermissionKey } from '@/lib/rbac/permissions';
 import { resolveTheme, THEME_COOKIE } from '@/lib/theme';
 import { getSchoolProfile } from '@/server/settings-service';
 import { getSiteTheme } from '@/server/site-settings';
+import { countWaitingChats } from '@/server/whatsapp/chats';
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -40,6 +41,13 @@ const NAV: NavDefinition[] = [
     icon: 'messages',
     section: 'People',
     any: ['message.read'],
+  },
+  {
+    href: '/admin/whatsapp',
+    label: 'WhatsApp',
+    icon: 'whatsapp',
+    section: 'People',
+    any: ['whatsapp.reply'],
   },
   {
     href: '/admin/notifications',
@@ -323,7 +331,7 @@ export default async function AdminLayout({
   ]);
   const theme = resolveTheme(store.get(THEME_COOKIE)?.value, siteTheme).choice;
 
-  const [openApplications, newMessages] = await Promise.all([
+  const [openApplications, newMessages, waitingChats] = await Promise.all([
     can(user, 'application.read')
       ? db.application.count({
           where: { deletedAt: null, status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
@@ -332,6 +340,7 @@ export default async function AdminLayout({
     can(user, 'message.read')
       ? db.contactMessage.count({ where: { deletedAt: null, status: 'NEW' } })
       : Promise.resolve(0),
+    can(user, 'whatsapp.reply') ? countWaitingChats() : Promise.resolve(0),
   ]);
 
   const items: AdminNavItem[] = NAV.filter((item) => canAny(user, item.any)).map(
@@ -342,7 +351,9 @@ export default async function AdminLayout({
           ? openApplications
           : item.href === '/admin/messages'
             ? newMessages
-            : undefined,
+            : item.href === '/admin/whatsapp'
+              ? waitingChats
+              : undefined,
     }),
   );
 

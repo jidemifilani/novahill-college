@@ -114,6 +114,31 @@ Routes stay thin. Each one reads the body, calls a service and returns the resul
 - **How money is confirmed.** Never on the browser's word: the return page and the webhooks both ask the provider to verify the transaction, and the amount and currency must match exactly. Each payment remembers its provider, so switching one off never strands a payment in progress.
 - **Development.** With no provider switched on, a built-in test checkout stands in (never in production). Environment variables (`PAYSTACK_SECRET_KEY`, `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_SECRET_HASH`) still work as a fallback, and `PAYMENTS_PROVIDER=off` switches online payment off entirely.
 
+## WhatsApp chatbot
+
+Families write to the school's number and the bot answers at once, day or night. Code: `src/server/whatsapp` (bot, chats, family, AI, Meta) and `src/lib/whatsapp` (pure parts); staff pages: **People → WhatsApp**.
+
+- **Anyone can ask** for the admission steps, school fees, entrance dates, the calendar, the school bus, news, the address and a visit, check an application, or ask for a person. Every answer comes from the same settings, pages and tables as the website. People can tap, type the number or use their own words; greetings in Yoruba, Hausa, Igbo and Pidgin work too.
+- **Parents can ask about their own child**: fees and balance, report cards with scores, attendance, homework and timetable. Two proofs are needed. WhatsApp says which number wrote, and it must be the one on a parent account linked to the child; and a six-digit code is emailed to that account or shown in the parent portal (**My account → Get a WhatsApp code**). The code never travels over WhatsApp, works once, lasts 15 minutes, and five wrong tries lock the number out for 15 minutes. A connection lasts 30 days and is checked again before every answer, so a changed number, an archived account or an unlinked child ends it at once. Unreleased results stay hidden and result PINs apply. Health notes, addresses and dates of birth are never sent.
+- **What is kept.** Replies about a child, one-time codes and email addresses typed as proof are not stored: staff see a label instead. Chats are deleted by the nightly clean-up after the message retention period, and staff with `message.delete` can erase one at any time.
+- **Staff** (`whatsapp.reply`: Super Admin, Principal, Admissions, Communications) see chats with the people waiting first, reply, take over from the bot and hand back. WhatsApp delivers typed replies only within 24 hours of the person's last message. **Try the bot** runs the real bot without WhatsApp; on the live site a practice chat has no phone number, so it can reach no family's details.
+- **Connecting it** (`whatsapp.configure`: Super Admin only). **WhatsApp → Settings** has the steps, the callback URL and the verify token to paste at Meta. It needs a Meta Business app with the school's number, its phone number ID, a permanent access token and the app secret. Keys are encrypted like payment keys and need your password to change. The number then works only through the site, not in the WhatsApp app on a phone.
+- **AI answers (optional, off).** With a Claude API key, questions the menu does not cover are answered by `claude-opus-5-5` from the public facts only. It is never given a student, parent, balance, result, or anything said to staff, and it cannot do anything except reply and suggest a menu choice. A daily limit caps the cost, and any failure falls back to the menu.
+- **Phone numbers.** Since 2026 Meta identifies people by its own id and may leave the phone number out; the bot then asks for it with WhatsApp's "share my number" button and trusts only that. `WHATSAPP_API_VERSION` is v26.0; v21.0, which the notifications used before, is removed by Meta on 21 January 2027.
+- **Notifications** (absences, fees, results and so on) go out through the same connection. Meta only delivers these as approved templates. Submit each under WhatsApp Manager → Message templates (category Utility, language English):
+
+| Template name              | Body                                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nhc_application_received` | Dear {{1}}, {{2}} has received the application for {{3}}. Reference: {{4}}. Check progress any time at {{5}}                                                         |
+| `nhc_assessment_scheduled` | Dear {{1}}, the entrance assessment for {{2}} at {{3}} is on {{4}}. Details: {{5}}                                                                                   |
+| `nhc_offer_made`           | Dear {{1}}, good news: {{2}} has offered {{3}} a place. Please accept by {{4}}: {{5}}                                                                                |
+| `nhc_results_published`    | Dear {{1}}, the {{2}} report card for {{3}} is now available on the {{4}} parent portal: {{5}}                                                                       |
+| `nhc_absence_alert`        | Dear {{1}}, {{2}} was marked absent from {{3}} today, {{4}}. If this is unexpected, please call the school on {{5}}.                                                 |
+| `nhc_fee_reminder`         | Dear {{1}}, {{2}} has an outstanding balance of {{3}} at {{4}}, due {{5}}. Pay online: {{6}}                                                                         |
+| `nhc_payment_received`     | Dear {{1}}, {{2}} received your payment of {{3}} for {{4}}. Receipt {{5}}: {{6}}                                                                                     |
+| `nhc_result_pin`           | Dear {{1}}, thank you for your payment to {{2}}. The result PIN for {{3}}, {{4}}, is {{5}}. Check the result at {{6}}                                                |
+| `nhc_result_pin_fees`      | Dear {{1}}, thank you for paying the school fees for {{3}} in full. {{2}} gives you the {{4}} result PIN free: {{5}}. Check the result at {{6}} once it is released. |
+
 ## Website editor
 
 Staff with the **content.manage** permission (Super Admin, Principal and Communications Officer) change the public website without touching code:
@@ -213,14 +238,15 @@ News stories and vacancies opened from a list on the public site, and messages, 
 
 ## Deploying (Vercel + Neon)
 
-1. Create a Neon database and set `DATABASE_URL`.
+1. Create a Neon database in London (`lhr1`) and set `DATABASE_URL`. `vercel.json` runs the site in London too, the nearest region to Nigeria: keep the two together, because every page asks the database several questions.
 2. Set `APP_URL` to the https address, a fresh `AUTH_SECRET`, `MAIL_TRANSPORT=smtp` and the `SMTP_*` values, and optionally `SCHOOL_NOTIFY_EMAIL`.
 3. Run `pnpm prisma migrate deploy` against the production database.
 4. Deploy with `vercel --prod`.
-5. Seed only with `SEED_STAFF_PASSWORD` and `SEED_STUDENT_PASSWORD` set. Then sign in as the Super Admin, create real staff accounts and archive the sample ones.
+5. A new site is a demonstration: hidden from search engines, with a notice on every public page. When the content is real, choose **Open to the public** under Website → Content settings.
+6. Seed only with `SEED_STAFF_PASSWORD` and `SEED_STUDENT_PASSWORD` set. Then sign in as the Super Admin, create real staff accounts and archive the sample ones.
 
 ## Not included yet
 
-- **Not in this site:** online exams (CBT), payroll and HR records, automatic timetable generation and a native mobile app.
+- **Not in this site:** online exams (CBT), fee instalment plans, parent-teacher messages inside the portal, payroll and HR records, automatic timetable generation and a native mobile app.
 - **Draft translations.** The Yoruba, Hausa and Igbo admissions guides need checking by fluent speakers.
 - **Everything that needs the school's own accounts or decisions** is ready but switched off until configured: payment provider keys, SMTP email, SMS and WhatsApp (Meta template approval), `CRON_SECRET` for the nightly jobs and backups, Entra ID single sign-on (`AUTH_ENTRA_ENABLED`), the safeguarding lead's contact, and the result PIN settings.

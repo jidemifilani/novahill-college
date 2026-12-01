@@ -42,6 +42,19 @@ enum NotifyChannel {
   EMAIL
 }
 
+/// Who answers a WhatsApp chat: the bot, or a member of staff who took over.
+enum WhatsAppMode {
+  BOT
+  STAFF
+}
+
+enum WhatsAppAuthor {
+  CONTACT
+  BOT
+  AI
+  STAFF
+}
+
 enum StudentStatus {
   ACTIVE
   SUSPENDED
@@ -804,9 +817,11 @@ model Guardian {
   updatedAt        DateTime      @updatedAt
   deletedAt        DateTime?
 
-  children GuardianStudent[]
-  sessions Session[]
-  tokens   GuardianToken[]
+  children      GuardianStudent[]
+  sessions      Session[]
+  tokens        GuardianToken[]
+  whatsAppChats WhatsAppChat[]
+  whatsAppCodes WhatsAppLinkCode[]
 
   @@index([deletedAt])
   @@map("guardians")
@@ -865,6 +880,84 @@ model NotificationLog {
   @@index([subjectType, subjectId])
   @@index([status, createdAt])
   @@map("notification_logs")
+}
+
+// ── WhatsApp chatbot ─────────────────────────────────────────────────────────
+
+/// One person's WhatsApp conversation with the school. Meta identifies people
+/// by a business-scoped id; their phone number is not always shared.
+model WhatsAppChat {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Meta's business-scoped user id, e.g. NG.1349120865530274.
+  userId        String?      @unique @db.VarChar(160)
+  /// E.164, when Meta shares it or the person sends their contact.
+  phone         String?      @unique @db.VarChar(20)
+  name          String?      @db.VarChar(120)
+  mode          WhatsAppMode @default(BOT)
+  /// Where the person is in a conversation, and the choices last offered.
+  state         Json?
+  /// Set once a parent has proved who they are, until `linkedUntil`.
+  guardianId    String?      @db.Uuid
+  linkedUntil   DateTime?
+  /// Someone is waiting for a member of staff since this time.
+  waitingSince  DateTime?
+  unread        Int          @default(0)
+  lastInboundAt DateTime?
+  lastMessageAt DateTime     @default(now())
+  /// One message is answered at a time: held while the bot is replying.
+  leasedUntil   DateTime?
+  /// A staff member trying the bot in the staff area; never sent to WhatsApp.
+  simulated     Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  guardian Guardian?         @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+  messages WhatsAppMessage[]
+
+  @@index([simulated, waitingSince])
+  @@index([simulated, lastMessageAt])
+  @@index([guardianId])
+  @@map("whatsapp_chats")
+}
+
+model WhatsAppMessage {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chatId     String         @db.Uuid
+  author     WhatsAppAuthor
+  /// What was said. A reply about a child holds a label instead of the details.
+  body       String         @db.VarChar(4096)
+  isPrivate  Boolean        @default(false)
+  /// The choices shown under a bot message: [{ id, title }].
+  options    Json?
+  /// RECEIVED, SENT, DELIVERED, READ, FAILED or LOGGED (development transport).
+  status     String         @db.VarChar(16)
+  /// Meta's message id: the same message is never handled twice.
+  providerId String?        @unique @db.VarChar(160)
+  error      String?        @db.VarChar(500)
+  sentById   String?        @db.Uuid
+  createdAt  DateTime       @default(now())
+
+  chat WhatsAppChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+  @@index([author, createdAt])
+  @@map("whatsapp_messages")
+}
+
+/// A parent's one-time codes for connecting WhatsApp: one emailed, one shown in
+/// the parent portal. Only a keyed hash is stored.
+model WhatsAppLinkCode {
+  guardianId String   @db.Uuid
+  /// email or portal
+  channel    String   @db.VarChar(8)
+  codeHash   String   @db.VarChar(64)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@id([guardianId, channel])
+  @@map("whatsapp_link_codes")
 }
 
 // ── Admissions ───────────────────────────────────────────────────────────────

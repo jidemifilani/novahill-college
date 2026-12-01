@@ -23,7 +23,7 @@ export default async function ContentSettingsPage() {
     <>
       <AdminPageHeader
         title="Content settings"
-        description="The announcement bar, the home page's sections, the menu, social media links and link previews."
+        description="Who the site is for, the announcement bar, the home page's sections, the menu, social media links and link previews."
         actions={
           <Link href="/admin/content" className={buttonClasses('secondary', 'sm')}>
             Website pages

@@ -40,7 +40,7 @@ export const listNotifications = async (
       recipient: row.channel === 'EMAIL' ? maskEmail(row.recipient) : maskPhone(row.recipient),
     })),
     lastWeek: Object.fromEntries(counts.map((entry) => [entry.status, entry._count._all])),
-    channels: channelStatus(),
+    channels: await channelStatus(),
   };
 };
 

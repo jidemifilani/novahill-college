@@ -4,6 +4,7 @@ import { FileSearch } from 'lucide-react';
 
 import { EmptyState, InlineAlert } from '@/components/ui/feedback';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
+import { mailDelivers } from '@/lib/mailer';
 import { formatNaira } from '@/lib/money';
 import { checkoutOptions } from '@/server/payment-service';
 import { getResultPinSettings, listCheckableTerms } from '@/server/result-pin-service';
@@ -34,7 +35,7 @@ export default async function BuyResultPinPage() {
           A PIN costs {price} and opens one student&apos;s report card for one term. It works{' '}
           {settings.maxUses} {settings.maxUses === 1 ? 'time' : 'times'} on the result checker, and
           the report card also opens in the student and parent portals. The PIN is shown on your
-          receipt and emailed to you.
+          receipt{mailDelivers() ? ' and emailed to you' : ''}.
         </p>
       </div>
       {settings.priceNaira <= 0 ? (

@@ -49,6 +49,24 @@ the default. So, in every component:
 - The home page's sections can be hidden and reordered (Content settings): no
   section may depend on the one before it.
 
+## WhatsApp chatbot
+
+`src/server/whatsapp` (bot, chats, family, knowledge, AI, Meta) and
+`src/lib/whatsapp` (pure parts). Rules that must survive any change:
+
+- Anything about a child goes through `family.ts`, which re-checks the parent
+  on every answer, and its reply carries a `privateLabel`, so the stored chat
+  holds a label and staff never see it there.
+- `knowledge.ts` reads public facts only. The AI gets those facts, the question
+  and its own earlier answers: never a record, and never anything said to staff.
+- Health notes, addresses and dates of birth are never sent on WhatsApp.
+- A phone number counts only when Meta's webhook gives it as the sender's, or it
+  was shared with the request button (`origin: contact_request`).
+- Only `cloud.ts` talks to Meta, and only `ai.ts` talks to Anthropic
+  (`@anthropic-ai/sdk`, added to the stack for this, server only).
+- New wording in the menu stays within Meta's limits (`LIMITS` in
+  `lib/whatsapp/messages.ts`); `tests/unit/whatsapp.test.ts` checks them.
+
 ## Home page motion
 
 The home page is one scroll story per `~/CLAUDE.md` §12

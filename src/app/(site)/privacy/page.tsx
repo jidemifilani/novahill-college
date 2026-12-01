@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
 import { getOperations } from '@/server/operations-service';
 import { getSchoolProfile } from '@/server/settings-service';
+import { getWhatsAppConfig } from '@/server/whatsapp/config';
 
 export const metadata: Metadata = {
   title: 'Privacy notice',
@@ -15,7 +16,11 @@ export const metadata: Metadata = {
  * review it before launch.
  */
 export default async function PrivacyPage() {
-  const [school, ops] = await Promise.all([getSchoolProfile(), getOperations()]);
+  const [school, ops, whatsApp] = await Promise.all([
+    getSchoolProfile(),
+    getOperations(),
+    getWhatsAppConfig(),
+  ]);
   const sections = [
     {
       title: 'What we collect',
@@ -28,6 +33,14 @@ export default async function PrivacyPage() {
     {
       title: 'What we never collect',
       body: 'This website does not use advertising trackers, and it never collects biometric data such as facial images, voice prints or emotional signals. The optional voice search runs in your browser and only sends the words you speak to your browser’s speech service.',
+    },
+    {
+      title: 'If you write to us on WhatsApp',
+      body: `An automatic assistant answers first, and staff can read the chat and reply. Messages travel through WhatsApp, which is run by Meta. A parent who connects their account with a one-time code can ask about their own child; those answers are sent to them and are not kept in our copy of the chat, but they stay in WhatsApp on the parent’s phone. Type DISCONNECT to end this at any time.${
+        whatsApp.ai.enabled
+          ? ' Some general questions are answered with AI by Anthropic, which receives the question and the school’s public information, never a student’s record.'
+          : ''
+      } Chats are deleted ${ops.messageRetentionMonths} months after the last message.`,
     },
     {
       title: 'Who can see it',

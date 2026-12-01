@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { EmailOff } from '@/components/site/email-off';
 import { Card, Eyebrow, Section } from '@/components/ui/surface';
+import { mailDelivers } from '@/lib/mailer';
 import { getSchoolProfile } from '@/server/settings-service';
 
 import { SubscribeForm } from './subscribe-form';
@@ -27,9 +29,13 @@ export default async function NewsletterPage() {
           already. Unsubscribe with one click at any time.
         </p>
       </div>
-      <Card>
-        <SubscribeForm />
-      </Card>
+      {mailDelivers() ? (
+        <Card>
+          <SubscribeForm />
+        </Card>
+      ) : (
+        <EmailOff>We cannot take newsletter sign-ups at the moment.</EmailOff>
+      )}
     </Section>
   );
 }

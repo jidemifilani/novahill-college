@@ -35,6 +35,10 @@ export type RateLimitBucket =
   | 'payment-test'
   | 'public-form'
   | 'public-upload'
+  | 'whatsapp-inbound'
+  | 'whatsapp-code'
+  | 'whatsapp-code-send'
+  | 'whatsapp-ai'
   | 'error-alert';
 
 export type RateLimitRule = { limit: number; windowSeconds: number };
@@ -70,6 +74,11 @@ export const RATE_LIMITS: Record<RateLimitBucket, RateLimitRule> = {
   // Alumni sign-up, job applications, safeguarding concerns, newsletter sign-up.
   'public-form': { limit: 8, windowSeconds: 900 },
   'public-upload': { limit: 12, windowSeconds: 900 },
+  // The WhatsApp bot, per chat: messages answered, code guesses, codes sent, AI answers.
+  'whatsapp-inbound': { limit: 40, windowSeconds: 300 },
+  'whatsapp-code': { limit: 5, windowSeconds: 900 },
+  'whatsapp-code-send': { limit: 3, windowSeconds: 900 },
+  'whatsapp-ai': { limit: 20, windowSeconds: 86_400 },
   // One alert per distinct error per window, so an outage cannot flood inboxes.
   'error-alert': { limit: 1, windowSeconds: 900 },
 };

@@ -56,6 +56,15 @@ export const PERMISSIONS = {
     description: 'See the WhatsApp, SMS and email notifications the school has sent',
   },
 
+  'whatsapp.reply': {
+    group: 'Messages',
+    description: 'Read and answer WhatsApp chats, and try the WhatsApp bot',
+  },
+  'whatsapp.configure': {
+    group: 'Messages',
+    description: 'Connect WhatsApp, enter its keys and change how the bot answers',
+  },
+
   'news.read': { group: 'Website', description: 'View news posts, including drafts' },
   'news.create': { group: 'Website', description: 'Write news posts' },
   'news.update': { group: 'Website', description: 'Edit news posts' },
@@ -297,13 +306,15 @@ export type RolePreset = {
   readonly permissions: readonly PermissionKey[] | 'all';
 };
 
-// Payment keys decide where the school's money goes: Super Admin only.
+// Payment keys decide where the school's money goes, and WhatsApp keys let
+// their holder speak as the school: Super Admin only.
 const PRINCIPAL_PERMISSIONS = ALL_PERMISSION_KEYS.filter(
   (key) =>
     key !== 'role.create' &&
     key !== 'role.update' &&
     key !== 'role.delete' &&
-    key !== 'payment.configure',
+    key !== 'payment.configure' &&
+    key !== 'whatsapp.configure',
 );
 
 const ADMISSIONS_PERMISSIONS = [
@@ -314,6 +325,7 @@ const ADMISSIONS_PERMISSIONS = [
   'application.enroll',
   'message.read',
   'message.update',
+  'whatsapp.reply',
   'student.read',
   'student.create',
   'guardian.manage',
@@ -360,6 +372,7 @@ const COMMUNICATIONS_PERMISSIONS = [
   'message.read',
   'message.update',
   'message.delete',
+  'whatsapp.reply',
   'notification.read',
   'news.read',
   'news.create',

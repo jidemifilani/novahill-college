@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { PayButton, type PayOption } from '@/components/billing/pay-button';
 import { Card } from '@/components/ui/surface';
+import { mailDelivers } from '@/lib/mailer';
 import { formatNaira } from '@/lib/money';
 
 /**
@@ -69,8 +70,8 @@ export const ResultLocked = ({
               Buy a result PIN ({price})
             </PayButton>
             <p className="text-muted text-sm">
-              The PIN is emailed to you and shown on the receipt. You can also buy one with cash at
-              the bursary.
+              The PIN is {mailDelivers() ? 'emailed to you and ' : ''}shown on the receipt. You can
+              also buy one with cash at the bursary.
             </p>
           </div>
         ) : (

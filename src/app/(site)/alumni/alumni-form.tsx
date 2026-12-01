@@ -24,7 +24,7 @@ type Values = Omit<
   contactConsent: boolean;
 };
 
-export const AlumniForm = () => {
+export const AlumniForm = ({ emailOn }: { emailOn: boolean }) => {
   const [done, setDone] = useState(false);
   const form = useForm<Values>({
     shouldFocusError: false,
@@ -69,7 +69,8 @@ export const AlumniForm = () => {
         <SuccessMark />
         <p className="text-fg text-lg font-semibold">Welcome back</p>
         <p className="text-muted max-w-md">
-          Thank you. We have emailed you, and a member of staff will confirm your details shortly.
+          Thank you. {emailOn ? 'We have emailed you, and a' : 'A'} member of staff will confirm
+          your details shortly.
         </p>
       </div>
     );

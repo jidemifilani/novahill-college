@@ -5,14 +5,21 @@ import { Card, Eyebrow } from '@/components/ui/surface';
 import { requireParentPage } from '@/lib/auth/guards';
 import { serverEnv } from '@/lib/env';
 
+import { toE164 } from '@/lib/phone';
+import { formatDate } from '@/lib/utils';
 import { wantsNewsletter } from '@/server/newsletter-service';
+import { connectedNumber } from '@/server/whatsapp/config';
+import { whatsAppLinkFor } from '@/server/whatsapp/family';
 
 import { PreferencesForm } from './preferences-form';
+import { WhatsAppCard } from './whatsapp-card';
 
 export const metadata: Metadata = { title: 'My account' };
 
 export default async function ParentAccountPage() {
   const guardian = await requireParentPage();
+  const [number, link] = await Promise.all([connectedNumber(), whatsAppLinkFor(guardian.id)]);
+  const chat = toE164(number);
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
@@ -30,6 +37,20 @@ export default async function ParentAccountPage() {
             phone={guardian.phone ?? ''}
             channel={guardian.preferredChannel}
             newsletter={await wantsNewsletter(guardian.id)}
+          />
+        </Card>
+        <Card as="section" aria-labelledby="whatsapp-heading" className="flex flex-col gap-4">
+          <h2 id="whatsapp-heading" className="text-fg text-lg font-semibold">
+            Your child on WhatsApp
+          </h2>
+          <WhatsAppCard
+            phone={toE164(guardian.phone)}
+            chatHref={chat ? `https://wa.me/${chat.slice(1)}?text=Menu` : null}
+            connected={
+              link?.linkedUntil
+                ? { phone: link.phone ?? 'Your number', until: formatDate(link.linkedUntil) }
+                : null
+            }
           />
         </Card>
         <Card>

@@ -6,6 +6,7 @@ import {
   MENU_HREFS,
   SOCIAL_KEYS,
   SOCIAL_NETWORKS,
+  VISIBILITIES,
   type ContentSettings,
   type SocialNetwork,
 } from '@/lib/content-settings';
@@ -96,6 +97,7 @@ const announcement = z
   });
 
 export const contentSettingsSchema = z.object({
+  visibility: z.enum(VISIBILITIES),
   homeSections: z
     .array(z.object({ key: z.enum(HOME_SECTION_KEYS), visible: z.boolean() }))
     .length(HOME_SECTION_KEYS.length)

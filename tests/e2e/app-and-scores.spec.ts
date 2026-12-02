@@ -55,6 +55,16 @@ const withPage = async (
   work: (page: Page) => Promise<void>,
 ) => {
   const context = await browser.newContext({ baseURL: baseURL ?? '', ...options });
+  // The development server's tools button sits in the bottom-left corner, on
+  // the phone menu's first tab. Visitors never see it; an error still fails
+  // the test, through the page's own checks.
+  await context.addInitScript(() => {
+    addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = 'nextjs-portal { display: none !important; }';
+      document.head.append(style);
+    });
+  });
   try {
     await work(await context.newPage());
   } finally {
@@ -285,14 +295,17 @@ test.describe('saving the site as an app', () => {
         .analyze();
       expect(contrast.violations).toEqual([]);
       expect(contrast.passes.length).toBeGreaterThan(0);
-      const [toastBottom, menuTop] = await Promise.all([
-        message.evaluate((element) => element.getBoundingClientRect().bottom),
-        page
-          .getByRole('navigation', { name: 'Student portal menu' })
-          .evaluate((element) => element.getBoundingClientRect().top),
-      ]);
-      expect(toastBottom).toBeLessThanOrEqual(menuTop);
       const menu = page.getByRole('navigation', { name: 'Student portal menu' });
+      // Once it has slid into place.
+      await expect
+        .poll(async () => {
+          const [toastBottom, menuTop] = await Promise.all([
+            message.evaluate((element) => element.getBoundingClientRect().bottom),
+            menu.evaluate((element) => element.getBoundingClientRect().top),
+          ]);
+          return toastBottom <= menuTop;
+        })
+        .toBe(true);
       for (const [name, path] of [
         ['Timetable', '/portal/timetable'],
         ['Homework', '/portal/homework'],
@@ -390,10 +403,12 @@ test.describe('a lost phone', () => {
               : 0,
           );
         await parentSignIn(page, true);
+        // Registered on production builds only; "ready" never settles without one.
         const ready = await page.evaluate(async () => {
           if (!('serviceWorker' in navigator)) return false;
-          await navigator.serviceWorker.ready;
-          return true;
+          const registered = navigator.serviceWorker.ready.then(() => true);
+          const none = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 10_000));
+          return Promise.race([registered, none]);
         });
         test.skip(!ready, 'The service worker runs on production builds only.');
         // Opened again with the service worker in charge, so a copy is kept.

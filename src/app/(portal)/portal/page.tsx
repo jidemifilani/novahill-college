@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { ArrowRight, BellRing, FileText, Pin } from 'lucide-react';
 
+import { InstallCard } from '@/components/site/install-card';
 import { IntentLink } from '@/components/site/intent-link';
 import { EmptyState } from '@/components/ui/feedback';
 import { Badge, Card, Eyebrow } from '@/components/ui/surface';
+import { APP_AREAS, appName } from '@/lib/app-areas';
 import { requireStudentPage } from '@/lib/auth/guards';
 import { TERM_LABEL } from '@/lib/labels';
 import { formatDate, paragraphs } from '@/lib/utils';
@@ -12,15 +14,17 @@ import { listAnnouncementsForStudent } from '@/server/announcement-service';
 import { AttendanceSummary } from '@/components/teaching/attendance-summary';
 import { attendanceSummary } from '@/server/attendance-service';
 import { listPublishedTermsForStudent } from '@/server/result-service';
+import { getSchoolProfile } from '@/server/settings-service';
 
 export const metadata: Metadata = { title: 'Student portal', robots: { index: false } };
 
 export default async function PortalHome() {
   const student = await requireStudentPage();
-  const [terms, notices, current] = await Promise.all([
+  const [terms, notices, current, school] = await Promise.all([
     listPublishedTermsForStudent(student.id),
     listAnnouncementsForStudent(student.classId),
     getCurrentTerm(),
+    getSchoolProfile(),
   ]);
   const attendance = current
     ? await attendanceSummary(student.id, current.startsOn, current.endsOn)
@@ -147,6 +151,7 @@ export default async function PortalHome() {
           </ul>
         )}
       </section>
+      <InstallCard name={appName(school.shortName, 'students')} page={APP_AREAS.students.page} />
     </div>
   );
 }

@@ -103,6 +103,7 @@ const LABEL: Partial<Record<Intent, { title: string; description?: string }>> = 
   contact: { title: 'Address and contacts', description: 'Where we are and office hours' },
   human: { title: 'Talk to a person', description: 'A member of staff will reply here' },
   apply: { title: 'Application form' },
+  app: { title: 'Get the app' },
   menu: { title: 'Main menu' },
   balance: { title: 'Fees and balance', description: 'What is owed and what is paid' },
   results: { title: 'Results', description: 'Report cards the school has released' },
@@ -276,6 +277,7 @@ class Conversation {
       calendar: ['news', 'menu'],
       news: ['calendar', 'menu'],
       bus: ['human', 'menu'],
+      app: ['child', 'menu'],
     };
     if (!(id in answers)) return this.menu();
     this.say(answers[id as keyof typeof answers](facts), {

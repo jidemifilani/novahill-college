@@ -47,6 +47,8 @@ test.describe('WhatsApp bot', () => {
     await signIn(page, 'comms@novahill.example');
     await page.goto('/admin/whatsapp/try', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Start again' }).click();
+    // Sending waits until the old chat is gone.
+    await expect(page.getByRole('button', { name: 'Start again' })).toBeEnabled();
     const chat = page.getByRole('log', { name: 'Practice chat' });
     const say = async (text: string) => {
       await page.getByRole('textbox', { name: 'Your message' }).fill(text);

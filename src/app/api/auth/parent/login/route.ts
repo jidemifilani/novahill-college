@@ -8,7 +8,11 @@ import { staffLoginSchema } from '@/lib/validation/auth';
 import { SessionScope } from '@/generated/prisma/enums';
 import { authenticateParent } from '@/server/auth-service';
 
-const bodySchema = staffLoginSchema.extend({ next: z.string().max(500).optional() });
+const bodySchema = staffLoginSchema.extend({
+  next: z.string().max(500).optional(),
+  /** Stay signed in on this phone (see createSession). */
+  stay: z.boolean().default(false),
+});
 
 export const POST = withApi(async ({ request, client }) => {
   const input = await parseBody(request, bodySchema);
@@ -19,6 +23,7 @@ export const POST = withApi(async ({ request, client }) => {
     SessionScope.PARENT,
     result.session.token,
     result.session.expiresAt,
+    result.session.keepUntil,
   );
   return response;
 });

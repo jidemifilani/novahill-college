@@ -190,6 +190,9 @@ export const answers = {
           siteUrl('/transport'),
         ].join('\n'),
 
+  app: ({ school }: Facts) =>
+    `Keep ${school.schoolName} on your phone like an app. There is nothing to download from a store: open this link in Chrome or Safari and follow the steps.\n\n${siteUrl('/app')}`,
+
   contact: ({ school, contact, fill }: Facts) =>
     [
       `*${school.schoolName}*`,
@@ -269,6 +272,7 @@ export const factsForAi = (facts: Facts): string => {
     `Parent portal: ${siteUrl('/parent/login')}`,
     `Student portal: ${siteUrl('/portal/login')}`,
     `Check a result with a PIN: ${siteUrl('/results/check')}`,
+    `Save the parent portal as an app: ${siteUrl('/app')}`,
     `Vacancies: ${siteUrl('/careers')}`,
     `Privacy notice: ${siteUrl('/privacy')}`,
     `Safeguarding: ${siteUrl('/safeguarding')}`,

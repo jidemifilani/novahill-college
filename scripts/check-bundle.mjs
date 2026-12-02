@@ -56,6 +56,7 @@ const PUBLIC_ROUTES = [
   '/safeguarding',
   '/transport',
   '/newsletter',
+  '/app',
   '/admissions/yoruba',
 ];
 const STAFF_ROUTES = [
@@ -64,6 +65,7 @@ const STAFF_ROUTES = [
   '/admin/students/new',
   '/admin/records',
   '/admin/academics',
+  '/admin/results',
   '/admin/exam-results',
   '/admin/fees',
   '/admin/settings',

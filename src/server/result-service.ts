@@ -8,12 +8,18 @@ import {
   ValidationError,
 } from '@/lib/api/errors';
 import { recordAudit } from '@/lib/audit';
-import { db } from '@/lib/db';
+import { db, type DbClient } from '@/lib/db';
 import { serverEnv } from '@/lib/env';
-import { averageOf, computeResult, gradeFor } from '@/lib/grading';
+import {
+  averageOf,
+  computeResult,
+  gradeFor,
+  type ScoreComponent,
+  type ScoreInput,
+} from '@/lib/grading';
 import { TERM_LABEL } from '@/lib/labels';
 import { assertCan, can } from '@/lib/rbac/guard';
-import { publicationSchema, scoreSheetSchema } from '@/lib/validation/admin';
+import { publicationSchema, scoreChangesSchema, scoreSheetSchema } from '@/lib/validation/admin';
 
 import { subjectsForClass } from './academic-service';
 import { notifyMany, type NotifyJob } from './notifications';
@@ -44,6 +50,9 @@ export const canEnterScores = async (
   return assignment !== null;
 };
 
+const LOCKED =
+  'Results for this class and term are published, so scores are locked. Ask the exams officer to withdraw publication first.';
+
 const isPublished = async (classId: string, termId: string): Promise<boolean> =>
   (await db.resultPublication.findUnique({
     where: { classId_termId: { classId, termId } },
@@ -70,6 +79,8 @@ export type ScoreSheet = {
   termLabel: string;
   published: boolean;
   canEdit: boolean;
+  /** Differs whenever the stored sheet does, e.g. after a spreadsheet upload. */
+  version: string;
   rows: ScoreSheetRow[];
 };
 
@@ -135,16 +146,19 @@ export const getScoreSheet = async (
     termLabel: `${TERM_LABEL[term.name]}, ${term.session.name}`,
     published,
     canEdit: mayEnter && !published,
+    version: rows
+      .map((row) => [row.studentId.slice(0, 8), row.ca1, row.ca2, row.exam].join('.'))
+      .join('|'),
     rows,
   };
 };
 
-export const saveScoreSheet = async (
+/** The rules every way of writing scores shares. Throws unless this save may go ahead. */
+const assertSheetEditable = async (
   actor: ServiceActor,
-  input: unknown,
-): Promise<{ saved: number; complete: number }> => {
-  const data = parseWith(scoreSheetSchema, input);
-
+  data: { classId: string; subjectId: string; termId: string },
+  ids: string[],
+): Promise<void> => {
   if (!(await canEnterScores(actor, data.classId, data.subjectId))) {
     throw new ForbiddenError(
       'You can only enter scores for the subjects and classes you are assigned to teach.',
@@ -155,9 +169,7 @@ export const saveScoreSheet = async (
     );
   }
   if (await isPublished(data.classId, data.termId)) {
-    throw new PreconditionFailedError(
-      'Results for this class and term are published, so scores are locked. Ask the exams officer to withdraw publication first.',
-    );
+    throw new PreconditionFailedError(LOCKED);
   }
 
   const offered = await subjectsForClass(data.classId);
@@ -169,7 +181,6 @@ export const saveScoreSheet = async (
   const term = await db.term.findUnique({ where: { id: data.termId }, select: { id: true } });
   if (!term) throw new NotFoundError('Term');
 
-  const ids = data.rows.map((row) => row.studentId);
   if (new Set(ids).size !== ids.length) {
     throw new ValidationError([{ path: 'rows', message: 'A student appears twice on the sheet.' }]);
   }
@@ -186,8 +197,46 @@ export const saveScoreSheet = async (
       },
     ]);
   }
+};
+
+/**
+ * One save at a time per sheet, so two people typing into it at once cannot
+ * interleave, and none after publication: publishing a class takes its turn
+ * too, so a score can never slip in between the check and the write.
+ */
+const holdSheet = async (
+  tx: DbClient,
+  data: { classId: string; termId: string },
+): Promise<void> => {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`scores:${data.classId}:${data.termId}`}))`;
+  const published = await tx.resultPublication.findUnique({
+    where: { classId_termId: { classId: data.classId, termId: data.termId } },
+    select: { id: true },
+  });
+  if (published) throw new PreconditionFailedError(LOCKED);
+};
+
+/**
+ * Saves a list of rows, from an uploaded file. A blank means "not in this
+ * file", never "erase", and is filled from what is stored at the moment of
+ * saving, inside the lock: somebody may have entered that score since.
+ * Erasing a score is done on the sheet itself, with saveScoreChanges.
+ */
+export const saveScoreSheet = async (
+  actor: ServiceActor,
+  input: unknown,
+): Promise<{ saved: number; complete: number }> => {
+  const data = parseWith(scoreSheetSchema, input);
+
+  await assertSheetEditable(
+    actor,
+    data,
+    data.rows.map((row) => row.studentId),
+  );
+  const ids = data.rows.map((row) => row.studentId);
 
   return db.$transaction(async (tx) => {
+    await holdSheet(tx, data);
     const existing = await tx.scoreEntry.findMany({
       where: { termId: data.termId, subjectId: data.subjectId, studentId: { in: ids } },
       select: { studentId: true, ca1: true, ca2: true, exam: true },
@@ -197,10 +246,16 @@ export const saveScoreSheet = async (
     const changes: { studentId: string; before: unknown; after: unknown }[] = [];
     let complete = 0;
 
-    for (const row of data.rows) {
+    for (const sent of data.rows) {
+      const before = previous.get(sent.studentId);
+      const row = {
+        studentId: sent.studentId,
+        ca1: sent.ca1 ?? before?.ca1 ?? null,
+        ca2: sent.ca2 ?? before?.ca2 ?? null,
+        exam: sent.exam ?? before?.exam ?? null,
+      };
       const { total, grade } = computeResult(row);
       if (total !== null) complete += 1;
-      const before = previous.get(row.studentId);
       const unchanged =
         before && before.ca1 === row.ca1 && before.ca2 === row.ca2 && before.exam === row.exam;
       if (unchanged) continue;
@@ -262,11 +317,105 @@ export const saveScoreSheet = async (
   });
 };
 
+export type ScoreConflict = {
+  studentId: string;
+  part: ScoreComponent;
+  /** What is stored now, put there by somebody else. */
+  current: number | null;
+};
+
+/**
+ * Saves single scores, as a teacher types them. Only the cells sent are
+ * touched, so an old tab can never put back a whole sheet of old scores, and
+ * a score somebody else changed in the meantime is reported, not overwritten.
+ */
+export const saveScoreChanges = async (
+  actor: ServiceActor,
+  input: unknown,
+): Promise<{ saved: number; conflicts: ScoreConflict[] }> => {
+  const data = parseWith(scoreChangesSchema, input);
+  const ids = [...new Set(data.changes.map((change) => change.studentId))];
+  await assertSheetEditable(actor, data, ids);
+
+  return db.$transaction(async (tx) => {
+    await holdSheet(tx, data);
+    const existing = await tx.scoreEntry.findMany({
+      where: { termId: data.termId, subjectId: data.subjectId, studentId: { in: ids } },
+      select: { studentId: true, ca1: true, ca2: true, exam: true },
+    });
+    const stored = new Map(existing.map((row) => [row.studentId, row]));
+    const conflicts: ScoreConflict[] = [];
+    const next = new Map<string, ScoreInput>();
+    let saved = 0;
+
+    for (const change of data.changes) {
+      const before = stored.get(change.studentId) ?? { ca1: null, ca2: null, exam: null };
+      const current = before[change.part];
+      if (current === change.value) continue;
+      if (current !== change.was) {
+        conflicts.push({ studentId: change.studentId, part: change.part, current });
+        continue;
+      }
+      const row = next.get(change.studentId) ?? {
+        ca1: before.ca1,
+        ca2: before.ca2,
+        exam: before.exam,
+      };
+      row[change.part] = change.value;
+      next.set(change.studentId, row);
+      saved += 1;
+    }
+
+    for (const [studentId, row] of next) {
+      const result = computeResult(row);
+      await tx.scoreEntry.upsert({
+        where: {
+          studentId_subjectId_termId: {
+            studentId,
+            subjectId: data.subjectId,
+            termId: data.termId,
+          },
+        },
+        create: {
+          studentId,
+          subjectId: data.subjectId,
+          termId: data.termId,
+          classId: data.classId,
+          ...row,
+          ...result,
+          enteredById: actor.id,
+        },
+        update: { ...row, ...result, classId: data.classId, enteredById: actor.id },
+      });
+    }
+
+    if (next.size > 0) {
+      const pick = (row: ScoreInput | undefined) =>
+        row ? { ca1: row.ca1, ca2: row.ca2, exam: row.exam } : null;
+      await recordAudit(
+        {
+          actor: auditActorFor(actor),
+          action: 'SCORES_SAVED',
+          entityType: 'ScoreSheet',
+          entityId: `${data.classId}:${data.subjectId}:${data.termId}`.slice(0, 64),
+          entityLabel: `${saved} score(s)`,
+          before: Object.fromEntries([...next.keys()].map((id) => [id, pick(stored.get(id))])),
+          after: Object.fromEntries([...next].map(([id, row]) => [id, pick(row)])),
+          ...auditContextFor(actor),
+        },
+        tx,
+      );
+    }
+    return { saved, conflicts };
+  });
+};
+
 export const setPublication = async (actor: ServiceActor, input: unknown) => {
   assertCan(actor, 'result.publish');
   const data = parseWith(publicationSchema, input);
   let newlyPublished = false;
   const outcome = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`scores:${data.classId}:${data.termId}`}))`;
     const [schoolClass, term] = await Promise.all([
       tx.schoolClass.findUnique({ where: { id: data.classId }, select: { name: true } }),
       tx.term.findUnique({

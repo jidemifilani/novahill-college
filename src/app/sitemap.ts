@@ -20,6 +20,7 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: 'weekly' 
   { path: '/gallery', priority: 0.5, changeFrequency: 'weekly' },
   { path: '/credits', priority: 0.1, changeFrequency: 'monthly' },
   { path: '/contact', priority: 0.5, changeFrequency: 'monthly' },
+  { path: '/app', priority: 0.4, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },
 ];
 

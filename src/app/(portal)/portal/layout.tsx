@@ -3,14 +3,18 @@ import { ViewTransition } from 'react';
 
 import { Crest } from '@/components/site/crest';
 import { IntentLink } from '@/components/site/intent-link';
+import { PortalTabs } from '@/components/site/portal-tabs';
 import { SignOutButton } from '@/components/site/sign-out-button';
 import { ThemeToggle } from '@/components/site/theme-toggle';
+import { appMetadata } from '@/lib/app-metadata';
 import { requireStudentPage } from '@/lib/auth/guards';
 import { resolveTheme, THEME_COOKIE } from '@/lib/theme';
 import { getSchoolProfile } from '@/server/settings-service';
 import { getSiteTheme } from '@/server/site-settings';
 import { FRAME } from '@/components/ui/surface';
 import { cn } from '@/lib/utils';
+
+export const generateMetadata = () => appMetadata('students');
 
 /** Student portal shell. Every page below re-checks the student session. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -55,10 +59,20 @@ export default async function PortalLayout({ children }: { children: React.React
         </nav>
       </header>
       <ViewTransition default="page-enter">
-        <main id="main" tabIndex={-1} className={cn(FRAME, 'pt-10 pb-20 outline-none')}>
+        <main id="main" tabIndex={-1} className={cn(FRAME, 'pt-10 pb-32 outline-none sm:pb-20')}>
           {children}
         </main>
       </ViewTransition>
+      <PortalTabs
+        label="Student portal menu"
+        tabs={[
+          { href: '/portal', label: 'Overview', icon: 'home' },
+          { href: '/portal/timetable', label: 'Timetable', icon: 'timetable' },
+          { href: '/portal/homework', label: 'Homework', icon: 'homework' },
+          { href: '/portal/clubs', label: 'Clubs', icon: 'clubs' },
+          { href: '/portal/account', label: 'Account', icon: 'account' },
+        ]}
+      />
     </>
   );
 }

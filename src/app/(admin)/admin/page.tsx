@@ -5,7 +5,7 @@ import { ArrowRight, ClipboardList, FileSpreadsheet, Inbox, Mail, Users } from '
 
 import { ApplicationsChart } from '@/components/admin/charts-lazy';
 import { AdminPageHeader } from '@/components/admin/page-header';
-import { buttonClasses } from '@/components/ui/button';
+import { SheetProgressList } from '@/components/admin/sheet-progress';
 import { EmptyState } from '@/components/ui/feedback';
 import { Card, Stat } from '@/components/ui/surface';
 import { actorFromUser } from '@/lib/auth/actor';
@@ -15,6 +15,7 @@ import { can } from '@/lib/rbac/guard';
 import { formatNumber } from '@/lib/utils';
 import type { ApplicationStatus } from '@/generated/prisma/enums';
 import { getDashboard } from '@/server/dashboard-service';
+import { scoreProgressFor } from '@/server/score-progress';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
@@ -34,6 +35,7 @@ export default async function DashboardPage() {
   if (!can(signedIn, 'dashboard.view') && can(signedIn, 'pickup.check')) redirect('/admin/pickup');
   const user = await requireStaffPermission('dashboard.view');
   const data = await getDashboard(actorFromUser(user));
+  const sheets = data.term ? await scoreProgressFor(user.id, data.term.id) : [];
   const statusCounts = new Map(
     (data.admissions?.byStatus ?? []).map((row) => [row.status, row.count]),
   );
@@ -50,6 +52,25 @@ export default async function DashboardPage() {
             : 'No current term is set. Set one under Classes & subjects.'
         }
       />
+
+      {data.term && sheets.length > 0 ? (
+        <section aria-labelledby="scores-heading" className="mb-8 flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="scores-heading" className="text-title text-fg">
+              My score sheets
+            </h2>
+            {sheets.length > 6 ? (
+              <Link
+                href="/admin/results"
+                className="text-accent-text inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
+              >
+                All my subjects <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
+              </Link>
+            ) : null}
+          </div>
+          <SheetProgressList sheets={sheets.slice(0, 6)} termId={data.term.id} />
+        </section>
+      ) : null}
 
       <div className="grid grid-flow-dense auto-rows-auto gap-4 md:grid-cols-2 xl:grid-cols-4">
         {data.admissions ? (
@@ -220,8 +241,7 @@ export default async function DashboardPage() {
           </Card>
         ) : null}
 
-        {data.myAssignments.length > 0 ||
-        (can(user, 'result.enter') && !can(user, 'result.enter_any')) ? (
+        {sheets.length === 0 && can(user, 'result.enter') && !can(user, 'result.enter_any') ? (
           <Card
             as="section"
             aria-labelledby="teaching-heading"
@@ -230,31 +250,10 @@ export default async function DashboardPage() {
             <h2 id="teaching-heading" className="text-fg mb-4 text-lg font-semibold">
               My score sheets
             </h2>
-            {data.myAssignments.length === 0 ? (
-              <EmptyState icon={Inbox} title="No classes assigned to you yet" className="py-6">
-                The exams officer assigns teachers to classes and subjects. Once that is done, your
-                score sheets appear here.
-              </EmptyState>
-            ) : (
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {data.myAssignments.map((assignment) => (
-                  <li key={assignment.id}>
-                    <Link
-                      href={`/admin/results/sheet?classId=${assignment.classId}&subjectId=${assignment.subjectId}${data.term ? `&termId=${data.term.id}` : ''}`}
-                      className={buttonClasses('secondary', 'md', 'w-full justify-between')}
-                    >
-                      <span className="flex min-w-0 flex-col items-start leading-tight">
-                        <span className="truncate">{assignment.subjectName}</span>
-                        <span className="text-subtle truncate text-xs font-normal">
-                          {assignment.className}
-                        </span>
-                      </span>
-                      <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <EmptyState icon={Inbox} title="No classes assigned to you yet" className="py-6">
+              The exams officer assigns teachers to classes and subjects. Once that is done, your
+              score sheets appear here.
+            </EmptyState>
           </Card>
         ) : null}
       </div>

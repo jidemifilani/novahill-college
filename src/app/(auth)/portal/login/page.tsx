@@ -3,8 +3,15 @@ import Link from 'next/link';
 
 import { SignInForm } from '@/components/forms/sign-in-form';
 import { AuthShell } from '@/components/site/auth-shell';
+import { appMetadata } from '@/lib/app-metadata';
+import { redirectIfSignedIn } from '@/lib/auth/guards';
+import { safeNext } from '@/lib/safe-next';
 
-export const metadata: Metadata = { title: 'Student portal sign in', robots: { index: false } };
+export const generateMetadata = async (): Promise<Metadata> => ({
+  ...(await appMetadata('students')),
+  title: 'Student portal sign in',
+  robots: { index: false },
+});
 
 export default async function PortalLoginPage({
   searchParams,
@@ -12,6 +19,7 @@ export default async function PortalLoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const { next } = await searchParams;
+  await redirectIfSignedIn('student', safeNext(next, '/portal'));
   return (
     <AuthShell
       eyebrow="Student portal"

@@ -27,13 +27,16 @@ export const ScoreImport = ({
   const query = `classId=${classId}&subjectId=${subjectId}&termId=${termId}`;
 
   return (
-    <Card className="mb-4 flex flex-col gap-3">
+    <Card as="section" aria-labelledby="excel-heading" className="mt-8 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-fg font-semibold">Working in Excel?</h2>
+        <div className="max-w-prose">
+          <h2 id="excel-heading" className="text-fg font-semibold">
+            Scores already in Excel?
+          </h2>
           <p className="text-muted text-sm">
-            Download the class list, fill in the scores offline, then upload it. Blank cells stay
-            blank.
+            Copy the column there and paste it into the first box above: the rest fills down. A list
+            with names or admission numbers goes to the right students in any order. Or download the
+            class list, fill it in and upload it; an empty cell changes nothing.
           </p>
         </div>
         <a

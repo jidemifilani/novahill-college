@@ -104,7 +104,10 @@ export const DocumentUpload = () => {
       <Field id="doc-file" label="File" hint="PDF, JPG, PNG or WebP, up to 3 MB" error={error}>
         <input
           ref={input}
+          id="doc-file"
           type="file"
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? 'doc-file-hint doc-file-error' : 'doc-file-hint'}
           accept="application/pdf,image/jpeg,image/png,image/webp"
           className="text-fg file:bg-glass-strong file:text-fg min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-md file:border-0 file:px-4 file:font-semibold"
         />

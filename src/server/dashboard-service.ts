@@ -22,7 +22,7 @@ export const getDashboard = async (actor: ServiceActor) => {
   const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS - 1), 1));
   const term = await getCurrentTerm();
 
-  const [admissions, messages, students, results, myAssignments] = await Promise.all([
+  const [admissions, messages, students, results] = await Promise.all([
     can(actor, 'application.read')
       ? (async () => {
           const [open, rows, byStatus, bySource] = await Promise.all([
@@ -56,7 +56,8 @@ export const getDashboard = async (actor: ServiceActor) => {
             const source = group.howHeard?.trim() || 'Not said';
             const entry = funnel.get(source) ?? { applied: 0, offered: 0, admitted: 0 };
             entry.applied += group._count._all;
-            if (group.status === 'OFFERED' || group.status === 'ADMITTED') entry.offered += group._count._all;
+            if (group.status === 'OFFERED' || group.status === 'ADMITTED')
+              entry.offered += group._count._all;
             if (group.status === 'ADMITTED') entry.admitted += group._count._all;
             funnel.set(source, entry);
           }
@@ -108,14 +109,6 @@ export const getDashboard = async (actor: ServiceActor) => {
           classes,
         }))
       : Promise.resolve(null),
-    db.teachingAssignment.findMany({
-      where: { userId: actor.id },
-      include: {
-        class: { select: { id: true, name: true } },
-        subject: { select: { id: true, name: true } },
-      },
-      orderBy: [{ class: { level: 'asc' } }, { subject: { name: 'asc' } }],
-    }),
   ]);
 
   return {
@@ -124,12 +117,5 @@ export const getDashboard = async (actor: ServiceActor) => {
     newMessages: messages,
     students,
     results,
-    myAssignments: myAssignments.map((assignment) => ({
-      id: assignment.id,
-      classId: assignment.class.id,
-      className: assignment.class.name,
-      subjectId: assignment.subject.id,
-      subjectName: assignment.subject.name,
-    })),
   };
 };

@@ -19,7 +19,7 @@ export const Toaster = ({ onReady }: { onReady: () => void }) => {
       closeButton
       toastOptions={{
         classNames: {
-          toast: 'glass-strong !rounded-lg !border-line !text-fg !shadow-depth',
+          toast: '!bg-glass-strong !rounded-lg !border-line !text-fg !shadow-depth',
           description: '!text-muted',
           success: '[&_[data-icon]]:!text-success',
           error: '[&_[data-icon]]:!text-danger',

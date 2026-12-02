@@ -3,8 +3,15 @@ import Link from 'next/link';
 
 import { SignInForm } from '@/components/forms/sign-in-form';
 import { AuthShell } from '@/components/site/auth-shell';
+import { appMetadata } from '@/lib/app-metadata';
+import { redirectIfSignedIn } from '@/lib/auth/guards';
+import { safeNext } from '@/lib/safe-next';
 
-export const metadata: Metadata = { title: 'Parent sign in', robots: { index: false } };
+export const generateMetadata = async (): Promise<Metadata> => ({
+  ...(await appMetadata('parents')),
+  title: 'Parent sign in',
+  robots: { index: false },
+});
 
 export default async function ParentLoginPage({
   searchParams,
@@ -12,6 +19,7 @@ export default async function ParentLoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const { next } = await searchParams;
+  await redirectIfSignedIn('parent', safeNext(next, '/parent'));
   return (
     <AuthShell
       eyebrow="Parents"
@@ -20,7 +28,13 @@ export default async function ParentLoginPage({
       footer={
         <>
           No account yet? The school office sets one up when your child enrols. Ask them to{' '}
-          <span className="text-fg font-medium">send you an invitation</span>.
+          <span className="text-fg font-medium">send you an invitation</span>.{' '}
+          <Link
+            href="/app"
+            className="text-accent-text font-semibold underline underline-offset-2 hover:decoration-2"
+          >
+            Save this as an app
+          </Link>
         </>
       }
     >

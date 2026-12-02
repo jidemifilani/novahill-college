@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { ArrowRight, UsersRound } from 'lucide-react';
 
+import { InstallCard } from '@/components/site/install-card';
 import { IntentLink } from '@/components/site/intent-link';
 import { EmptyState } from '@/components/ui/feedback';
 import { Badge, Card, Eyebrow } from '@/components/ui/surface';
+import { APP_AREAS, appName } from '@/lib/app-areas';
 import { requireParentPage } from '@/lib/auth/guards';
 import { TERM_LABEL } from '@/lib/labels';
 import { formatNaira } from '@/lib/money';
@@ -11,14 +13,16 @@ import { getCurrentTerm } from '@/server/academic-service';
 import { balancesForStudents } from '@/server/billing-service';
 import { listChildrenForParent } from '@/server/parent-service';
 import { listPublishedTermsForStudent } from '@/server/result-service';
+import { getSchoolProfile } from '@/server/settings-service';
 
 export const metadata: Metadata = { title: 'Parent portal' };
 
 export default async function ParentHome() {
   const guardian = await requireParentPage();
-  const [children, current] = await Promise.all([
+  const [children, current, school] = await Promise.all([
     listChildrenForParent(guardian),
     getCurrentTerm(),
+    getSchoolProfile(),
   ]);
   const [latest, balances] = await Promise.all([
     Promise.all(
@@ -93,6 +97,7 @@ export default async function ParentHome() {
           })}
         </ul>
       )}
+      <InstallCard name={appName(school.shortName, 'parents')} page={APP_AREAS.parents.page} />
     </div>
   );
 }

@@ -72,13 +72,19 @@ export const Practice = ({ allowPhone }: { allowPhone: boolean }) => {
     }
   };
 
+  // Nothing is sent until the old chat is gone, or the reset would arrive
+  // after the first new message and wipe it.
   const restart = async () => {
+    if (busy) return;
     setError(null);
+    setBusy(true);
+    setLines([]);
     try {
       await api.delete('/api/admin/whatsapp/simulate');
-      setLines([]);
     } catch (failure) {
       setError(toErrorMessage(failure));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -192,7 +198,13 @@ export const Practice = ({ allowPhone }: { allowPhone: boolean }) => {
             ))}
           </ul>
           <div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void restart()}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => void restart()}
+            >
               <RotateCcw aria-hidden size={16} strokeWidth={1.75} /> Start again
             </Button>
           </div>

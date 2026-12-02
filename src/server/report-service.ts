@@ -15,6 +15,7 @@ import { remarksSheetSchema } from '@/lib/validation/admin';
 import type { Prisma } from '@/generated/prisma/client';
 
 import { attendanceSummary } from './attendance-service';
+import { getClassBroadsheet } from './result-service';
 import { auditActorFor, auditContextFor, type ServiceActor } from './types';
 
 /**
@@ -48,7 +49,7 @@ export const getRemarksSheet = async (actor: ServiceActor, classId: string, term
     db.resultPublication.count({ where: { classId, termId } }),
   ]);
   if (!schoolClass || !term) throw new NotFoundError('Class or term');
-  const [students, reports, teacher] = await Promise.all([
+  const [students, reports, teacher, broadsheet, register] = await Promise.all([
     db.student.findMany({
       where: { classId, deletedAt: null, status: 'ACTIVE' },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
@@ -56,8 +57,23 @@ export const getRemarksSheet = async (actor: ServiceActor, classId: string, term
     }),
     db.termReport.findMany({ where: { classId, termId } }),
     canWriteTeacherPart(actor, classId),
+    getClassBroadsheet(classId, termId),
+    db.attendanceRecord.groupBy({
+      by: ['studentId', 'status'],
+      where: { classId, date: { gte: term.startsOn, lte: term.endsOn } },
+      _count: { _all: true },
+    }),
   ]);
   const byStudent = new Map(reports.map((report) => [report.studentId, report]));
+  const averages = new Map(broadsheet.rows.map((row) => [row.studentId, row.average]));
+  // Days in the register: opened is every day marked, present includes late.
+  const days = new Map<string, { opened: number; present: number }>();
+  for (const row of register) {
+    const entry = days.get(row.studentId) ?? { opened: 0, present: 0 };
+    entry.opened += row._count._all;
+    if (row.status === 'PRESENT' || row.status === 'LATE') entry.present += row._count._all;
+    days.set(row.studentId, entry);
+  }
   return {
     classId,
     className: schoolClass.name,
@@ -66,6 +82,8 @@ export const getRemarksSheet = async (actor: ServiceActor, classId: string, term
     published: published > 0,
     canTeacher: teacher && published === 0,
     canPrincipal: canWritePrincipalPart(actor) && published === 0,
+    /** The most days anyone has in the register: how often the school opened. */
+    registerOpened: Math.max(0, ...[...days.values()].map((entry) => entry.opened)),
     rows: students.map((student) => {
       const report = byStudent.get(student.id);
       const ratings = (report?.ratings ?? {}) as Record<string, number | null>;
@@ -78,6 +96,8 @@ export const getRemarksSheet = async (actor: ServiceActor, classId: string, term
         ratings,
         daysOpened: report?.daysOpened ?? null,
         daysPresent: report?.daysPresent ?? null,
+        average: averages.get(student.id) ?? null,
+        registerPresent: days.get(student.id)?.present ?? null,
       };
     }),
   };

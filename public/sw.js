@@ -11,7 +11,8 @@
  *
  * Private copies live in their own cache, which is emptied at every sign-in
  * and sign-out, so a shared family phone never shows one child's report to
- * another account.
+ * another account. It is emptied too when the school's answer to a private
+ * page is a redirect: this phone was signed out from somewhere else.
  */
 
 const VERSION = 'v1';
@@ -23,9 +24,13 @@ const OFFLINE_URL = '/offline';
 
 const PUBLIC_PAGES = [
   /^\/$/,
-  /^\/(about|academics|admissions|student-life|news|events|contact|gallery|credits|privacy)(\/|$)/,
+  /^\/(about|academics|admissions|app|student-life|news|events|contact|gallery|credits|privacy)(\/|$)/,
 ];
 const PRIVATE_PAGES = [
+  // The first screens of the saved apps, so they open without a network.
+  /^\/parent$/,
+  /^\/parent\/children\/[^/]+$/,
+  /^\/portal$/,
   /^\/portal\/results\/[^/]+$/,
   /^\/portal\/timetable$/,
   /^\/parent\/results\/[^/]+\/[^/]+$/,
@@ -33,7 +38,7 @@ const PRIVATE_PAGES = [
 ];
 const NEVER = [/^\/api\//, /^\/admin(\/|$)/, /^\/staff(\/|$)/, /\/login$/, /^\/pay(\/|$)/];
 
-const LIMITS = { [PAGES]: 40, [PRIVATE]: 8, [STATIC]: 200 };
+const LIMITS = { [PAGES]: 40, [PRIVATE]: 16, [STATIC]: 200 };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -92,8 +97,10 @@ const navigate = async (request, url) => {
   const key = new Request(new URL(url.pathname, url.origin).toString());
   try {
     const response = await fetch(request);
-    // A redirect means the session ended: do not keep the sign-in page.
-    if (cacheName && response.ok && !response.redirected) {
+    // A navigation's redirect arrives opaque, for the browser itself to follow.
+    const redirected = response.redirected || response.type === 'opaqueredirect';
+    if (isPrivate && redirected) await caches.delete(PRIVATE);
+    if (cacheName && response.ok && !redirected) {
       await store(cacheName, key, response.clone());
     }
     return response;

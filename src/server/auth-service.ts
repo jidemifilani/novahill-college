@@ -853,7 +853,7 @@ export type ParentLoginResult = { guardianId: string; session: CreatedSession };
 
 /** Same protections as staff and students: throttles, lockout, generic failures. */
 export const authenticateParent = async (
-  input: { email: string; password: string },
+  input: { email: string; password: string; stay?: boolean },
   context: RequestContext,
 ): Promise<ParentLoginResult> => {
   const email = normalizeEmail(input.email);
@@ -908,7 +908,9 @@ export const authenticateParent = async (
     throw new ForbiddenError('This parent account is paused. Please contact the school office.');
   }
 
-  const session = await createSession({ scope: 'PARENT', guardianId: guardian.id }, context);
+  const session = await createSession({ scope: 'PARENT', guardianId: guardian.id }, context, {
+    staySignedIn: input.stay === true,
+  });
   await db.guardian.update({
     where: { id: guardian.id },
     data: {

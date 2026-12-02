@@ -1,17 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, FileSpreadsheet, Lock } from 'lucide-react';
+import { ArrowRight, FileSpreadsheet } from 'lucide-react';
 
 import { AdminPageHeader } from '@/components/admin/page-header';
+import { SheetProgressList } from '@/components/admin/sheet-progress';
+import { InstallCard } from '@/components/site/install-card';
 import { buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Badge, Card } from '@/components/ui/surface';
+import { APP_AREAS, appName } from '@/lib/app-areas';
 import { requireAnyStaffPermission } from '@/lib/auth/guards';
 import { isUuid } from '@/lib/ids';
 import { TERM_LABEL } from '@/lib/labels';
 import { can } from '@/lib/rbac/guard';
 import { db } from '@/lib/db';
-import { listAssignments, listClasses, listSubjects, listTerms } from '@/server/academic-service';
+import { listClasses, listSubjects, listTerms } from '@/server/academic-service';
+import { scoreProgressFor } from '@/server/score-progress';
+import { getSchoolProfile } from '@/server/settings-service';
 
 export const metadata: Metadata = { title: 'Results' };
 
@@ -42,10 +47,11 @@ export default async function ResultsPage({
     );
   }
 
-  const [classes, subjects, assignments, published] = await Promise.all([
+  const [classes, subjects, mine, school, published] = await Promise.all([
     seesAll ? listClasses() : Promise.resolve([]),
     seesAll ? listSubjects() : Promise.resolve([]),
-    listAssignments({ userId: user.id }),
+    scoreProgressFor(user.id, term.id),
+    getSchoolProfile(),
     db.resultPublication.findMany({ where: { termId: term.id }, select: { classId: true } }),
   ]);
   const publishedClasses = new Set(published.map((row) => row.classId));
@@ -56,7 +62,7 @@ export default async function ResultsPage({
     <>
       <AdminPageHeader
         title="Results"
-        description="Open a score sheet to enter tests and exam scores. Students see a term's results once they are published for their class."
+        description="Choose a subject to enter its scores. They save as you type. Students see a term's results once they are published for their class."
       />
       <form method="get" className="mb-6 flex flex-wrap items-center gap-2">
         <label htmlFor="term-picker" className="text-muted text-sm font-medium">
@@ -80,33 +86,12 @@ export default async function ResultsPage({
         </button>
       </form>
 
-      {assignments.length > 0 ? (
+      {mine.length > 0 ? (
         <section aria-labelledby="mine-heading" className="mb-8">
           <h2 id="mine-heading" className="text-title text-fg mb-4">
             My subjects
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {assignments.map((assignment) => (
-              <li key={assignment.id}>
-                <Link
-                  href={sheetHref(assignment.class.id, assignment.subject.id)}
-                  className={buttonClasses('secondary', 'md', 'w-full justify-between py-3')}
-                >
-                  <span className="flex min-w-0 flex-col items-start leading-tight">
-                    <span className="truncate">{assignment.subject.name}</span>
-                    <span className="text-subtle truncate text-xs font-normal">
-                      {assignment.class.name}
-                    </span>
-                  </span>
-                  {publishedClasses.has(assignment.class.id) ? (
-                    <Lock aria-label="Published and locked" size={16} strokeWidth={1.75} />
-                  ) : (
-                    <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <SheetProgressList sheets={mine} termId={term.id} />
         </section>
       ) : !seesAll ? (
         <Card>
@@ -166,6 +151,9 @@ export default async function ResultsPage({
           </div>
         </section>
       ) : null}
+      <div className="mt-8 empty:hidden">
+        <InstallCard name={appName(school.shortName, 'staff')} page={APP_AREAS.staff.page} />
+      </div>
     </>
   );
 }

@@ -3,8 +3,10 @@ import { ViewTransition } from 'react';
 
 import { Crest } from '@/components/site/crest';
 import { IntentLink } from '@/components/site/intent-link';
+import { PortalTabs } from '@/components/site/portal-tabs';
 import { SignOutButton } from '@/components/site/sign-out-button';
 import { ThemeToggle } from '@/components/site/theme-toggle';
+import { appMetadata } from '@/lib/app-metadata';
 import { requireParentPage } from '@/lib/auth/guards';
 import { resolveTheme, THEME_COOKIE } from '@/lib/theme';
 import { getSchoolProfile } from '@/server/settings-service';
@@ -12,7 +14,10 @@ import { getSiteTheme } from '@/server/site-settings';
 import { FRAME } from '@/components/ui/surface';
 import { cn } from '@/lib/utils';
 
-export const metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = async () => ({
+  ...(await appMetadata('parents')),
+  robots: { index: false, follow: false },
+});
 
 /** Parent portal shell. Every page below re-checks the session and the child link. */
 export default async function ParentLayout({ children }: { children: React.ReactNode }) {
@@ -57,10 +62,18 @@ export default async function ParentLayout({ children }: { children: React.React
         </nav>
       </header>
       <ViewTransition default="page-enter">
-        <main id="main" tabIndex={-1} className={cn(FRAME, 'pt-10 pb-20 outline-none')}>
+        <main id="main" tabIndex={-1} className={cn(FRAME, 'pt-10 pb-32 outline-none sm:pb-20')}>
           {children}
         </main>
       </ViewTransition>
+      <PortalTabs
+        label="Parent portal menu"
+        tabs={[
+          { href: '/parent', label: 'My children', icon: 'children' },
+          { href: '/parent/account', label: 'Account', icon: 'account' },
+          { href: '/', label: 'School website', icon: 'website' },
+        ]}
+      />
     </>
   );
 }

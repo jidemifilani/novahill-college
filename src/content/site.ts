@@ -97,6 +97,18 @@ export const PALETTE_ENTRIES: PaletteEntry[] = [
     keywords: 'portal student results report card login',
   },
   {
+    href: '/parent/login',
+    label: 'Parent portal',
+    hint: 'Your children: results, fees and notices',
+    keywords: 'parent portal guardian child login fees results',
+  },
+  {
+    href: '/app',
+    label: 'Get the app',
+    hint: 'Save the school on your phone',
+    keywords: 'app install download phone home screen android iphone',
+  },
+  {
     href: '/staff/login',
     label: 'Staff sign in',
     hint: 'For teachers and administrators',

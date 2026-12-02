@@ -105,6 +105,8 @@ export const SiteFooter = ({
               { href: '/safeguarding', label: 'Safeguarding' },
               { href: '/gallery', label: 'Photo gallery' },
               { href: '/credits', label: 'Photo credits' },
+              { href: '/app', label: 'Get the app' },
+              { href: '/parent/login', label: 'Parent portal' },
               { href: '/portal/login', label: 'Student portal' },
               { href: '/staff/login', label: 'Staff sign in' },
               { href: '/privacy', label: 'Privacy notice' },

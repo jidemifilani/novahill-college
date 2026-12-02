@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { ChangePasswordForm } from '@/components/forms/password-forms';
+import { buttonClasses } from '@/components/ui/button';
 import { Card, Eyebrow } from '@/components/ui/surface';
 import { requireParentPage } from '@/lib/auth/guards';
 import { serverEnv } from '@/lib/env';
@@ -12,6 +14,7 @@ import { connectedNumber } from '@/server/whatsapp/config';
 import { whatsAppLinkFor } from '@/server/whatsapp/family';
 
 import { PreferencesForm } from './preferences-form';
+import { SignOutEverywhere } from './sign-out-everywhere';
 import { WhatsAppCard } from './whatsapp-card';
 
 export const metadata: Metadata = { title: 'My account' };
@@ -52,6 +55,21 @@ export default async function ParentAccountPage() {
                 : null
             }
           />
+        </Card>
+        <Card as="section" aria-labelledby="app-heading" className="flex flex-col gap-4">
+          <h2 id="app-heading" className="text-fg text-lg font-semibold">
+            The app on your phone
+          </h2>
+          <p className="text-muted">
+            Save this portal on your home screen like an app. Lost your phone, or used somebody
+            else&apos;s? Sign out everywhere.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/app" className={buttonClasses('primary', 'md')}>
+              Get the app
+            </Link>
+            <SignOutEverywhere />
+          </div>
         </Card>
         <Card>
           <h2 className="text-fg mb-4 text-lg font-semibold">Change password</h2>

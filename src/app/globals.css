@@ -560,6 +560,18 @@ html[data-hidden] *::after {
 html:has([data-save-bar]) {
   scroll-padding-bottom: 9rem;
 }
+/* Nor under a portal's menu on a phone, and messages appear above both. */
+@media (width < 40rem) {
+  html:has([data-portal-tabs]) {
+    scroll-padding-bottom: 6rem;
+  }
+  html:has([data-portal-tabs]) [data-sonner-toaster] {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+  }
+  html:has([data-save-bar]) [data-sonner-toaster] {
+    bottom: 7rem !important;
+  }
+}
 
 /* Picture editor: everything outside the crop box is dimmed. */
 .picture-crop {

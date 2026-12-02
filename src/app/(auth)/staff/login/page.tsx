@@ -5,10 +5,16 @@ import { SignInForm } from '@/components/forms/sign-in-form';
 import { AuthShell } from '@/components/site/auth-shell';
 import { buttonClasses } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
+import { appMetadata } from '@/lib/app-metadata';
+import { redirectIfSignedIn } from '@/lib/auth/guards';
 import { enabledProviders } from '@/lib/auth/oidc';
 import { safeNext } from '@/lib/safe-next';
 
-export const metadata: Metadata = { title: 'Staff sign in', robots: { index: false } };
+export const generateMetadata = async (): Promise<Metadata> => ({
+  ...(await appMetadata('staff')),
+  title: 'Staff sign in',
+  robots: { index: false },
+});
 
 /** Why a single sign-on came back here, in words that say what to do next. */
 const SSO_MESSAGES: Record<string, string> = {
@@ -30,6 +36,7 @@ export default async function StaffLoginPage({
   searchParams: Promise<{ next?: string; sso?: string }>;
 }) {
   const { next, sso } = await searchParams;
+  await redirectIfSignedIn('staff', safeNext(next, '/admin'));
   const providers = enabledProviders();
   const ssoMessage = sso ? (SSO_MESSAGES[sso] ?? SSO_MESSAGES.failed) : null;
   const nextParam = `?next=${encodeURIComponent(safeNext(next, '/admin'))}`;

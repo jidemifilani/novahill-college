@@ -2,11 +2,12 @@
 
 import { LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { lazySchema, useForm } from '@/components/forms/form-lite';
 
 import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/feedback';
-import { Field, Input } from '@/components/ui/form';
+import { Checkbox, Field, Input } from '@/components/ui/form';
 import { toast } from '@/components/ui/toast';
 import { api } from '@/lib/client/api';
 import { clearPrivateCache } from '@/lib/client/offline-cache';
@@ -37,6 +38,7 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
   const router = useRouter();
   // Staff and parents both sign in with an email address.
   const isStaff = variant !== 'student';
+  const [stay, setStay] = useState(false);
   const form = useForm<StaffValues & StudentValues>({
     resolver: lazySchema(() =>
       import('@/lib/validation/auth').then((module) =>
@@ -58,7 +60,12 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
     resetFeedback();
     try {
       const body = isStaff
-        ? { email: values.email, password: values.password, next }
+        ? {
+            email: values.email,
+            password: values.password,
+            next,
+            ...(variant === 'parent' ? { stay } : {}),
+          }
         : { admissionNumber: values.admissionNumber, password: values.password, next };
       const result = await api.post<{ redirectTo: string; mfaRequired?: boolean }>(
         ENDPOINT[variant],
@@ -114,6 +121,20 @@ export const SignInForm = ({ variant, next }: { variant: Variant; next?: string 
       <Field id="signin-password" label="Password" error={formState.errors.password?.message}>
         <PasswordInput autoComplete="current-password" {...register('password')} />
       </Field>
+      {variant === 'parent' ? (
+        <div className="flex flex-col gap-1">
+          <Checkbox
+            id="signin-stay"
+            checked={stay}
+            onCheckedChange={setStay}
+            describedBy="signin-stay-hint"
+            label="Keep me signed in on this phone"
+          />
+          <p id="signin-stay-hint" className="text-subtle pl-9 text-sm">
+            For 30 days. Only tick this on a phone that is yours alone.
+          </p>
+        </div>
+      ) : null}
       <Button type="submit" size="lg" loading={formState.isSubmitting} className="w-full">
         <LogIn aria-hidden size={20} strokeWidth={1.75} /> Sign in
       </Button>

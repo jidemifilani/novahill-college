@@ -208,6 +208,41 @@ export const scoreSheetSchema = z.object({
   rows: z.array(scoreRowSchema).min(1, 'There are no rows to save.').max(80),
 });
 
+/**
+ * Single cells, as the score sheet saves them while a teacher types. `was` is
+ * what the teacher's screen showed before: if the stored score is neither
+ * that nor the new value, somebody else changed it and it is not overwritten.
+ */
+export const scoreChangesSchema = z.object({
+  classId: uuid,
+  subjectId: uuid,
+  termId: uuid,
+  changes: z
+    .array(
+      z
+        .object({
+          studentId: uuid,
+          part: z.enum(['ca1', 'ca2', 'exam']),
+          value: z.number().int('Scores are whole numbers.').min(0).nullable(),
+          was: z.number().int().nullable(),
+        })
+        .refine((change) => change.value === null || change.value <= SCORE_LIMITS[change.part], {
+          error: 'That score is above the maximum.',
+          path: ['value'],
+        }),
+    )
+    .min(1, 'There is nothing to save.')
+    .max(240)
+    .refine(
+      (changes) =>
+        new Set(changes.map((change) => `${change.studentId}:${change.part}`)).size ===
+        changes.length,
+      'The same score appears twice.',
+    ),
+});
+
+export type ScoreChange = z.output<typeof scoreChangesSchema>['changes'][number];
+
 export const publicationSchema = z.object({
   classId: uuid,
   termId: uuid,

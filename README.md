@@ -70,7 +70,7 @@ The seed is a target-state seed. A second run writes nothing, and the fingerprin
 | `pnpm test:db:setup`           | Migrate the `novahill_test` database for integration tests                                  |
 | `pnpm test:e2e`                | Playwright on port 3100 (`E2E_PORT` to change, `PW_CHANNEL=chrome` to use installed Chrome) |
 | `pnpm db:seed`                 | Seed or top up the sample school                                                            |
-| `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 71 routes; prints a VERDICT line          |
+| `node scripts/smoke.mjs [url]` | Signs in as admin, teacher and student and checks 83 routes; prints a VERDICT line          |
 | `pnpm check:bundle [url]`      | Gzipped first-load JavaScript per route on a production server (170 KB budget)              |
 | `pnpm check:perf [url]`        | Mobile LCP and layout shift (4x CPU, 4G) per page; `ROUTES=a,b` limits the run              |
 | `pnpm check:load [url]`        | Read-only load test: requests per second and latency percentiles per route                  |
@@ -97,7 +97,7 @@ Routes stay thin. Each one reads the body, calls a service and returns the resul
 
 ## Security
 
-- **Sessions.** Random opaque tokens; only their SHA-256 hash is stored. Staff and students use separate cookies (`HttpOnly`, `Secure` in production, `SameSite=Lax`), with sliding and absolute expiry.
+- **Sessions.** Random opaque tokens; only their SHA-256 hash is stored. Staff, students and parents use separate cookies (`HttpOnly`, `Secure` in production, `SameSite=Lax`), with sliding and absolute expiry. The proxy only sends people without a cookie to sign in; whether a cookie's session is still good is decided by the server, so an expired or ended session lands on the sign-in page.
 - **CSRF.** Every non-GET request needs a same-origin `Origin` (or `Referer`) and the double-submit cookie `ecom_csrf` echoed in `x-csrf-token`. The cookie name comes from `CLAUDE.md`.
 - **Lockout.** Five failed sign-ins lock the account for 15 minutes. The message is the same for real and unknown accounts, so it cannot reveal who has an account.
 - **Rate limits.** DB-backed counters protect sign-in, password reset, admissions, the status checker, the contact form and all staff and student writes. IP buckets apply when the platform supplies `x-forwarded-for` (Vercel does). Per-email and per-reference buckets always apply.
@@ -139,6 +139,28 @@ Families write to the school's number and the bot answers at once, day or night.
 | `nhc_result_pin`           | Dear {{1}}, thank you for your payment to {{2}}. The result PIN for {{3}}, {{4}}, is {{5}}. Check the result at {{6}}                                                |
 | `nhc_result_pin_fees`      | Dear {{1}}, thank you for paying the school fees for {{3}} in full. {{2}} gives you the {{4}} result PIN free: {{5}}. Check the result at {{6}} once it is released. |
 
+## The app on a phone
+
+Parents, students and staff can keep the site on their phone like any other app, with nothing to download from a store. The pages that show how are `/app` (parents), `/app/students` and `/app/staff`; they are linked from the footer, search, each sign-in page, the parent portal and the WhatsApp bot (`app`).
+
+- **Three apps, not one.** `/app-manifest/[area]` gives each its own name, id and first page, so a parent who also works at the school can keep both. `src/lib/app-areas.ts` lists them; `appMetadata` puts the right manifest on that area's pages.
+- **One button on Android.** The page waits for the browser's own offer and shows **Install**. `InstallCatcher` is a few lines in the page's head, because the offer can come before React has started and comes only once. An iPhone has no such button, so it gets the three steps with the icons to look for; a link opened inside WhatsApp, Facebook or Instagram is asked to move to a real browser first; a computer shows a QR code. Without JavaScript both sets of steps are in the page.
+- **A menu along the bottom** of the parent and student portals on phones (`PortalTabs`).
+- **Staying signed in.** A parent may tick **Keep me signed in on this phone**: 30 days without use, 90 days at most. It is off unless ticked and never offered to staff or students. **My account → Sign out everywhere**, a changed password or a paused account ends it.
+- **Without a network.** `public/sw.js` keeps the last copy of pages already opened (report cards, timetables, the portal's first page) and clears them at sign-out.
+
+## Entering results
+
+Code: `src/app/(admin)/admin/results/sheet` (the page, `use-score-sheet.ts` for saving), `src/lib/score-entry.ts` (reading, moving on, pasting), `src/server/result-service.ts` (`saveScoreChanges`).
+
+- **Where a teacher starts.** The dashboard and **Results** show that teacher's own sheets first, the unfinished ones on top, with what is left ("Exam: 12 to go").
+- **On a phone** one score is shown at a time, in one column, with the number keypad, and the sheet goes to the next student by itself once no further digit could follow. **Find a student** is for scripts in any order: part of a name (accents not needed), the score, and it is ready for the next. On a computer all three scores sit side by side and the arrow keys work.
+- **Pasting.** A column or block copied from Excel fills down; lines with a name or admission number go to that student in any order. Names that match nobody, or two people, are reported and never guessed. Undo takes it back.
+- **It saves by itself**, and only the boxes that changed. Each change carries what the screen showed before; if somebody else changed that score meanwhile, nothing is overwritten and the teacher chooses **Keep mine** or **Use theirs**. Saving and publishing take turns on one lock per class and term, so a score can never slip in behind a publication.
+- **Nothing typed is lost.** Scores not yet saved are kept on the device (no names, under the signed-in person, 14 days) and come back after a closed tab, a flat battery or a lost network.
+- **Uploading the template** still works. An empty cell changes nothing.
+- **Remarks** save only the students changed, show each average, offer a few suggested sentences and fill the days present from the register.
+
 ## Website editor
 
 Staff with the **content.manage** permission (Super Admin, Principal and Communications Officer) change the public website without touching code:
@@ -178,22 +200,22 @@ Staff with the **content.manage** permission (Super Admin, Principal and Communi
 
 ## Performance
 
-Measured on the production build on 30 November 2026 (`pnpm check:bundle`, `pnpm check:perf`, `pnpm check:load`). Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from the JavaScript figures.
+JavaScript measured on the production build on 2 December 2026 (`pnpm check:bundle`); speed and load on 30 November 2026 (`pnpm check:perf`, `pnpm check:load`). Legacy-browser polyfills load with `nomodule`, so modern browsers never fetch them, and they are excluded from the JavaScript figures.
 
 | Route type                                                                                                 | Gzipped first-load JavaScript | Budget (170 KB) |
 | ---------------------------------------------------------------------------------------------------------- | ----------------------------- | --------------- |
-| Content pages (home, about, academics, news, events, gallery, careers list, school bus, translated guides) | 155.0–161.7 KB                | Within          |
-| Sign-in pages (staff, student, parent)                                                                     | 157.9 KB                      | Within          |
-| Public forms (result checker, buy a PIN, newsletter, vacancy, alumni, safeguarding, contact)               | 160.9–162.4 KB                | Within          |
-| Application form                                                                                           | 163.9 KB                      | Within          |
+| Content pages (home, about, academics, news, events, gallery, careers list, school bus, translated guides) | 155.0–161.6 KB                | Within          |
+| Sign-in pages (staff, student, parent) and the app page                                                    | 158.1–158.6 KB                | Within          |
+| Public forms (result checker, buy a PIN, newsletter, vacancy, alumni, safeguarding, contact)               | 161.0–162.5 KB                | Within          |
+| Application form                                                                                           | 164.1 KB                      | Within          |
 
 Every page starts from a shared 155 KB (React, Next.js, the header and footer), so a page has about 15 KB of its own before it reaches the budget.
 
-**Staff pages** (`pnpm check:bundle:staff`, which signs in as the seeded administrator; start the server with `MFA_ENFORCEMENT=optional`). The dashboard and the list pages are within budget at 159–165 KB, and so are Site theme (169.9 KB), Content settings (169.5 KB), Site pictures and the Media library (164.8 KB): the picture editor and the picker load when their dialog opens. Pages with editing forms are over, because staff forms still use React Hook Form: add a student 179.8 KB, fees 179.5 KB, settings 178.6 KB, website page editor 180.8 KB, Classes & subjects 190.2 KB and exam results 211.6 KB.
+**Staff pages** (`pnpm check:bundle:staff`, which signs in as the seeded administrator; start the server with `MFA_ENFORCEMENT=optional`). The dashboard and the list pages are within budget at 159–165 KB, and so are the score sheet (169.6 KB), remarks (164.6 KB), Site theme (170.0 KB, with nothing to spare), Content settings (169.8 KB), Site pictures and the Media library (164.9 KB): the picture editor and the picker load when their dialog opens. Pages with editing forms are over, because staff forms still use React Hook Form: add a student 179.9 KB, fees 179.6 KB, settings 178.7 KB, website page editor 180.9 KB, Classes & subjects 190.3 KB and exam results 211.7 KB.
 
 - **Mobile (390 px, 4x slower CPU, 4G):** every measured page paints its largest element in 0.8–1.9 s (budget 2.0 s) with no layout shift (CLS 0.000). Total blocking time on the home page is about 1 s under that throttling: the slideshow and reveal effects hydrate there. Timings on a busy laptop vary a lot between runs; measure twice.
 - **Load (one local server, 25 concurrent clients):** no errors; 95th percentile 0.4–0.7 s for most pages and 1.4 s for the home page (about 26 requests a second), whose server render runs the most queries. On Vercel each request gets its own function, so this is a floor, not a ceiling.
-- **Accessibility:** `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on 21 public pages in both themes and 18 staff pages; all pass. `site-theme.spec.ts` repeats the contrast check on four public pages in every theme, light and dark. Automated checks catch only part of the problems, so keyboard and screen reader checks still matter.
+- **Accessibility:** `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on 23 public pages in both themes and 19 staff pages; all pass. `app-and-scores.spec.ts` adds the app pages, the portals and the score sheet at phone width, and the pop-up messages in the dark theme. `site-theme.spec.ts` repeats the contrast check on four public pages in every theme, light and dark. Automated checks catch only part of the problems, so keyboard and screen reader checks still matter.
 - **Heavy code loads on demand.** Zod and the form schemas load when someone first validates a field. The search palette, mobile menu, dialogs, pop-out panels, toaster and dashboard chart load on first use or when the browser is idle.
 - **Public forms use a small form hook.** `components/forms/form-lite.tsx` (about 2 KB) stands in for React Hook Form (about 14 KB) on every public and sign-in form, with the same register / handleSubmit / setError / Controller shape, and `lib/form-options.ts` holds just the choices those forms show, so a form page does not download every label in the app.
 - **What is still over budget, and the way to fix it.** The staff editing pages above. Moving the simpler staff forms (student, fees, settings, page editor) to form-lite would bring most of them close to the budget; Classes & subjects and exam results also need their dialogs and grid to load on demand. React Hook Form stays where a form uses field arrays.
@@ -248,6 +270,6 @@ News stories and vacancies opened from a list on the public site, and messages, 
 
 ## Not included yet
 
-- **Not in this site:** online exams (CBT), fee instalment plans, parent-teacher messages inside the portal, payroll and HR records, automatic timetable generation and a native mobile app.
+- **Not in this site:** online exams (CBT), fee instalment plans, parent-teacher messages inside the portal, payroll and HR records, automatic timetable generation, and apps in the Play Store or App Store (the site installs as an app instead).
 - **Draft translations.** The Yoruba, Hausa and Igbo admissions guides need checking by fluent speakers.
 - **Everything that needs the school's own accounts or decisions** is ready but switched off until configured: payment provider keys, SMTP email, SMS and WhatsApp (Meta template approval), `CRON_SECRET` for the nightly jobs and backups, Entra ID single sign-on (`AUTH_ENTRA_ENABLED`), the safeguarding lead's contact, and the result PIN settings.

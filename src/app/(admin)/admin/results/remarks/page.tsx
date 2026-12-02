@@ -64,6 +64,7 @@ export default async function RemarksPage({
           rows={sheet.rows.map((row) => ({ ...row }))}
           canTeacher={sheet.canTeacher}
           canPrincipal={sheet.canPrincipal}
+          registerOpened={sheet.registerOpened}
         />
       )}
     </>

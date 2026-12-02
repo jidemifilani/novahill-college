@@ -527,6 +527,27 @@ export const changeParentPassword = async (
   });
 };
 
+export const signOutParentEverywhere = async (
+  guardian: CurrentGuardian,
+  context: RequestContext,
+) => {
+  const ended = await revokeAllSessions(
+    { scope: 'PARENT', guardianId: guardian.id },
+    'Signed out everywhere',
+  );
+  await recordAudit({
+    actor: parentAuditActor(guardian),
+    action: 'SESSIONS_REVOKED',
+    entityType: 'Guardian',
+    entityId: guardian.id,
+    entityLabel: guardian.email,
+    after: { ended },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+  return ended;
+};
+
 // ── Parents: their children ─────────────────────────────────────────────────
 
 /** Throws unless this parent is linked to this student. */

@@ -73,16 +73,17 @@ export const proxy = (request: NextRequest): NextResponse => {
   const hasStudent = request.cookies.has(STUDENT_COOKIE);
   const hasParent = request.cookies.has(PARENT_COOKIE);
 
+  // Only "no cookie, so sign in". The other way round, a cookie alone must
+  // never send someone away from a sign-in page: an expired or ended session
+  // still has its cookie, and the page would send them straight back, for
+  // ever. The sign-in pages check the session itself (redirectIfSignedIn).
   if (startsWith(pathname, '/admin') && !hasStaff) return redirectTo(request, '/staff/login', true);
-  if (pathname === '/staff/login' && hasStaff) return redirectTo(request, '/admin', false);
   if (startsWith(pathname, '/portal') && pathname !== '/portal/login' && !hasStudent) {
     return redirectTo(request, '/portal/login', true);
   }
-  if (pathname === '/portal/login' && hasStudent) return redirectTo(request, '/portal', false);
   if (startsWith(pathname, '/parent') && !PARENT_PUBLIC.includes(pathname) && !hasParent) {
     return redirectTo(request, '/parent/login', true);
   }
-  if (pathname === '/parent/login' && hasParent) return redirectTo(request, '/parent', false);
 
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce, isDev);
@@ -119,7 +120,7 @@ export const config = {
   matcher: [
     {
       source:
-        '/((?!_next/static|_next/image|favicon.ico|app-icon|sw.js|manifest.webmanifest|robots.txt|sitemap.xml).*)',
+        '/((?!_next/static|_next/image|favicon.ico|app-icon|app-manifest|sw.js|manifest.webmanifest|robots.txt|sitemap.xml).*)',
       missing: [{ type: 'header', key: 'next-router-prefetch' }],
     },
   ],

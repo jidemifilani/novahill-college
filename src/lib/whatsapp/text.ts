@@ -24,6 +24,7 @@ export const INTENTS = [
   'calendar',
   'news',
   'bus',
+  'app',
   'contact',
 ] as const;
 
@@ -225,6 +226,7 @@ const PHRASES: [Intent, string[]][] = [
       'vacation',
     ],
   ],
+  ['app', ['app', 'the app', 'download', 'install', 'mobile app', 'android app', 'iphone app']],
   ['news', ['news', 'latest', 'update', 'updates']],
   [
     'contact',

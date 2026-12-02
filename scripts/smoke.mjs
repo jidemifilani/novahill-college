@@ -86,7 +86,7 @@ const expect = async (label, jar, path, expected) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} [${label}] ${path} -> ${status}${ok ? '' : ` (expected ${expected})`} ${Date.now() - started}ms`);
 };
 
-const PUBLIC = ['/', '/about', '/academics', '/admissions', '/admissions/apply', '/admissions/status', '/student-life', '/news', '/news/waec-2026-results-96-percent-credits', '/events', '/contact', '/contact?topic=VISIT', '/privacy', '/staff/login', '/staff/forgot-password', '/staff/reset-password', '/portal/login', '/api/health'];
+const PUBLIC = ['/', '/about', '/academics', '/admissions', '/admissions/apply', '/admissions/status', '/student-life', '/news', '/news/waec-2026-results-96-percent-credits', '/events', '/contact', '/contact?topic=VISIT', '/privacy', '/app', '/app/students', '/app/staff', '/app-manifest/parents', '/app-manifest/students', '/app-manifest/staff', '/staff/login', '/staff/forgot-password', '/staff/reset-password', '/portal/login', '/api/health'];
 const ADMIN = ['/admin', '/admin/admissions', '/admin/admissions?status=SUBMITTED', '/admin/messages', '/admin/whatsapp', '/admin/whatsapp/try', '/admin/whatsapp/settings', '/admin/privacy', '/admin/students', '/admin/students/new', '/admin/results', '/admin/academics', '/admin/announcements', '/admin/news', '/admin/news/new', '/admin/events', '/admin/events/new', '/admin/fees', '/admin/staff', '/admin/staff/new', '/admin/roles', '/admin/audit', '/admin/settings', '/admin/content', '/admin/content/home', '/admin/content-settings', '/admin/pictures', '/admin/media', '/admin/site-theme', '/admin/account', '/admin/no-access'];
 
 const main = async () => {

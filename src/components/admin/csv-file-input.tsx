@@ -23,11 +23,18 @@ export const CsvFileInput = ({
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const [readError, setReadError] = useState<string | undefined>();
+  const problem = error ?? readError;
   return (
-    <Field id={id} label={label} hint={hint} error={error ?? readError}>
+    <Field id={id} label={label} hint={hint} error={problem}>
       <input
         ref={input}
+        id={id}
         type="file"
+        aria-invalid={Boolean(problem) || undefined}
+        aria-describedby={
+          [hint ? `${id}-hint` : '', problem ? `${id}-error` : ''].filter(Boolean).join(' ') ||
+          undefined
+        }
         accept=".csv,text/csv"
         className="text-fg file:bg-glass-strong file:text-fg min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-md file:border-0 file:px-4 file:font-semibold"
         onChange={async (event) => {

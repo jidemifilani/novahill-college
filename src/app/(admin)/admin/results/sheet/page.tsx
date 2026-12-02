@@ -39,7 +39,7 @@ export default async function ScoreSheetPage({
       <AdminPageHeader
         back={{ href: `/admin/results?termId=${termId}`, label: 'All score sheets' }}
         title={`${sheet.subjectName}: ${sheet.className}`}
-        description={`${sheet.termLabel}. Two tests out of 20 and an exam out of 60. Leave a cell blank if the score is not in yet.`}
+        description={`${sheet.termLabel}. Scores save by themselves.`}
       />
       {sheet.rows.length === 0 ? (
         <Card>
@@ -49,14 +49,10 @@ export default async function ScoreSheetPage({
         </Card>
       ) : (
         <>
-          {sheet.canEdit ? (
-            <ScoreImport
-              classId={sheet.classId}
-              subjectId={sheet.subjectId}
-              termId={sheet.termId}
-            />
-          ) : null}
           <ScoreSheet
+            // A fresh sheet after an upload or a change of term, not the old one patched.
+            key={`${classId}:${subjectId}:${termId}:${sheet.version}`}
+            userId={user.id}
             classId={sheet.classId}
             subjectId={sheet.subjectId}
             termId={sheet.termId}
@@ -64,6 +60,13 @@ export default async function ScoreSheetPage({
             canEdit={sheet.canEdit}
             published={sheet.published}
           />
+          {sheet.canEdit ? (
+            <ScoreImport
+              classId={sheet.classId}
+              subjectId={sheet.subjectId}
+              termId={sheet.termId}
+            />
+          ) : null}
         </>
       )}
     </>

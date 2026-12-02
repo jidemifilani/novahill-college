@@ -42,7 +42,22 @@ export type RequestContext = {
   userAgent?: string | undefined;
 };
 
-export type CreatedSession = { id: string; token: string; expiresAt: Date };
+export type CreatedSession = {
+  id: string;
+  token: string;
+  expiresAt: Date;
+  /** How long the browser should keep the cookie, when that is not the usual time. */
+  keepUntil?: Date;
+};
+
+/**
+ * A parent may ask to stay signed in on their own phone, so the app on the
+ * home screen opens without a password each morning: 30 days without use, 90
+ * at most. Off unless they tick it, and never offered to staff or students.
+ * Changing the password, "Sign out everywhere" or a paused account ends it.
+ */
+const STAY_IDLE_SECONDS = 30 * 86_400;
+const STAY_CEILING_MS = 90 * 86_400_000;
 
 const idleMs = () => serverEnv.SESSION_IDLE_TIMEOUT_SECONDS * 1000;
 const absoluteMs = () => serverEnv.SESSION_ABSOLUTE_TIMEOUT_SECONDS * 1000;
@@ -50,10 +65,13 @@ const absoluteMs = () => serverEnv.SESSION_ABSOLUTE_TIMEOUT_SECONDS * 1000;
 export const createSession = async (
   principal: SessionPrincipal,
   context: RequestContext = {},
+  options: { staySignedIn?: boolean } = {},
 ): Promise<CreatedSession> => {
   const token = generateToken(32);
   const now = Date.now();
-  const expiresAt = new Date(now + idleMs());
+  const stay = options.staySignedIn === true && principal.scope === 'PARENT';
+  const expiresAt = new Date(now + (stay ? STAY_IDLE_SECONDS * 1000 : idleMs()));
+  const absoluteExpiresAt = new Date(now + (stay ? STAY_CEILING_MS : absoluteMs()));
 
   const session = await db.session.create({
     data: {
@@ -65,12 +83,13 @@ export const createSession = async (
       ipAddress: context.ipAddress ?? null,
       userAgent: context.userAgent?.slice(0, 512) ?? null,
       expiresAt,
-      absoluteExpiresAt: new Date(now + absoluteMs()),
+      absoluteExpiresAt,
+      ...(stay ? { idleSeconds: STAY_IDLE_SECONDS } : {}),
     },
     select: { id: true },
   });
 
-  return { id: session.id, token, expiresAt };
+  return { id: session.id, token, expiresAt, ...(stay ? { keepUntil: absoluteExpiresAt } : {}) };
 };
 
 export type ValidatedSession = {
@@ -97,6 +116,7 @@ export const validateSessionToken = async (
       guardianId: true,
       expiresAt: true,
       absoluteExpiresAt: true,
+      idleSeconds: true,
       revokedAt: true,
       lastSeenAt: true,
     },
@@ -110,7 +130,10 @@ export const validateSessionToken = async (
   // Slide the idle window at most once a minute, never past the ceiling.
   if (now.getTime() - session.lastSeenAt.getTime() > 60_000) {
     const nextExpiry = new Date(
-      Math.min(now.getTime() + idleMs(), session.absoluteExpiresAt.getTime()),
+      Math.min(
+        now.getTime() + (session.idleSeconds ? session.idleSeconds * 1000 : idleMs()),
+        session.absoluteExpiresAt.getTime(),
+      ),
     );
     await db.session
       .update({ where: { id: session.id }, data: { lastSeenAt: now, expiresAt: nextExpiry } })
@@ -135,6 +158,7 @@ export const setSessionCookie = (
   scope: SessionScope,
   token: string,
   expiresAt: Date,
+  keepUntil?: Date,
 ): void => {
   target.set(cookieNameFor(scope), token, {
     httpOnly: true,
@@ -143,7 +167,7 @@ export const setSessionCookie = (
     path: '/',
     // The cookie outlives the idle window by the absolute ceiling; the server
     // decides validity, the cookie only carries the token.
-    expires: new Date(expiresAt.getTime() + absoluteMs()),
+    expires: keepUntil ?? new Date(expiresAt.getTime() + absoluteMs()),
   });
 };
 

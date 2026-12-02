@@ -67,6 +67,25 @@ the default. So, in every component:
 - New wording in the menu stays within Meta's limits (`LIMITS` in
   `lib/whatsapp/messages.ts`); `tests/unit/whatsapp.test.ts` checks them.
 
+## Score sheets and the app
+
+- A score is saved with `saveScoreChanges`, one box at a time with what the
+  screen showed before (`was`). Never save a whole sheet from a page: an old
+  tab would put back old scores. A blank in an uploaded file changes nothing.
+- Anything that writes scores, or publishes them, takes the sheet's lock first
+  (`holdSheet`) and checks publication inside it.
+- Drafts on the device hold ids and scores only, under the signed-in person.
+- Only a parent's session may be a long one (`idleSeconds`), and only when the
+  parent ticked the box.
+- Every page has exactly one manifest. An area's pages get it from
+  `appMetadata(area)`.
+- `/admin/site-theme` and `/admin/content-settings` have almost no JavaScript
+  left in the budget: add nothing to the staff shell.
+- `proxy.ts` only sends people *without* a cookie to sign in. Never send
+  someone away from a sign-in page because a cookie exists: an ended session
+  keeps its cookie, and the two redirects loop. The sign-in pages call
+  `redirectIfSignedIn`, which checks the database.
+
 ## Home page motion
 
 The home page is one scroll story per `~/CLAUDE.md` §12

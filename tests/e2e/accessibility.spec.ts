@@ -31,6 +31,8 @@ const PUBLIC_PAGES = [
   '/safeguarding',
   '/transport',
   '/newsletter',
+  '/app',
+  '/app/staff',
   '/staff/login',
   '/portal/login',
   '/parent/login',
@@ -39,6 +41,7 @@ const PUBLIC_PAGES = [
 const STAFF_PAGES = [
   '/admin',
   '/admin/students',
+  '/admin/results',
   '/admin/records',
   '/admin/result-pins',
   '/admin/backups',

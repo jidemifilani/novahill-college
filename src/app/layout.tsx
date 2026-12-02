@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 
 import { RevealController } from '@/components/motion/reveal-controller';
 import { AmbientController } from '@/components/site/ambient-controller';
+import { InstallCatcher } from '@/components/site/install-catcher';
 import { OfflineSupport } from '@/components/site/offline-support';
 import { ToastProvider } from '@/components/ui/toast';
 import { serverEnv } from '@/lib/env';
@@ -117,6 +118,7 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
         </head>
       ) : null}
       <body>
+        <InstallCatcher />
         <a
           href="#main"
           className="skip-link glass-strong text-fg rounded-md px-4 py-2 text-sm font-semibold"

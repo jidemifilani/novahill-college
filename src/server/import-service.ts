@@ -340,6 +340,7 @@ export const importScores = async (actor: ServiceActor, input: unknown) => {
     for (const result of [ca1, ca2, exam])
       if ('error' in result && result.error) errors.push(result.error);
     if ('value' in ca1 && 'value' in ca2 && 'value' in exam) {
+      // A blank changes nothing (see saveScoreSheet).
       rows.push({
         studentId: student.studentId,
         ca1: ca1.value!,

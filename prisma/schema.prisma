@@ -347,6 +347,8 @@ model Session {
   expiresAt         DateTime
   /// Hard ceiling, never extended.
   absoluteExpiresAt DateTime
+  /// Set when a parent chose to stay signed in: how long without use is allowed.
+  idleSeconds       Int?
   revokedAt         DateTime?
   revokedReason     String?      @db.VarChar(120)
 

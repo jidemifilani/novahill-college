@@ -15,6 +15,23 @@ import {
 } from './current-user';
 
 /**
+ * For the sign-in pages: someone whose session is still good goes straight in.
+ * Checked against the database, never on the cookie alone (see proxy.ts).
+ */
+export const redirectIfSignedIn = async (
+  area: 'staff' | 'student' | 'parent',
+  to: string,
+): Promise<void> => {
+  const signedIn =
+    area === 'staff'
+      ? await getCurrentUser()
+      : area === 'student'
+        ? await getCurrentStudent()
+        : await getCurrentGuardian();
+  if (signedIn) redirect(to);
+};
+
+/**
  * Page-level guards for server components. API routes use the handler
  * wrappers instead; these redirect rather than returning a 401, because a
  * person who lands on a page should be sent somewhere useful.

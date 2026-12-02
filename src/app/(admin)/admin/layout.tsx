@@ -7,6 +7,7 @@ import { AdminMobileNav, AdminSidebar, type AdminNavItem } from '@/components/ad
 import { Crest } from '@/components/site/crest';
 import { SignOutButton } from '@/components/site/sign-out-button';
 import { ThemeToggle } from '@/components/site/theme-toggle';
+import { appMetadata } from '@/lib/app-metadata';
 import { requireStaffPage } from '@/lib/auth/guards';
 import { db } from '@/lib/db';
 import { can, canAny } from '@/lib/rbac/guard';
@@ -16,7 +17,10 @@ import { getSchoolProfile } from '@/server/settings-service';
 import { getSiteTheme } from '@/server/site-settings';
 import { countWaitingChats } from '@/server/whatsapp/chats';
 
-export const metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = async () => ({
+  ...(await appMetadata('staff')),
+  robots: { index: false, follow: false },
+});
 
 type NavDefinition = Omit<AdminNavItem, 'badge'> & { any: PermissionKey[] };
 
